@@ -2,7 +2,7 @@
 
 The drawing engine runs without Qt, a camera, or the tracking SDK. The default
 [Qt whiteboard](WHITEBOARD.md) calls it for mouse and keyboard workflows. Phase 5
-will connect live vision input.
+supplies hand input on the feature branch via the same drawing session.
 
 ## Use cases
 

@@ -9,10 +9,10 @@ gestures, with full mouse and keyboard fallback. No paid AI API is required.
 
 ## Current status
 
-Phase 4 makes the Qt whiteboard the default window. It supports mouse drawing,
-tool and color selection, keyboard commands, light/dark appearance, and an
-optional camera preview. Live gesture drawing is scheduled for Phase 5.
-See [progress](docs/PROGRESS.md) and the [whiteboard guide](docs/WHITEBOARD.md).
+The Qt whiteboard is the default window and provides mouse drawing, keyboard
+commands and optional preview. The Phase 5 branch adds hand drawing, erasing,
+tool activation and input arbitration. Manual gesture and network-off acceptance
+remain open. See [progress](docs/PROGRESS.md) and the [whiteboard guide](docs/WHITEBOARD.md).
 
 Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
 (private). Stable development branch: `main`. No release/tag has been published.
@@ -50,6 +50,7 @@ Offline handwriting recognition is a feasibility item, not a release promise.
 | [Vision guide](docs/VISION.md) | Model setup, diagnostics workflow, tuning and validation |
 | [Drawing engine](docs/DRAWING.md) | Vector model, drawing use cases and undo/redo |
 | [Qt whiteboard](docs/WHITEBOARD.md) | Desktop controls, keyboard shortcuts and preview |
+| [MVP acceptance](docs/MVP_ACCEPTANCE.md) | Webcam and replay evidence, manual checks and open gates |
 | [Changelog](CHANGELOG.md) | Delivered changes |
 
 ## Development

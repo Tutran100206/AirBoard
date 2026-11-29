@@ -89,3 +89,8 @@ Phase 4 provides camera-off Qt evidence for DR-01–03 and UI-01–03, covering
 mouse strokes, eraser, shortcut history, confirmed clear, themes, preview,
 focus and dialog handling. Live gesture routing, physical webcam and MVP
 acceptance are tracked in Phase 5. See [WHITEBOARD](WHITEBOARD.md).
+
+Phase 5 routes palm and pinch intents to the Qt board, including neutral rearm,
+continuous input boundaries, explicit pause, and a guarded clear confirmation.
+The physical camera/SDK probe and deterministic draw replay are recorded in
+[MVP acceptance](MVP_ACCEPTANCE.md). Manual hand and offline gates remain open.

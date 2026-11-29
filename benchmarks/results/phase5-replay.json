@@ -1,0 +1,38 @@
+{
+  "captured_utc": "2026-11-29T11:28:36.264421+00:00",
+  "qt_platform": "offscreen",
+  "input": "Generated frames and landmarks at 30 Hz. No physical camera or SDK inference.",
+  "runs": [
+    {
+      "committed_strokes": 5,
+      "draw_motion_capture_to_paint": {
+        "count": 249.0,
+        "fps": 29.41534045587847,
+        "p50_ms": 12.9951,
+        "p95_ms": 20.6193,
+        "coalesced": 0
+      }
+    },
+    {
+      "committed_strokes": 5,
+      "draw_motion_capture_to_paint": {
+        "count": 250.0,
+        "fps": 29.399281644492387,
+        "p50_ms": 11.9625,
+        "p95_ms": 20.2449,
+        "coalesced": 0
+      }
+    },
+    {
+      "committed_strokes": 5,
+      "draw_motion_capture_to_paint": {
+        "count": 250.0,
+        "fps": 29.438040921785216,
+        "p50_ms": 12.4898,
+        "p95_ms": 20.6702,
+        "coalesced": 0
+      }
+    }
+  ],
+  "limits": "Capture return to Qt canvas paint completion, including cursor and drawing. Excludes display scanout."
+}

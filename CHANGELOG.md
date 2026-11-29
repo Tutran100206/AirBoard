@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added — 2026-11-29, Phase 5 feature branch
+
+- Route local hand packets to pinch drawing, palm erasing and one-shot Qt tool
+  activation, with a guarded Clear dialog and immediate mouse priority.
+- Clear focus, mouse, layout and camera boundaries and require fresh neutral
+  observations. Expose paused/rearm status and capture-to-canvas paint timings.
+- Record live webcam/SDK and generated Qt replay measurements. Manual gesture
+  and offline acceptance are pending.
+
 ### Added — 2026-11-29, Phase 4
 
 - Default Qt whiteboard with a vector canvas, pen/eraser, palette, size controls,

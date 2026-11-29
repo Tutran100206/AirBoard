@@ -69,6 +69,14 @@ expensive, such as resizing an already dense page or undoing a full clear.
 This benchmark excludes the event scheduler, webcam, display scanout, long-run
 memory, and physical hand-to-display latency.
 
+## Phase 5 worker and canvas evidence
+
+The real webcam/SDK probe measured 29.15 FPS and p95 21.22 ms capture return to
+packet polling. The generated worker/Qt replay measured p95 20.24–20.67 ms to
+completed canvas paint. Input content and stage endpoints differ. These numbers
+are separate measurements, not a sum or a claim about human gesture latency.
+See [MVP acceptance](MVP_ACCEPTANCE.md) for raw evidence, resources and limits.
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |

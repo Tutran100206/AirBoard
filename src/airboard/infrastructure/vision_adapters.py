@@ -11,6 +11,7 @@ from pathlib import Path
 from time import perf_counter_ns
 from typing import Any
 
+from airboard.application.gesture_input import CONTROLS_START, PAPER_END
 from airboard.application.vision import Frame, Preview
 from airboard.domain.settings import CameraSettings
 from airboard.domain.vision import Hand, Landmark, VisionSettings
@@ -226,6 +227,11 @@ def make_preview(
                 -1,
             )
     left, top, right, bottom = settings.roi
+    for split in (PAPER_END, CONTROLS_START):
+        y = round((top + split * (bottom - top)) * (height - 1))
+        cv2.line(
+            rgb, (round(left * (width - 1)), y), (round(right * (width - 1)), y), (255, 180, 40), 1
+        )
     cv2.rectangle(
         rgb,
         (round(left * (width - 1)), round(top * (height - 1))),

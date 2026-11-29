@@ -1,8 +1,9 @@
 # Development roadmap and exit gates
 
-Status as of 2026-11-29: Phases 0–3 complete. The current assignment covers Phase 4
-and stops at that boundary. See [PROGRESS](PROGRESS.md) for executed checks and
-Git/CI delivery state. Phases 5–8 await their respective gates.
+Status as of 2026-11-29: Phases 0–4 complete. Phase 5 integration is on its feature
+branch while manual gesture and offline gates remain open. See
+[PROGRESS](PROGRESS.md) and [MVP acceptance](MVP_ACCEPTANCE.md). Phase 6 awaits
+successful Phase 5 acceptance.
 
 | Phase | Deliverables | Exit criteria |
 | --- | --- | --- |

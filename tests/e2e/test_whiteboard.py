@@ -171,9 +171,11 @@ def test_clear_and_dirty_close_dialogs_require_explicit_confirmation(qtbot, make
     before = drawing.document
     click_modal(qtbot, QMessageBox.StandardButton.Cancel)
     qtbot.keyClick(window.canvas, Qt.Key.Key_Delete, CTRL | SHIFT)
+    qtbot.waitUntil(lambda: not window._dialog_open)
     assert drawing.document == before
     click_modal(qtbot, QMessageBox.StandardButton.Yes)
     qtbot.mouseClick(window.clear_button, LEFT)
+    qtbot.waitUntil(lambda: not window._dialog_open)
     assert not drawing.document.page.strokes and drawing.history.undo_count == 2
     qtbot.mouseClick(window.undo_button, LEFT)
     assert drawing.document == before

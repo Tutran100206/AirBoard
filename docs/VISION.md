@@ -3,8 +3,8 @@
 The diagnostics window exposes the local tracking pipeline and its gesture intents.
 It opens with the camera off and can run without an installed model until Start is used.
 The [Qt whiteboard](WHITEBOARD.md) is the default entry point and shares this camera
-panel. `--vision` opens standalone diagnostics. Live vision-to-drawing integration
-follows in Phase 5.
+panel. `--vision` opens standalone diagnostics. The Phase 5 branch connects
+validated packets to drawing. See the [acceptance record](MVP_ACCEPTANCE.md).
 
 ## Setup and use
 

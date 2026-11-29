@@ -1,0 +1,59 @@
+# Phase 5 MVP integration and acceptance
+
+Status: integration implemented and verified with deterministic replay. A real
+webcam probe passed capture and SDK inference. The manual gesture and network-off
+gates remain open. The feature branch is suitable for acceptance testing; `main`
+stays at the Phase 4 checkpoint until these gates pass.
+
+## Manual verification
+
+Open the [whiteboard](WHITEBOARD.md) on `feature/phase-5-gesture-mvp`. Use a clear
+background, normal lighting and one hand in view. Start the camera from the panel.
+Wait for **Hand ready** while holding a pointing index finger. Keep the other
+fingers folded and the thumb relaxed. Move the pointing tip inside the amber ROI.
+
+| Check | Expected outcome | Observed status |
+| --- | --- | --- |
+| Camera opens, inference runs, worker releases device | Preview path can use real capture and local model; stop reaps the process | Headless probe passed at device 0 with HP True Vision FHD Camera. 175 frames processed and worker reaped. |
+| Pinch, move, release | One continuous stroke and one undo step. A short accepted pinch makes a dot. | Automated worker plus Qt replay passed. Manual hand trial not run. |
+| Open palm, fist, pause | Palm temporarily erases, fist ends ink and requires neutral, explicit Pause ignores gestures until Resume | Automated checks passed. Manual hand trial not run. |
+| Loss, re-entry still pinched, mouse takeover | Accepted samples commit once. Held pinch cannot bridge. Mouse can draw immediately. | Automated focus/loss/mouse/fault sequences passed. Physical trial not run. |
+| Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Automated modal replay passed. Manual tool and dialog trial not run. |
+| Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity evidence exists. Physical repetitions not run. |
+| Disconnect network after model setup | App starts, webcam inference and drawing work from local resources | Not run. No system network settings were changed. |
+
+At the end of a trial stop the camera, close the app and note the outcome, device
+index, lighting and any failure. Keep images and private camera data out of Git.
+No photo or recording is needed to report results.
+
+## Measured evidence
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmarks.mvp_webcam --device 0 --seconds 6
+.\.venv\Scripts\python.exe -m benchmarks.mvp_replay
+```
+
+The opt-in webcam probe reads actual pixels in the vision process, runs MediaPipe,
+and returns scalar aggregates only. In the recorded six-second run it processed
+175 frames at 29.15 FPS. All were classified unknown because no hand was observed.
+Capture return to consumer polling p50/p95 was 16.40/21.22 ms. Inference p50/p95
+was 10.79/12.29 ms. The worker reported zero frame replacements, CPU 38.28% of one
+logical core and an end working set of 190.17 MiB. This workload did not exercise
+real hand gestures or canvas painting. [Webcam evidence](../benchmarks/results/phase5-webcam.json)
+
+Three generated-landmark runs used the spawned worker, the same Qt board input
+path, document edits, and completed Qt canvas paints. Each committed five
+independent strokes. Capture return to paint p95 was 20.24–20.67 ms. This includes
+cursor/drawing updates and excludes camera/sensor delay, actual inference and
+physical display scanout. Do not combine the two benchmarks into a real end-to-end
+measurement. [Replay evidence](../benchmarks/results/phase5-replay.json)
+
+## Offline and privacy assessment
+
+The camera path opens a device index and loads a preverified local model. AirBoard
+does not record, write or upload webcam frames. No runtime model fetch is required.
+A Windows socket snapshot while the SDK worker was running found zero TCP and
+zero UDP endpoints for that process. A snapshot cannot exclude short-lived SDK
+connections. The [MediaPipe privacy notice](https://pypi.org/project/mediapipe/1.2.3/#privacy-notice)
+describes performance and usage metrics. Offline hand drawing and network behavior
+with the network disconnected still require confirmation.

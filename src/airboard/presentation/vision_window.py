@@ -36,11 +36,17 @@ class VisionPanel(QWidget):
         on_state: Callable[[SessionState], None] | None = None,
         *,
         compact: bool = False,
+        on_packets: Callable[[tuple[Packet, ...]], None] | None = None,
+        on_boundary: Callable[[], None] | None = None,
+        render_metrics: Callable[[], str] | None = None,
     ) -> None:
         super().__init__()
         self._factory = factory
         self._session = factory(camera.device_id, camera.mirror)
         self._on_state = on_state
+        self._on_packets = on_packets
+        self._on_boundary = on_boundary
+        self._render_metrics = render_metrics
         self._reported_state = self._session.state
         self._closing = False
         self._last_packet: Packet | None = None
@@ -53,7 +59,7 @@ class VisionPanel(QWidget):
         title.setStyleSheet("font-size: 18px; font-weight: 650")
         layout.addWidget(title)
         explanation = QLabel(
-            "Preview and tracking status"
+            "Point to rearm. Pinch to draw. Open palm erases. Use the lower band for tools."
             if compact
             else "Start with one hand: point your index finger to arm, then pinch. Esc stops."
         )
@@ -107,6 +113,7 @@ class VisionPanel(QWidget):
     def _start(self) -> None:
         if self._session.state not in (SessionState.STOPPED, SessionState.ERROR):
             return
+        self._retire_input()
         self._session = self._factory(self.device.value(), self.mirror.isChecked())
         self._last_packet = None
         self._inference, self._latency, self._preview_timing = (
@@ -125,6 +132,7 @@ class VisionPanel(QWidget):
         self.preview_label.setText("Camera paused. Release and rearm after Start.")
 
     def _stop(self) -> None:
+        self._retire_input()
         self._session.stop("Camera stopped. Press Start to rearm.")
         self._clear_input()
         self._update_controls()
@@ -132,9 +140,14 @@ class VisionPanel(QWidget):
     def suspend(self) -> None:
         """Retire the worker on a focus or dialog boundary without reopening it."""
         if self._session.state not in (SessionState.STOPPED, SessionState.ERROR):
+            self._retire_input()
             self._session.stop("Camera stopped. Press Start to rearm.")
             self._clear_input()
             self._update_controls()
+
+    def _retire_input(self) -> None:
+        if self._on_boundary is not None:
+            self._on_boundary()
 
     def _preview_visibility(self, visible: bool) -> None:
         self.preview_label.setVisible(visible)
@@ -159,7 +172,10 @@ class VisionPanel(QWidget):
         packets = self._session.poll()
         ended = self._session.take_end()
         if ended is not None or self._session.state != SessionState.RUNNING:
+            self._retire_input()
             self._clear_input()
+        elif packets and self._on_packets is not None:
+            self._on_packets(packets)
         now = perf_counter_ns()
         for packet in packets:
             self._inference.add(packet.completed_ns, packet.inference_ns / 1e6)
@@ -186,6 +202,7 @@ class VisionPanel(QWidget):
                 )
             self._last_packet = packet
             infer, latency = self._inference.snapshot(), self._latency.snapshot()
+            render = f"\n{self._render_metrics()}" if self._render_metrics is not None else ""
             self.metrics_label.setText(
                 f"Capture: {capture_fps:.1f} FPS · Processed: {infer['fps']:.1f} FPS · "
                 f"Preview: {self._preview_timing.snapshot()['fps']:.1f} updates/s · "
@@ -193,6 +210,7 @@ class VisionPanel(QWidget):
                 f"Inference p50/p95: {infer['p50_ms']:.1f}/{infer['p95_ms']:.1f} ms · "
                 f"Capture→UI p50/p95: {latency['p50_ms']:.1f}/{latency['p95_ms']:.1f} ms\n"
                 "Capture→UI begins after camera read and ends before display paint."
+                f"{render}"
             )
         preview = (
             self._session.preview() if self.show_preview.isChecked() and self.isVisible() else None
@@ -221,6 +239,7 @@ class VisionPanel(QWidget):
     def begin_shutdown(self) -> bool:
         """Stop asynchronously if native work is still running."""
         self._closing = True
+        self._retire_input()
         self._session.stop()
         self._clear_input()
         if self._session.state == SessionState.STOPPING:

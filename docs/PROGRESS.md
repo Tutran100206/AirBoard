@@ -2,7 +2,30 @@
 
 Updated: 2026-11-29 (Asia/Saigon).
 
-## Current phase — Phase 4 Qt whiteboard
+## Current phase — Phase 5 integration, acceptance pending
+
+`feature/phase-5-gesture-mvp` connects camera packets to the Qt whiteboard. It routes
+pinch and palm actions through `DrawingSession`, prioritizes mouse presses, and
+requires fresh neutral and a stable target after cutovers. The toolbar and Clear
+dialog use allowlisted, one-shot actions. Pause, focus and camera faults end active
+input. `main` stays at the accepted Phase 4 revision while manual gates remain open.
+
+| Phase 5 check | Executed local result |
+| --- | --- |
+| Default regression | 250 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 94.48% / 94.21%, both gates passed |
+| Native Qt regression | 18 passed, including gesture drawing, modal activation, pause, camera fault and mouse priority |
+| Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
+| Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
+| Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
+| Replay to Qt paint | 5 independent strokes per run, p95 20.24–20.67 ms across three generated-landmark runs |
+| Manual acceptance | Operator unavailable for live gesture motions. Physical gesture drawing/erasing, real end-to-end latency and network-off trial not run. |
+
+See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
+assessment, and remaining manual steps. Commit and CI status are verified in the
+delivery handoff. Do not begin Phase 6 before Phase 5 acceptance.
+
+## Historical Phase 4 Qt whiteboard record
 
 The [whiteboard](WHITEBOARD.md) is now the default desktop window. Canvas drawing,
 pen/eraser, palette, width/diameter, undo/redo, confirmed clear, dirty-close prompt
@@ -20,10 +43,10 @@ available. Dedicated `--vision` and `--foundation` modes are retained.
 | Rendering | 5,000 strokes, pen commit p95 3.89–4.12 ms, cold full raster 267.01–271.81 ms. [Measurements](../benchmarks/results/phase4-qt.json) |
 | Later gates | Live vision routing, physical webcam, screen reader/multi-monitor trial, display latency and standalone EXE remain unverified |
 
-Phase 4 works on `feature/phase-4-whiteboard` in the [private repository](https://github.com/Tutran100206/AirBoard).
-Final commit and Actions results are verified in the delivery handoff. Stop at
-the Phase 4 boundary. Phase 5 integrates gesture input into document editing and
-adds live MVP acceptance.
+Phase 4 was published at `6f014f9656e9589db09204a347d4444ee9faa3ae`.
+The [feature workflow](https://github.com/Tutran100206/AirBoard/actions/runs/46255955493)
+and [main workflow](https://github.com/Tutran100206/AirBoard/actions/runs/46256188013)
+both passed. The user subsequently authorized Phase 5.
 
 ## Historical Phase 3 drawing record
 

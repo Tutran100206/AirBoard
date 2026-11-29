@@ -208,6 +208,28 @@ asynchronously, and no vision packet mutates the document during Phase 4.
 Renderer performance and remaining dense rebuild costs are recorded in
 [PERFORMANCE](PERFORMANCE.md#phase-4-qt-rendering-baseline).
 
+## ADR-016 — Phase 5 owner-side routing and confirmation
+
+Keep the existing camera worker protocol and geometric FSM. Use `GestureInput`
+on the Qt owner thread for local neutral rearm, ownership, and target dwell.
+The normalized ROI maps to a canvas region, a gap, and a toolbar strip. Preview
+draws the same region dividers before mirroring. Toolkit hit testing only selects
+an allowlisted, enabled control. A left mouse press interrupts a hand draft before
+the widget handles the event. Input and layout changes add a capture-time cutover,
+and stale/retired packets cannot display a cursor or resume an edit.
+
+Clear uses an asynchronous owned Qt modal and a single-use request. The held
+opening pinch cannot carry across the modal, even though inference continues.
+Confirm needs neutral, a fresh stable pinch on its target and cooldown, or a
+mouse/keyboard confirmation. All other modals stop the camera. Release, focus
+loss, watchdog and process faults commit accepted samples once; explicit Escape
+can cancel an active draft. Keep keyboard commands local to Qt.
+
+Collect capture/inference/poll/paint measurements independently. The webcam
+probe stores aggregate counters and one socket snapshot. The benchmark with
+generated hands exercises real worker IPC, Qt and canvas commands. Neither is
+evidence of correct human gestures or a disconnected-network trial.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

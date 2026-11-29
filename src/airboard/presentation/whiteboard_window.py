@@ -5,11 +5,13 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from time import perf_counter_ns
 
-from PySide6.QtCore import QEvent, Qt
-from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
+from PySide6.QtGui import QCloseEvent, QKeySequence, QMouseEvent, QShortcut
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
+    QApplication,
     QButtonGroup,
     QComboBox,
     QDialog,
@@ -26,11 +28,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from airboard.application.drawing import DrawingSession
+from airboard.application.drawing import ClearRequest, DrawingSession
+from airboard.application.gesture_input import (
+    CONTROLS_START as _CONTROLS_START,
+)
+from airboard.application.gesture_input import (
+    PAPER_END as _PAPER_END,
+)
+from airboard.application.gesture_input import BoardTarget, Brush, GestureInput
 from airboard.application.settings import SettingsError, SettingsSession
-from airboard.application.vision import SessionState, VisionSession
-from airboard.domain.canvas import RGBA, DrawingLimitError
+from airboard.application.vision import Packet, SessionState, VisionSession
+from airboard.domain.canvas import RGBA, DrawingLimitError, InkStyle
+from airboard.domain.geometry import Point
 from airboard.domain.settings import Theme
+from airboard.domain.vision import Pose, VisionSettings
 from airboard.presentation.canvas_widget import CanvasWidget, Tool
 from airboard.presentation.vision_window import VisionPanel
 
@@ -138,9 +149,17 @@ class WhiteboardWindow(QMainWindow):
         startup_warning: str | None = None,
         camera_warning: str | None = None,
         on_camera_state: Callable[[SessionState], None] | None = None,
+        gesture_settings: VisionSettings | None = None,
+        clock: Callable[[], int] = perf_counter_ns,
     ) -> None:
         super().__init__()
         self._drawing, self._settings = drawing, settings
+        self._clock = clock
+        self._gestures = GestureInput(drawing, gesture_settings or VisionSettings())
+        self._mouse_held = False
+        self._gestures_paused = False
+        self._hot_button: QPushButton | None = None
+        self._clear_dialog: QMessageBox | None = None
         self._tool, self._color_index = Tool.PEN, 0
         self._ink_width, self._eraser_radius = 6.0, 24.0
         self._dialog_open = False
@@ -172,7 +191,12 @@ class WhiteboardWindow(QMainWindow):
             self.camera_button.setToolTip(camera_warning)
         self.settings_button = self._button("Settings", "Change appearance settings")
         self.settings_button.clicked.connect(self.open_settings)
+        self.pause_button = self._button("Pause gestures", "Pause hand input (Space on canvas)")
+        self.pause_button.setCheckable(True)
+        self.pause_button.setEnabled(camera_factory is not None)
+        self.pause_button.toggled.connect(self._set_gestures_paused)
         header.addWidget(self.camera_button)
+        header.addWidget(self.pause_button)
         header.addWidget(self.settings_button)
         layout.addLayout(header)
 
@@ -190,7 +214,13 @@ class WhiteboardWindow(QMainWindow):
         self.camera_area.setVisible(False)
         if camera_factory is not None:
             self.camera_panel = VisionPanel(
-                camera_factory, settings.settings.camera, on_state=on_camera_state, compact=True
+                camera_factory,
+                settings.settings.camera,
+                on_state=on_camera_state,
+                compact=True,
+                on_packets=self._consume_gestures,
+                on_boundary=self._camera_boundary,
+                render_metrics=self.canvas.gesture_metrics,
             )
             self.camera_panel.shutdown_ready.connect(self.close)
             self.camera_panel.status_changed.connect(self._camera_status)
@@ -243,11 +273,28 @@ class WhiteboardWindow(QMainWindow):
         ):
             button.clicked.connect(callback)
             row.addWidget(button)
+        self._gesture_controls = {
+            BoardTarget.PEN: self.pen_button,
+            BoardTarget.ERASER: self.eraser_button,
+            BoardTarget.UNDO: self.undo_button,
+            BoardTarget.REDO: self.redo_button,
+            BoardTarget.CLEAR: self.clear_button,
+            **dict(
+                zip(
+                    (BoardTarget.GRAPHITE, BoardTarget.BLUE, BoardTarget.TEAL, BoardTarget.BERRY),
+                    self.swatches,
+                    strict=True,
+                )
+            ),
+        }
         layout.addWidget(self.toolbar)
 
         self.camera_label = QLabel("Camera unavailable" if camera_warning else "Camera off")
         self.camera_label.setMaximumWidth(275)
         self.camera_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.hand_status = QLabel()
+        self.hand_status.hide()
+        self.statusBar().addPermanentWidget(self.hand_status)
         self.statusBar().addPermanentWidget(self.camera_label, 1)
         self.statusBar().showMessage(
             settings.warning
@@ -260,6 +307,10 @@ class WhiteboardWindow(QMainWindow):
         self._populate_sizes()
         self._apply_theme()
         self._refresh_document()
+        self._app = QApplication.instance()
+        if isinstance(self._app, QApplication):
+            self._app.installEventFilter(self)
+            self._app.applicationStateChanged.connect(self._app_state_changed)
 
     @staticmethod
     def _button(text: str, description: str) -> QPushButton:
@@ -285,6 +336,10 @@ class WhiteboardWindow(QMainWindow):
         escape = QShortcut(QKeySequence("Esc"), self)
         escape.setAutoRepeat(False)
         escape.activated.connect(self._escape)
+        pause = QShortcut(QKeySequence("Space"), self.canvas)
+        pause.setContext(Qt.ShortcutContext.WidgetShortcut)
+        pause.setAutoRepeat(False)
+        pause.activated.connect(self._toggle_gestures_paused)
 
     def _run_shortcut(self, action: Callable[[], None]) -> None:
         if (
@@ -299,6 +354,11 @@ class WhiteboardWindow(QMainWindow):
             return
         if self.canvas.cancel_active():
             self._notice("Stroke canceled.")
+        elif self._gestures.cancel(self._clock()):
+            self.canvas.show_gesture(None)
+            self._show_hand_target(None)
+            self._refresh_document()
+            self._notice("Gesture canceled. Point to rearm.")
         elif self.camera_panel is not None:
             self.camera_panel.suspend()
 
@@ -326,10 +386,12 @@ class WhiteboardWindow(QMainWindow):
             f"selection-background-color: {colors.selected}; selection-color: {colors.text}; }}"
             "QPushButton#swatch { color: #ffffff; font-weight: 700; padding: 0; }"
             f"QPushButton#swatch:checked {{ border: 3px solid {colors.border}; }}"
-            f"QPushButton#swatch:focus {{ border: 4px solid {colors.focus}; }}" + swatch_rules
+            f"QPushButton#swatch:focus {{ border: 4px solid {colors.focus}; }}"
+            f'QPushButton[handTarget="true"] {{ border-color: {colors.focus}; }}' + swatch_rules
         )
 
     def _toggle_camera_panel(self, visible: bool) -> None:
+        self._interrupt_gestures()
         self.canvas.finish_active()
         self.camera_area.setVisible(visible)
 
@@ -354,6 +416,7 @@ class WhiteboardWindow(QMainWindow):
         self.size_choice.blockSignals(False)
 
     def _apply_brush(self) -> None:
+        self._interrupt_gestures()
         self.canvas.set_brush(
             self._tool, _COLORS[self._color_index][2], self._ink_width, self._eraser_radius
         )
@@ -401,6 +464,7 @@ class WhiteboardWindow(QMainWindow):
 
     def undo(self) -> None:
         """Finish input and reverse one committed action."""
+        self._interrupt_gestures()
         self.canvas.finish_active()
         if self._drawing.undo():
             self._refresh_document()
@@ -408,12 +472,14 @@ class WhiteboardWindow(QMainWindow):
 
     def redo(self) -> None:
         """Finish input and reapply one committed action."""
+        self._interrupt_gestures()
         self.canvas.finish_active()
         if self._drawing.redo():
             self._refresh_document()
             self._notice("Redid the last edit.")
 
     def _before_dialog(self) -> None:
+        self._interrupt_gestures()
         self.canvas.finish_active()
         if self.camera_panel is not None:
             self.camera_panel.suspend()
@@ -423,20 +489,31 @@ class WhiteboardWindow(QMainWindow):
         """Prompt explicitly and apply only the current one-use clear request."""
         if self._dialog_open:
             return
+        self._interrupt_gestures()
         self.canvas.finish_active()
         request = self._drawing.request_clear()
         if request is None:
             return
-        self._before_dialog()
-        try:
-            answer = QMessageBox.question(
-                self,
-                "Clear board?",
-                f"Remove all {request.stroke_count} strokes? You can undo this.",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-                QMessageBox.StandardButton.Cancel,
+        self._dialog_open = True
+        box = QMessageBox(self)
+        box.setWindowTitle("Clear board?")
+        box.setText(f"Remove all {request.stroke_count} strokes? You can undo this.")
+        if self.camera_panel is not None:
+            box.setInformativeText(
+                "Hand controls: point to rearm. Pinch in the lower left to cancel "
+                "or the lower right to clear."
             )
-            if answer == QMessageBox.StandardButton.Yes:
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(QMessageBox.StandardButton.Cancel)
+        box.setEscapeButton(QMessageBox.StandardButton.Cancel)
+        self._clear_dialog = box
+        box.finished.connect(lambda result: self._finish_clear(box, request, result))
+        box.open()
+
+    def _finish_clear(self, box: QMessageBox, request: ClearRequest, result: int) -> None:
+        self._interrupt_gestures()
+        try:
+            if result == QMessageBox.StandardButton.Yes.value:
                 try:
                     self._drawing.confirm_clear(request)
                 except DrawingLimitError as error:
@@ -444,7 +521,9 @@ class WhiteboardWindow(QMainWindow):
             else:
                 self._drawing.cancel_clear(request)
         finally:
+            self._clear_dialog = None
             self._dialog_open = False
+            box.deleteLater()
             self._refresh_document()
 
     def open_settings(self) -> None:
@@ -463,8 +542,10 @@ class WhiteboardWindow(QMainWindow):
 
     def event(self, event: QEvent) -> bool:
         if event.type() == QEvent.Type.WindowDeactivate and hasattr(self, "canvas"):
+            self._mouse_held = False
+            self._interrupt_gestures()
             self.canvas.finish_active()
-            if self.camera_panel is not None:
+            if self.camera_panel is not None and self._clear_dialog is None:
                 self.camera_panel.suspend()
         return super().event(event)
 
@@ -473,6 +554,7 @@ class WhiteboardWindow(QMainWindow):
         if self._dialog_open:
             event.ignore()
             return
+        self._interrupt_gestures()
         self.canvas.finish_active()
         if self._drawing.history.dirty and not self._closing:
             self._before_dialog()
@@ -501,6 +583,175 @@ class WhiteboardWindow(QMainWindow):
     def cleanup(self) -> None:
         """Release owned workers when the event loop has already exited."""
         self._closing = True
+        self._gestures.cancel(self._clock())
         self.canvas.cancel_active()
+        if self._clear_dialog is not None:
+            self._clear_dialog.reject()
+        if isinstance(self._app, QApplication):
+            self._app.removeEventFilter(self)
         if self.camera_panel is not None:
             self.camera_panel.cleanup()
+
+    def _interrupt_gestures(self, *, restart: bool = False) -> None:
+        revision = self._drawing.history.revision
+        try:
+            if restart:
+                self._gestures.restart(self._clock())
+            else:
+                self._gestures.interrupt(self._clock())
+        except DrawingLimitError as error:
+            self._notice(str(error))
+        self.canvas.show_gesture(None)
+        self._show_hand_target(None)
+        if self._drawing.history.revision != revision:
+            self._refresh_document()
+
+    def _camera_boundary(self) -> None:
+        self._interrupt_gestures(restart=True)
+        self.hand_status.hide()
+
+    def _toggle_gestures_paused(self) -> None:
+        if self.pause_button.isEnabled():
+            self.pause_button.toggle()
+
+    def _set_gestures_paused(self, paused: bool) -> None:
+        self._gestures_paused = paused
+        self._interrupt_gestures()
+        self.pause_button.setText("Resume gestures" if paused else "Pause gestures")
+        self._notice("Gesture control paused." if paused else "Point your index finger to rearm.")
+
+    def _app_state_changed(self, state: Qt.ApplicationState) -> None:
+        if state != Qt.ApplicationState.ApplicationActive:
+            self._mouse_held = False
+            self._interrupt_gestures()
+            if self.camera_panel is not None:
+                self.camera_panel.suspend()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        """Left mouse presses win before canvas or toolbar handlers run."""
+        kind = event.type()
+        if watched is self.canvas and kind in (
+            QEvent.Type.Resize,
+            QEvent.Type.Hide,
+            QEvent.Type.DevicePixelRatioChange,
+            QEvent.Type.UngrabMouse,
+        ):
+            self._interrupt_gestures()
+            self._mouse_held = False
+        elif (
+            kind
+            in (
+                QEvent.Type.MouseButtonPress,
+                QEvent.Type.MouseButtonRelease,
+                QEvent.Type.MouseButtonDblClick,
+            )
+            and isinstance(watched, QWidget)
+            and (watched is self or self.isAncestorOf(watched))
+            and isinstance(event, QMouseEvent)
+            and event.button() == Qt.MouseButton.LeftButton
+        ):
+            held = kind != QEvent.Type.MouseButtonRelease
+            if self._mouse_held != held:
+                self._mouse_held = held
+                self._interrupt_gestures()
+        return super().eventFilter(watched, event)
+
+    def _control(self, target: BoardTarget) -> QPushButton | None:
+        if self._clear_dialog is not None:
+            key = {
+                BoardTarget.CONFIRM: QMessageBox.StandardButton.Yes,
+                BoardTarget.CANCEL: QMessageBox.StandardButton.Cancel,
+            }.get(target)
+            button = self._clear_dialog.button(key) if key is not None else None
+            return button if isinstance(button, QPushButton) else None
+        return self._gesture_controls.get(target)
+
+    def _route(self, point: Point | None) -> tuple[BoardTarget | None, Point | None]:
+        if point is None or not (0 <= point.x <= 1 and 0 <= point.y <= 1):
+            return None, None
+        if self._clear_dialog is not None:
+            if point.y >= _CONTROLS_START:
+                return (BoardTarget.CANCEL if point.x < 0.5 else BoardTarget.CONFIRM), None
+            return None, None
+        if point.y <= _PAPER_END:
+            page = self._drawing.document.page
+            return BoardTarget.CANVAS, Point(
+                point.x * page.width, point.y / _PAPER_END * page.height
+            )
+        if point.y < _CONTROLS_START:
+            return None, None
+        x = point.x * self.toolbar.width()
+        for target, button in self._gesture_controls.items():
+            area = QRectF(button.geometry())
+            if (
+                button.isVisible()
+                and button.isEnabled()
+                and area.contains(QPointF(x, area.center().y()))
+            ):
+                return target, None
+        return None, None
+
+    def _show_hand_target(self, target: BoardTarget | None) -> None:
+        button = self._control(target) if target is not None else None
+        if button is self._hot_button:
+            return
+        for element, highlighted in ((self._hot_button, False), (button, True)):
+            if element is not None:
+                element.setProperty("handTarget", highlighted)
+                element.style().unpolish(element)
+                element.style().polish(element)
+                element.update()
+        self._hot_button = button
+
+    def _consume_gestures(self, packets: tuple[Packet, ...]) -> None:
+        self.hand_status.show()
+        active = QApplication.activeWindow()
+        allowed_window = self._clear_dialog if self._clear_dialog is not None else self
+        if (
+            active is not allowed_window
+            or self._mouse_held
+            or self.canvas.active
+            or self._gestures_paused
+            or self._closing
+            or (self._dialog_open and self._clear_dialog is None)
+        ):
+            self._interrupt_gestures()
+            self.hand_status.setText("Hand paused" if self._gestures_paused else "Hand waiting")
+            return
+        before = self._drawing.history.revision
+        brush = Brush(
+            InkStyle(_COLORS[self._color_index][2], self._ink_width),
+            self._eraser_radius,
+            self._tool == Tool.ERASER,
+        )
+        for packet in packets:
+            point = packet.interaction.point if packet.pose != Pose.UNKNOWN else None
+            target, document_point = self._route(point)
+            try:
+                activation = self._gestures.consume(packet, target, document_point, brush)
+            except DrawingLimitError as error:
+                self._notice(str(error))
+                self._interrupt_gestures()
+                break
+            if not self._gestures.can_display(packet):
+                target, document_point = None, None
+            self.canvas.show_gesture(
+                document_point,
+                self._gestures.active,
+                self._gestures.erasing or brush.erase,
+                packet.captured_ns if document_point is not None else None,
+            )
+            self._show_hand_target(target)
+            if activation is not None:
+                button = self._control(activation)
+                self._interrupt_gestures()
+                if button is not None and button.isVisible() and button.isEnabled():
+                    button.click()
+                break
+        if self._drawing.history.revision != before:
+            self._refresh_document()
+        if self._gestures.active:
+            status = "Hand erasing" if self._gestures.erasing else "Hand drawing"
+        else:
+            status = "Hand ready" if self._gestures.armed else "Point to rearm"
+        self.hand_status.setText(status)

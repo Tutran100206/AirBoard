@@ -1,9 +1,9 @@
 # Testing strategy
 
-Status: Phase 4 exercises the Qt canvas, controls, shortcuts, dialogs, camera
-preview and camera-off fallback along with the earlier drawing and vision suites.
-Counts, coverage and delivery results are in [PROGRESS](PROGRESS.md). Live gesture
-routing and physical camera acceptance remain in Phase 5.
+Status: Phase 5 exercises Qt gesture input, mouse takeover, clear confirmation,
+worker/camera failures and the earlier regression suite. Counts and coverage
+are in [PROGRESS](PROGRESS.md). The [acceptance record](MVP_ACCEPTANCE.md) separates
+automated replay from real webcam probe and pending manual trials.
 
 ## Test pyramid and traceability
 
@@ -17,6 +17,7 @@ routing and physical camera acceptance remain in Phase 5.
 | Integration | Fake capture -> tracker adapter -> classifier/FSM -> controller -> model; loss/reconnect splits strokes; queue overflow/fault latch; timestamps | CV-01..08, NF-01..02 |
 | Integration: infrastructure | Atomic-save faults, denied path, missing/corrupt model, capture shutdown, config migration | ST-01..03, NF-06..07 |
 | E2E: Qt | Camera-off drawing, mouse/keyboard, clear and dirty-close dialogs, preview hide/fault, settings and focus | UI-01..03 in Phase 4 |
+| E2E: gesture Qt | Pinch to ink, mouse priority, loss and no bridge, pause, fresh modal confirmation, fault fallback | CV-05..07, GE-02..03, DR-01..03, UI-03 |
 | Native Qt: Windows | Effective scale 100%, 150%, 200%, rendered pixels, docked layout, accessible names, target sizes, Tab and arrow navigation | UI-01..03 in Phase 4 |
 | Performance | Throughput/latency, bounded buffers/history, shutdown deadline, 60-minute stress | NF-02..04 |
 | Manual hardware/package | Lighting, both hands, occlusion/crossing, camera busy/unplug, real DPI, overlay escape, clean offline Windows | CV, AD-03, NF-06..08 |

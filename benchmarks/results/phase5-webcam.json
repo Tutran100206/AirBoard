@@ -1,0 +1,44 @@
+{
+  "captured_utc": "2026-11-29T11:29:33.801106+00:00",
+  "backend": "DirectShow",
+  "device_index": 0,
+  "sample_seconds": 6.0007961,
+  "requested_capture": [
+    640,
+    480,
+    30
+  ],
+  "capture_fps": 29.154280565515297,
+  "inference": {
+    "count": 175.0,
+    "fps": 29.150405403399564,
+    "p50_ms": 10.7865,
+    "p95_ms": 12.2943
+  },
+  "capture_to_poll": {
+    "count": 175.0,
+    "fps": 29.150405403399564,
+    "p50_ms": 16.4048,
+    "p95_ms": 21.2175
+  },
+  "replaced_frames": 0,
+  "pose_counts": {
+    "unknown": 175
+  },
+  "worker_resources": {
+    "cpu_percent_one_core": 38.27617138999274,
+    "rss_start_bytes": 196411392,
+    "rss_end_bytes": 199405568,
+    "lifetime_peak_rss_bytes": 206213120
+  },
+  "worker_socket_snapshot": {
+    "tcp": 0,
+    "udp": 0
+  },
+  "worker_reaped_within_probe_deadline": true,
+  "limits": [
+    "No images, landmarks, addresses or packet payloads retained",
+    "Socket snapshot cannot rule out short-lived SDK connections",
+    "No manual gesture or physical display latency acceptance"
+  ]
+}

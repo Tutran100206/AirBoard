@@ -101,9 +101,12 @@ does not allow a hand pose to override an explicit or external pause.
 
 ## UI target routing and destructive actions
 
-The Phase 2 FSM supports target and tool distinctions in synthetic tests. The
-diagnostics window reports canvas intents without triggering application commands.
-The following routing and confirmation rules apply to the later integrated UI.
+Phase 5 adds a GUI-owner consumer of validated worker packets. It splits the
+normalized ROI into canvas (upper 82%), a noninteractive gap, and toolbar (lower
+14%). The toolbar region uses the visible/enabled Qt tool button bounds and a
+stable target over the pinch entry interval. The standalone diagnostics window
+continues to show raw intents. Two fingers move the pointer without drawing;
+pan/zoom actions remain in Phase 6.
 
 - Hit-test visible enabled controls before canvas. On target boundary crossing,
   finish current drawing/erasing and require release before another action.

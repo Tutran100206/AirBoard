@@ -2,6 +2,7 @@
 
 from enum import StrEnum
 from math import ceil, floor
+from time import perf_counter_ns
 from uuid import UUID
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
@@ -18,6 +19,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QWidget
 
 from airboard.application.drawing import DrawingSession, InkPreview
+from airboard.application.vision import TimingWindow
 from airboard.domain.canvas import RGBA, CanvasPage, DrawingLimitError, InkStyle, Stroke
 from airboard.domain.geometry import Point
 
@@ -79,6 +81,10 @@ class CanvasWidget(QWidget):
         self._layer = QImage()
         self._layer_page: CanvasPage | None = None
         self._layer_mask: frozenset[UUID] = frozenset()
+        self._gesture: tuple[Point, bool, bool] | None = None
+        self._paint_stamp: int | None = None
+        self._gesture_timing = TimingWindow()
+        self._paint_coalesced = 0
         self.setObjectName("drawing_canvas")
         self.setAccessibleName("Drawing canvas")
         self.setAccessibleDescription(
@@ -112,6 +118,35 @@ class CanvasWidget(QWidget):
         y = (position.y() - rect.top()) / rect.height() * page.height
         # The contains check has already rejected exterior points. Clamp roundoff only.
         return Point(min(page.width, max(0.0, x)), min(page.height, max(0.0, y)))
+
+    def show_gesture(
+        self,
+        point: Point | None,
+        active: bool = False,
+        erase: bool = False,
+        captured_ns: int | None = None,
+    ) -> None:
+        """Show the board-owned hand cursor and mark an accepted sample for paint timing."""
+        if point is None and self._gesture is None:
+            return
+        self._gesture = None if point is None else (point, active, erase)
+        if captured_ns is not None and self._paint_stamp is not None:
+            self._paint_coalesced += 1
+        self._paint_stamp = captured_ns
+        self.update()
+
+    def gesture_metrics(self) -> str:
+        """Expose only aggregate timings, with render throughput distinct from video."""
+        timing = self._gesture_timing.snapshot()
+        return (
+            f"Canvas: {timing['fps']:.1f} FPS · Capture→paint p50/p95: "
+            f"{timing['p50_ms']:.1f}/{timing['p95_ms']:.1f} ms · "
+            f"Coalesced: {self._paint_coalesced}"
+        )
+
+    def gesture_measurements(self) -> dict[str, float | int]:
+        """Return aggregate acceptance evidence without retaining frames or positions."""
+        return {**self._gesture_timing.snapshot(), "coalesced": self._paint_coalesced}
 
     def set_appearance(self, surface: str, edge: str, focus: str) -> None:
         """Change the surround and focus indicator independently of paper and ink."""
@@ -337,6 +372,7 @@ class CanvasWidget(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
+        captured, self._paint_stamp = self._paint_stamp, None
         try:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.fillRect(self.rect(), self._surface)
@@ -357,6 +393,7 @@ class CanvasWidget(QWidget):
                 QPen(self._focus if self.hasFocus() else self._edge, 2 if self.hasFocus() else 1)
             )
             painter.drawRect(rect)
+            self._draw_gesture(painter, rect, page)
             if (
                 self._tool == Tool.ERASER
                 and self._pointer is not None
@@ -370,3 +407,25 @@ class CanvasWidget(QWidget):
                 painter.drawEllipse(self._pointer, radius, radius)
         finally:
             painter.end()
+            if captured is not None:
+                painted = perf_counter_ns()
+                self._gesture_timing.add(painted, (painted - captured) / 1e6)
+
+    def _draw_gesture(self, painter: QPainter, rect: QRectF, page: CanvasPage) -> None:
+        if self._gesture is None:
+            return
+        point, active, erase = self._gesture
+        center = QPointF(
+            rect.left() + point.x / page.width * rect.width(),
+            rect.top() + point.y / page.height * rect.height(),
+        )
+        radius = max(6.0, self._eraser_radius * rect.width() / page.width) if erase else 7.0
+        painter.save()
+        painter.setClipRect(rect)
+        painter.setPen(QPen(QColor("#253a59"), 3))
+        painter.setBrush(QColor("#dce8ff") if active and not erase else Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(center, radius, radius)
+        painter.setPen(QPen(QColor("#f8fbff"), 1))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawEllipse(center, radius, radius)
+        painter.restore()

@@ -1,4 +1,4 @@
-# Phase 4 Qt whiteboard
+# AirBoard Qt whiteboard
 
 Open the default desktop window from the workspace:
 
@@ -18,6 +18,7 @@ The next stroke starts with a new pointer press. Escape cancels a draft.
 | Ctrl+Z | Undo the last edit |
 | Ctrl+Y / Ctrl+Shift+Z | Redo the last undone edit |
 | Ctrl+Shift+Delete | Open the clear confirmation |
+| Space on canvas | Pause or resume hand input |
 | Esc | Cancel an active stroke or stop the camera if no stroke is active |
 | Tab / Shift+Tab | Move focus between controls and the canvas |
 | Arrow keys | Move within the pen/eraser or color button groups |
@@ -31,14 +32,27 @@ Project save/open is scheduled for Phase 6.
 
 Open **Camera preview**, choose a device index and mirror mode, then press **Start
 camera**. Follow the [model setup instructions](VISION.md) if the model is missing.
-Hiding the preview or the camera panel keeps tracking active. **Stop**, window
-focus loss, and opening a modal dialog stop the current camera session. The panel
-and status bar report camera state and recoverable errors. Mouse drawing and
-keyboard commands continue to work if the camera or model is unavailable.
+Hiding the preview or the camera panel keeps tracking active. **Stop**, external
+focus loss, settings and dirty-close dialogs retire the camera session. The panel
+and status bar report camera state and recoverable errors. Mouse and keyboard
+remain available if the camera fails.
 
-Phase 4 displays camera frames and gesture status. Phase 5 will route gesture
-intents to the drawing engine. `--vision` opens standalone diagnostics, and
-`--foundation` opens the earlier preferences shell for troubleshooting.
+## Hand drawing on the Phase 5 branch
+
+Point with one index finger until **Hand ready**, then pinch thumb to index to
+draw with the selected tool. An open palm temporarily erases. A fist finishes
+the active edit and pauses it until neutral. **Pause gestures** holds the gate
+closed until explicit resume. Pressing the mouse ends the hand draft before the
+mouse starts its own. A new hand draft requires a fresh neutral pose and pinch.
+
+Within the amber preview rectangle, the upper 82% maps to the canvas and the
+lower 14% maps horizontally to toolbar buttons. The strip between the two regions
+accepts no input. Point to highlight an enabled tool and pinch once to activate it.
+In Clear, release and point again before a fresh lower-right pinch confirms.
+A lower-left pinch cancels. The modal can also be operated with mouse/keyboard.
+
+`--vision` opens standalone diagnostics, and `--foundation` opens preferences.
+See [MVP acceptance](MVP_ACCEPTANCE.md) for verified behavior and open manual gates.
 
 ## Verification
 

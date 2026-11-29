@@ -78,12 +78,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             from airboard.application.vision import SessionState, VisionSession
             from airboard.domain.canvas import CanvasDocument
             from airboard.domain.commands import CommandManager
+            from airboard.domain.vision import VisionSettings
             from airboard.infrastructure.vision_adapters import load_vision_settings
             from airboard.infrastructure.vision_worker import ProcessWorker
 
             root = paths.root
             vision_factory: Callable[[int, bool], VisionSession] | None = None
             camera_warning = None
+            tuning = VisionSettings()
             try:
                 model_path = (root / "assets/models/hand_landmarker.task").resolve()
                 tuning_path = (root / "local-data/vision.json").resolve()
@@ -126,6 +128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     logs.warning,
                     camera_warning,
                     log_vision_state,
+                    gesture_settings=tuning,
                 )
         window.show()
         logs.logger.info("application.started")

@@ -1,8 +1,7 @@
 # Architecture
 
-Status: Phase 4 adds a Qt whiteboard to the Phase 3 drawing core and Phase 2 vision
-pipeline. Live vision-to-drawing routing remains a Phase 5 task. Product diagrams
-include future consumers.
+Status: Phase 5 adds live vision-to-drawing routing on the feature branch. The Qt
+whiteboard, drawing core and worker are integrated. Manual acceptance remains open.
 
 Current implementation: immutable settings in `domain/settings.py`; the settings
 port/session in `application/settings.py`; bounded JSON, workspace paths and event
@@ -42,7 +41,7 @@ camera, inference, or storage SDKs directly. `main.py` assembles dependencies.
 | GestureStateMachine | Domain | Temporal confirmation, hysteresis, pause/rearm, action boundaries |
 | CoordinateMapper | Domain | Calibration/mirror/normalized-to-document transforms |
 | SmoothingEngine | Domain | Timestamp-aware One Euro filter with reset semantics |
-| UIController | Application | Route input, arbitrate sources, invoke commands, dirty state |
+| GestureInput | Application | Enforce packet consumer boundaries, arbitrate hand drafts, issue allowlisted control intents |
 | VisionSession | Application | Lifecycle, generation IDs, health, stop/restart policy |
 | CameraService | Infrastructure | Device open/read/release, capture timestamps and errors |
 | HandTrackingEngine | Infrastructure | MediaPipe Tasks conversion to immutable domain observations |
@@ -61,7 +60,16 @@ Phase 4 `CanvasWidget` performs logical-pixel aspect fit and calls `DrawingSessi
 with accepted points. It clips ink to the page and reuses a bounded DPR-aware raster
 for committed strokes, with draft ink drawn above. Pointer capture ends on input
 boundaries. The shared `VisionPanel` polls `VisionSession` on the Qt event loop and
-owns preview display only. No camera or inference code runs on the UI thread.
+owns preview display and delivers validated intent batches to the whiteboard.
+No camera or inference code runs on the UI thread.
+
+Phase 5 routes worker intents on the Qt owner thread using the same drawing
+session as mouse input. The worker remains independent of UI layout. The owner
+checks generation, capture-cutover time, local neutral and target stability.
+Mouse and local commands retire any gesture epoch before editing. Clear keeps
+the worker alive solely for a new confirm/cancel gesture in its own modal;
+deactivation and camera faults retire input. The canvas measures capture return
+to Qt paint completion for accepted samples without keeping an image history.
 
 ## Execution and bounded transport
 
