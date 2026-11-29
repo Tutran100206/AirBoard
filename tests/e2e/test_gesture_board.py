@@ -159,7 +159,7 @@ def test_thumb_index_control_draws_and_erases_with_other_fingers_open(replay):
     assert board.hand_status.text() == "Hand drawing" and drawing.history.undo_count == 0
     observe(None)
     assert len(drawing.document.page.strokes) == 1 and drawing.history.undo_count == 1
-    for _ in range(14):
+    for _ in range(31):
         observe(None)
     for _ in range(5):
         observe(pinch)
@@ -214,8 +214,8 @@ def test_brief_detection_gap_resumes_pen_with_a_separate_stroke(replay):
     for _ in range(18):
         replay.observe(neutral)
     replay.observe(neutral, PAPER.x + 0.02)
-    replay.observe(None)
-    replay.observe(None)
+    for _ in range(25):
+        replay.observe(None)
     assert board.hand_status.text() == "Waiting for hand"
     assert drawing.preview.ink is None and board.canvas._gesture is None
     (first,) = drawing.document.page.strokes

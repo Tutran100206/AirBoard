@@ -16,17 +16,17 @@ turns. The board now keeps pointing independent of pinch geometry and handles
 large position reversals with less filter lag. A tracked exit from the paper
 ends the current draft and preserves the mode for a separate stroke on return.
 The operator requested similar recovery for momentary detection gaps. A selected
-pen now waits up to 450 ms for the same hand to rearm with an open index.
+pen now waits up to one second for the same hand to rearm with an open index.
 
 | Phase 5 check | Executed local result |
 | --- | --- |
 | Default regression | 289 passed, one opt-in model case deselected |
 | Core and total branch-inclusive coverage | 95.08% / 94.59%, both gates passed |
-| Native Qt regression | 31 passed, including brief pen recovery, separate strokes, long loss, modal confirmation, camera fault and mouse priority |
+| Native Qt regression | 31 passed, including pen recovery after 25 missing observations at 30 Hz, separate strokes, long loss, modal confirmation, camera fault and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
-| Replay to Qt paint | Generated motion run committed 3 strokes, p95 18.92 ms |
+| Replay to Qt paint | Generated motion run committed 3 strokes, p95 18.69 ms |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
 | Manual acceptance | Operator confirmed better motion before the sharp-turn fix and reported dropout. Webcam retest of quick turns and brief-loss recovery, physical latency and network-off trial pending. |
 

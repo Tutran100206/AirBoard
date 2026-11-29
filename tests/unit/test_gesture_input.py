@@ -134,11 +134,14 @@ def test_brief_loss_commits_pen_then_open_hover_starts_fresh_epoch_without_a_pin
     assert not router.active and drawing.history.undo_count == 1
     move(router, message(started + 90, State.RECOVERING, Pose.PINCH, point=None), None)
     assert not router.active
-    resumed = message(started + 240, State.HOVER, Pose.INDEX)
+    for offset in range(190, 991, 100):
+        move(router, message(started + offset, State.RECOVERING, Pose.UNKNOWN, point=None), None)
+        assert router.recovering and not router.active
+    resumed = message(started + 1030, State.HOVER, Pose.INDEX)
     assert router.consume(resumed, BoardTarget.CANVAS, Point(75, 50), BRUSH) is None
     assert drawing.preview.ink is not None and drawing.preview.ink.points == (Point(75, 50),)
     assert drawing.document.page.strokes[0].points == (Point(50, 50),)
-    router.interrupt((started + 270) * 1_000_000)
+    router.interrupt((started + 1060) * 1_000_000)
     assert drawing.history.undo_count == 2
 
 
@@ -156,11 +159,12 @@ def test_pen_recovery_cannot_cross_a_boundary(boundary):
     elif boundary == "generation":
         generation = 2
     else:
-        for offset in (130, 230, 330, 430):
+        for offset in range(130, 1031, 100):
             move(
                 router, message(started + offset, State.RECOVERING, Pose.UNKNOWN, point=None), None
             )
-        stamp = started + 490
+            assert router.recovering
+        stamp = started + 1031
     open_index(router, stamp, stamp + 180, generation=generation)
     assert not router.active and not router.recovering and drawing.history.undo_count == 1
 

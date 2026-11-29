@@ -61,7 +61,7 @@ hand separately from other detections.
 | Diagnostic palm entry | >=3 samples AND >=180 ms | Used for worker diagnostics |
 | Fist pause entry | >=3 samples AND >=100 ms | Immediately stop ink on incompatible pose while pause settles |
 | Neutral/reacquisition gate | >=3 samples AND >=120 ms | Pinch open, pointer/navigation pose |
-| Brief pen recovery | <=450 ms from the first missing-hand observation | Includes an exclusive confident wrist match and the neutral gate |
+| Brief pen recovery | <=1,000 ms from the first missing-hand observation | Includes an exclusive confident wrist match and the neutral gate |
 | Tracked pose transition | <=200 ms | Candidate dwell restarts after ambiguity. No board points are applied during this transition. |
 | Discrete-action cooldown | >=300 ms plus neutral rearm | Held gesture never repeats |
 | Stale observation watchdog | 150 ms | First UI tick after timeout ends the operation |
@@ -159,7 +159,7 @@ returns to hover.
 
 On the first missing-hand frame, commit the accepted draft and clear the
 pointer and filter. If the pen mode was already selected, `recovering` can
-preserve that mode for 450 ms while fresh camera frames continue. The worker
+preserve that mode for one second while fresh camera frames continue. The worker
 checks a single confident hand with matching handedness and a wrist position
 within the ordinary continuity limit. Recovery requires a fresh stable open
 index. The board then starts a new undoable stroke if that index is over the

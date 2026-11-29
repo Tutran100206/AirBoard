@@ -58,7 +58,7 @@ stroke ends at the last valid point. Move the open index back onto the board to
 start a separate stroke without another pinch. **Return to canvas** appears
 while the mode waits.
 Brief tracking loss ends the stroke and shows **Waiting for hand**. When the
-same hand returns with an open index over the paper within the recovery window,
+same hand returns with a stable open index over the paper within one second,
 the pen starts a new stroke automatically. The previous stroke can be undone
 separately. A long loss or another hand clears the mode. Erasing needs a new
 double pinch after loss. **Pause gestures** holds the gate closed until explicit

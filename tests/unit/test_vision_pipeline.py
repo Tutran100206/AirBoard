@@ -136,10 +136,13 @@ def test_whiteboard_reacquires_fresh_open_index_after_brief_loss():
     for stamp in (180, 210):
         _, held = pipeline.process(frame(stamp, stamp * 1_000_000), (hand(Pose.PINCH, 0.2),))
         assert held.state == State.RECOVERING and held.point is None
-    for stamp in (240, 270, 300, 330):
+    for stamp in range(250, 951, 100):
+        _, waiting = pipeline.process(frame(stamp, stamp * 1_000_000), ())
+        assert waiting.state == State.RECOVERING and waiting.point is None
+    for stamp in (1030, 1060, 1090, 1120):
         _, waiting = pipeline.process(frame(stamp, stamp * 1_000_000), (moved,))
-        assert waiting.state == State.RECOVERING
-    _, returned = pipeline.process(frame(360, 360_000_000), (moved,))
+        assert waiting.state == State.RECOVERING and waiting.point is None
+    _, returned = pipeline.process(frame(1150, 1_150_000_000), (moved,))
     assert returned.state == State.HOVER
     assert returned.point == Point(moved.landmarks[8].x, moved.landmarks[8].y)
 
@@ -165,11 +168,11 @@ def test_whiteboard_recovery_rejects_untrusted_hand_or_expired_window(interrupti
     }
     stamp = 180
     if interruption == "expired":
-        for empty in (250, 350, 450, 550):
+        for empty in range(250, 1151, 100):
             assert (
                 pipeline.process(frame(empty, empty * 1_000_000), ())[1].state == State.RECOVERING
             )
-        stamp = 610
+        stamp = 1151
     _, failed = pipeline.process(frame(stamp, stamp * 1_000_000), candidates[interruption])
     assert failed.state == State.LOST and failed.point is None
 
