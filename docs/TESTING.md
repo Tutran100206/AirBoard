@@ -1,9 +1,9 @@
 # Testing strategy
 
-Status: Phase 3 exercises vector geometry, drawing transactions, history and a
-synthetic vision-to-drawing contract. It retains the camera-independent vision
-suite and the opt-in CPU VIDEO smoke. Counts, coverage and delivery results are in
-[PROGRESS](PROGRESS.md). Live camera, canvas input and rendering have later gates.
+Status: Phase 4 exercises the Qt canvas, controls, shortcuts, dialogs, camera
+preview and camera-off fallback along with the earlier drawing and vision suites.
+Counts, coverage and delivery results are in [PROGRESS](PROGRESS.md). Live gesture
+routing and physical camera acceptance remain in Phase 5.
 
 ## Test pyramid and traceability
 
@@ -16,7 +16,8 @@ suite and the opt-in CPU VIDEO smoke. Counts, coverage and delivery results are 
 | Unit: serialization/config | Round-trip, unknown versions, invalid numeric values, oversized files, threshold constraints | ST-01..02, GE-04 |
 | Integration | Fake capture -> tracker adapter -> classifier/FSM -> controller -> model; loss/reconnect splits strokes; queue overflow/fault latch; timestamps | CV-01..08, NF-01..02 |
 | Integration: infrastructure | Atomic-save faults, denied path, missing/corrupt model, capture shutdown, config migration | ST-01..03, NF-06..07 |
-| E2E: Qt | Camera-off drawing, keyboard/mouse parity, pinch on toolbar, clear dialog fresh confirmation, hide preview, settings and focus changes | UI-01..03, GE-03 |
+| E2E: Qt | Camera-off drawing, mouse/keyboard, clear and dirty-close dialogs, preview hide/fault, settings and focus | UI-01..03 in Phase 4 |
+| Native Qt: Windows | Effective scale 100%, 150%, 200%, rendered pixels, docked layout, accessible names, target sizes, Tab and arrow navigation | UI-01..03 in Phase 4 |
 | Performance | Throughput/latency, bounded buffers/history, shutdown deadline, 60-minute stress | NF-02..04 |
 | Manual hardware/package | Lighting, both hands, occlusion/crossing, camera busy/unplug, real DPI, overlay escape, clean offline Windows | CV, AD-03, NF-06..08 |
 

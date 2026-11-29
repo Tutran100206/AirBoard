@@ -1,0 +1,506 @@
+"""AirBoard desktop whiteboard, controls and modal input boundaries."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,
+    QButtonGroup,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from airboard.application.drawing import DrawingSession
+from airboard.application.settings import SettingsError, SettingsSession
+from airboard.application.vision import SessionState, VisionSession
+from airboard.domain.canvas import RGBA, DrawingLimitError
+from airboard.domain.settings import Theme
+from airboard.presentation.canvas_widget import CanvasWidget, Tool
+from airboard.presentation.vision_window import VisionPanel
+
+_COLORS: tuple[tuple[str, str, RGBA], ...] = (
+    ("Graphite", "#18273d", (24, 39, 61, 255)),
+    ("Blue", "#245ac0", (36, 90, 192, 255)),
+    ("Teal", "#14765f", (20, 118, 95, 255)),
+    ("Berry", "#a52b48", (165, 43, 72, 255)),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SurfaceColors:
+    """Theme colors change the application chrome and leave document paint alone."""
+
+    window: str
+    panel: str
+    text: str
+    muted: str
+    stage: str
+    border: str
+    focus: str
+    selected: str
+    disabled: str
+
+
+def surface_colors(theme: Theme) -> SurfaceColors:
+    """Return the palette used by widgets and the canvas focus indicator."""
+    if theme == Theme.DARK:
+        return SurfaceColors(
+            "#151e2b",
+            "#202e40",
+            "#edf3fa",
+            "#bbc9da",
+            "#111927",
+            "#7e92ac",
+            "#8eb8ff",
+            "#3b5273",
+            "#9aa8bc",
+        )
+    return SurfaceColors(
+        "#f3f6fb",
+        "#ffffff",
+        "#17243a",
+        "#44566f",
+        "#e2e8f0",
+        "#68768a",
+        "#2156b9",
+        "#dce8ff",
+        "#57667b",
+    )
+
+
+class SettingsDialog(QDialog):
+    """Save the selected theme through the existing atomic settings port."""
+
+    def __init__(self, settings: SettingsSession, parent: QWidget) -> None:
+        super().__init__(parent)
+        self._settings = settings
+        self.setWindowTitle("AirBoard settings")
+        self.setMinimumWidth(340)
+        layout = QVBoxLayout(self)
+        label = QLabel("Appearance")
+        self.theme_choice = QComboBox()
+        self.theme_choice.setAccessibleName("Appearance theme")
+        self.theme_choice.addItem("Light", Theme.LIGHT.value)
+        self.theme_choice.addItem("Dark", Theme.DARK.value)
+        self.theme_choice.setCurrentIndex(0 if settings.settings.theme == Theme.LIGHT else 1)
+        self.theme_choice.setMinimumHeight(48)
+        label.setBuddy(self.theme_choice)
+        layout.addWidget(label)
+        layout.addWidget(self.theme_choice)
+        self.feedback = QLabel(settings.warning or "")
+        self.feedback.setTextFormat(Qt.TextFormat.PlainText)
+        self.feedback.setWordWrap(True)
+        layout.addWidget(self.feedback)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+        )
+        for button in buttons.buttons():
+            button.setMinimumHeight(48)
+        buttons.accepted.connect(self._save)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _save(self) -> None:
+        try:
+            self._settings.change_theme(Theme(self.theme_choice.currentData()))
+        except SettingsError as error:
+            self.feedback.setText(str(error))
+            logging.getLogger("airboard").warning("settings.save_failed", exc_info=True)
+        else:
+            logging.getLogger("airboard").info("settings.theme_saved")
+            self.accept()
+
+
+class WhiteboardWindow(QMainWindow):
+    """Single-owner Qt whiteboard for mouse drawing, commands and preview."""
+
+    def __init__(
+        self,
+        drawing: DrawingSession,
+        settings: SettingsSession,
+        camera_factory: Callable[[int, bool], VisionSession] | None = None,
+        startup_warning: str | None = None,
+        camera_warning: str | None = None,
+        on_camera_state: Callable[[SessionState], None] | None = None,
+    ) -> None:
+        super().__init__()
+        self._drawing, self._settings = drawing, settings
+        self._tool, self._color_index = Tool.PEN, 0
+        self._ink_width, self._eraser_radius = 6.0, 24.0
+        self._dialog_open = False
+        self._closing = False
+        self.setMinimumSize(660, 430)
+        desktop = self.screen().availableGeometry()
+        self.resize(min(1180, desktop.width() - 32), min(760, desktop.height() - 64))
+        root = QWidget()
+        root.setObjectName("workbench")
+        layout = QVBoxLayout(root)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(10)
+        header = QHBoxLayout()
+        identity = QVBoxLayout()
+        brand = QLabel("AirBoard")
+        brand.setObjectName("brand")
+        self.board_name = QLabel()
+        self.board_name.setObjectName("board_name")
+        identity.addWidget(brand)
+        identity.addWidget(self.board_name)
+        identity.setSpacing(0)
+        header.addLayout(identity)
+        header.addStretch()
+        self.camera_button = self._button("Camera preview", "Show camera controls and preview")
+        self.camera_button.setCheckable(True)
+        self.camera_button.setEnabled(camera_factory is not None)
+        self.camera_button.toggled.connect(self._toggle_camera_panel)
+        if camera_warning:
+            self.camera_button.setToolTip(camera_warning)
+        self.settings_button = self._button("Settings", "Change appearance settings")
+        self.settings_button.clicked.connect(self.open_settings)
+        header.addWidget(self.camera_button)
+        header.addWidget(self.settings_button)
+        layout.addLayout(header)
+
+        self.canvas = CanvasWidget(drawing)
+        self.canvas.changed.connect(self._refresh_document)
+        self.canvas.notice.connect(self._notice)
+        stage = QHBoxLayout()
+        stage.addWidget(self.canvas, 1)
+        self.camera_panel: VisionPanel | None = None
+        self.camera_area = QScrollArea()
+        self.camera_area.setObjectName("camera_area")
+        self.camera_area.setWidgetResizable(True)
+        self.camera_area.setMinimumWidth(252)
+        self.camera_area.setMaximumWidth(290)
+        self.camera_area.setVisible(False)
+        if camera_factory is not None:
+            self.camera_panel = VisionPanel(
+                camera_factory, settings.settings.camera, on_state=on_camera_state, compact=True
+            )
+            self.camera_panel.shutdown_ready.connect(self.close)
+            self.camera_panel.status_changed.connect(self._camera_status)
+            self.camera_area.setWidget(self.camera_panel)
+        stage.addWidget(self.camera_area)
+        layout.addLayout(stage, 1)
+
+        self.toolbar = QWidget()
+        self.toolbar.setObjectName("tool_shelf")
+        row = QHBoxLayout(self.toolbar)
+        row.setContentsMargins(8, 6, 8, 6)
+        row.setSpacing(5)
+        self.pen_button = self._button("Pen", "Pen (P)")
+        self.eraser_button = self._button("Eraser", "Eraser (E)")
+        tool_group = QButtonGroup(self)
+        for button, tool in ((self.pen_button, Tool.PEN), (self.eraser_button, Tool.ERASER)):
+            button.setCheckable(True)
+            tool_group.addButton(button)
+            button.clicked.connect(lambda _checked=False, tool=tool: self._select_tool(tool))
+            row.addWidget(button)
+        self.pen_button.setChecked(True)
+
+        palette = QButtonGroup(self)
+        self.swatches: list[QPushButton] = []
+        for index, (name, color, _) in enumerate(_COLORS):
+            swatch = self._button("", f"Ink color: {name}")
+            swatch.setObjectName("swatch")
+            swatch.setProperty("ink", color)
+            swatch.setFixedWidth(48)
+            swatch.setCheckable(True)
+            palette.addButton(swatch, index)
+            row.addWidget(swatch)
+            self.swatches.append(swatch)
+        self.swatches[0].setChecked(True)
+        self.swatches[0].setText("✓")
+        palette.idClicked.connect(self._select_color)
+        self.size_choice = QComboBox()
+        self.size_choice.setMinimumHeight(48)
+        self.size_choice.setMinimumWidth(86)
+        self.size_choice.currentIndexChanged.connect(self._select_size)
+        row.addWidget(self.size_choice)
+        row.addStretch(1)
+        self.undo_button = self._button("Undo", "Undo (Ctrl+Z)")
+        self.redo_button = self._button("Redo", "Redo (Ctrl+Y or Ctrl+Shift+Z)")
+        self.clear_button = self._button("Clear", "Clear board (Ctrl+Shift+Delete)")
+        for button, callback in (
+            (self.undo_button, self.undo),
+            (self.redo_button, self.redo),
+            (self.clear_button, self.clear),
+        ):
+            button.clicked.connect(callback)
+            row.addWidget(button)
+        layout.addWidget(self.toolbar)
+
+        self.camera_label = QLabel("Camera unavailable" if camera_warning else "Camera off")
+        self.camera_label.setMaximumWidth(275)
+        self.camera_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.statusBar().addPermanentWidget(self.camera_label, 1)
+        self.statusBar().showMessage(
+            settings.warning
+            or startup_warning
+            or camera_warning
+            or "Left-drag to draw · Esc cancels the current stroke"
+        )
+        self.setCentralWidget(root)
+        self._setup_shortcuts()
+        self._populate_sizes()
+        self._apply_theme()
+        self._refresh_document()
+
+    @staticmethod
+    def _button(text: str, description: str) -> QPushButton:
+        button = QPushButton(text)
+        button.setMinimumSize(48, 48)
+        button.setAccessibleName(text or description)
+        button.setAccessibleDescription(description)
+        button.setToolTip(description)
+        return button
+
+    def _setup_shortcuts(self) -> None:
+        for sequence, action in (
+            ("P", lambda: self._select_tool(Tool.PEN)),
+            ("E", lambda: self._select_tool(Tool.ERASER)),
+            ("Ctrl+Z", self.undo),
+            ("Ctrl+Y", self.redo),
+            ("Ctrl+Shift+Z", self.redo),
+            ("Ctrl+Shift+Delete", self.clear),
+        ):
+            shortcut = QShortcut(QKeySequence(sequence), self)
+            shortcut.setAutoRepeat(False)
+            shortcut.activated.connect(lambda action=action: self._run_shortcut(action))
+        escape = QShortcut(QKeySequence("Esc"), self)
+        escape.setAutoRepeat(False)
+        escape.activated.connect(self._escape)
+
+    def _run_shortcut(self, action: Callable[[], None]) -> None:
+        if (
+            not self._dialog_open
+            and not self._closing
+            and not isinstance(self.focusWidget(), (QLineEdit, QAbstractSpinBox))
+        ):
+            action()
+
+    def _escape(self) -> None:
+        if self._dialog_open or self._closing:
+            return
+        if self.canvas.cancel_active():
+            self._notice("Stroke canceled.")
+        elif self.camera_panel is not None:
+            self.camera_panel.suspend()
+
+    def _apply_theme(self) -> None:
+        colors = surface_colors(self._settings.settings.theme)
+        self.canvas.set_appearance(colors.stage, colors.border, colors.focus)
+        swatch_rules = "".join(
+            f'QPushButton#swatch[ink="{ink}"] {{ background: {ink}; }}' for _, ink, _ in _COLORS
+        )
+        self.setStyleSheet(
+            f"QMainWindow, QWidget#workbench, QDialog {{ background: {colors.window}; }}"
+            f"QWidget {{ color: {colors.text}; font-size: 14px; }}"
+            "QLabel#brand { font-size: 26px; font-weight: 700; }"
+            f"QLabel#board_name {{ color: {colors.muted}; }}"
+            f"QWidget#tool_shelf {{ background: {colors.panel}; border-radius: 12px; }}"
+            f"QScrollArea#camera_area, QScrollArea#camera_area QWidget {{ "
+            f"background: {colors.panel}; }}"
+            f"QPushButton, QComboBox, QSpinBox {{ background: {colors.panel}; "
+            f"border: 1px solid {colors.border}; border-radius: 8px; padding: 3px 8px; }}"
+            f"QPushButton:checked {{ background: {colors.selected}; }}"
+            f"QPushButton:disabled, QComboBox:disabled {{ color: {colors.disabled}; }}"
+            "QPushButton:focus, QComboBox:focus, QSpinBox:focus "
+            f"{{ border: 2px solid {colors.focus}; }}"
+            f"QAbstractItemView {{ background: {colors.panel}; color: {colors.text}; "
+            f"selection-background-color: {colors.selected}; selection-color: {colors.text}; }}"
+            "QPushButton#swatch { color: #ffffff; font-weight: 700; padding: 0; }"
+            f"QPushButton#swatch:checked {{ border: 3px solid {colors.border}; }}"
+            f"QPushButton#swatch:focus {{ border: 4px solid {colors.focus}; }}" + swatch_rules
+        )
+
+    def _toggle_camera_panel(self, visible: bool) -> None:
+        self.canvas.finish_active()
+        self.camera_area.setVisible(visible)
+
+    def _camera_status(self, message: str) -> None:
+        self.camera_label.setToolTip(message)
+        self.camera_label.setAccessibleName(message)
+        self.camera_label.setText(
+            self.camera_label.fontMetrics().elidedText(message, Qt.TextElideMode.ElideRight, 255)
+        )
+
+    def _populate_sizes(self) -> None:
+        self.size_choice.blockSignals(True)
+        self.size_choice.clear()
+        pen = self._tool == Tool.PEN
+        noun = "Pen width" if pen else "Eraser diameter"
+        value = self._ink_width if pen else self._eraser_radius * 2
+        for width in (3, 6, 12, 24) if pen else (24, 48, 96, 144):
+            self.size_choice.addItem(f"{width} pt", width)
+        self.size_choice.setCurrentIndex(self.size_choice.findData(value))
+        self.size_choice.setAccessibleName(noun)
+        self.size_choice.setToolTip(f"{noun} in document units")
+        self.size_choice.blockSignals(False)
+
+    def _apply_brush(self) -> None:
+        self.canvas.set_brush(
+            self._tool, _COLORS[self._color_index][2], self._ink_width, self._eraser_radius
+        )
+
+    def _select_tool(self, tool: Tool) -> None:
+        self._tool = tool
+        (self.pen_button if tool == Tool.PEN else self.eraser_button).setChecked(True)
+        for swatch in self.swatches:
+            swatch.setEnabled(tool == Tool.PEN)
+        self._populate_sizes()
+        self._apply_brush()
+        self._notice(f"{tool.value} selected.")
+
+    def _select_color(self, index: int) -> None:
+        self._color_index = index
+        for swatch_index, swatch in enumerate(self.swatches):
+            swatch.setText("✓" if swatch_index == index else "")
+        self._apply_brush()
+        self._notice(f"Ink color: {_COLORS[index][0]}.")
+
+    def _select_size(self, index: int) -> None:
+        if index < 0:
+            return
+        size = float(self.size_choice.itemData(index))
+        if self._tool == Tool.PEN:
+            self._ink_width = size
+        else:
+            self._eraser_radius = size / 2
+        self._apply_brush()
+
+    def _refresh_document(self) -> None:
+        history = self._drawing.history
+        self.undo_button.setEnabled(history.undo_count > 0)
+        self.redo_button.setEnabled(history.redo_count > 0)
+        self.clear_button.setEnabled(bool(self._drawing.document.page.strokes))
+        suffix = " · Unsaved changes" if history.dirty else ""
+        self.board_name.setText(f"Untitled board{suffix}")
+        self.setWindowTitle(f"AirBoard — Untitled board{suffix}")
+        if history.limited:
+            self.statusBar().showMessage("Older edits were removed from undo history.", 4000)
+        self.canvas.update()
+
+    def _notice(self, message: str) -> None:
+        self.statusBar().showMessage(message, 5000)
+
+    def undo(self) -> None:
+        """Finish input and reverse one committed action."""
+        self.canvas.finish_active()
+        if self._drawing.undo():
+            self._refresh_document()
+            self._notice("Undid the last edit.")
+
+    def redo(self) -> None:
+        """Finish input and reapply one committed action."""
+        self.canvas.finish_active()
+        if self._drawing.redo():
+            self._refresh_document()
+            self._notice("Redid the last edit.")
+
+    def _before_dialog(self) -> None:
+        self.canvas.finish_active()
+        if self.camera_panel is not None:
+            self.camera_panel.suspend()
+        self._dialog_open = True
+
+    def clear(self) -> None:
+        """Prompt explicitly and apply only the current one-use clear request."""
+        if self._dialog_open:
+            return
+        self.canvas.finish_active()
+        request = self._drawing.request_clear()
+        if request is None:
+            return
+        self._before_dialog()
+        try:
+            answer = QMessageBox.question(
+                self,
+                "Clear board?",
+                f"Remove all {request.stroke_count} strokes? You can undo this.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Cancel,
+            )
+            if answer == QMessageBox.StandardButton.Yes:
+                try:
+                    self._drawing.confirm_clear(request)
+                except DrawingLimitError as error:
+                    self._notice(str(error))
+            else:
+                self._drawing.cancel_clear(request)
+        finally:
+            self._dialog_open = False
+            self._refresh_document()
+
+    def open_settings(self) -> None:
+        """Pause input while the appearance dialog owns focus."""
+        if self._dialog_open:
+            return
+        self._before_dialog()
+        dialog = SettingsDialog(self._settings, self)
+        try:
+            if dialog.exec() == QDialog.DialogCode.Accepted:
+                self._apply_theme()
+                self._notice("Appearance saved.")
+        finally:
+            self._dialog_open = False
+            dialog.deleteLater()
+
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.WindowDeactivate and hasattr(self, "canvas"):
+            self.canvas.finish_active()
+            if self.camera_panel is not None:
+                self.camera_panel.suspend()
+        return super().event(event)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Protect in-memory ink and keep Qt responsive during camera shutdown."""
+        if self._dialog_open:
+            event.ignore()
+            return
+        self.canvas.finish_active()
+        if self._drawing.history.dirty and not self._closing:
+            self._before_dialog()
+            try:
+                answer = QMessageBox.question(
+                    self,
+                    "Close the whiteboard?",
+                    "Closing discards this in-memory board.",
+                    QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+                    QMessageBox.StandardButton.Cancel,
+                )
+            finally:
+                self._dialog_open = False
+            if answer != QMessageBox.StandardButton.Discard:
+                event.ignore()
+                return
+        self._closing = True
+        if self.camera_panel is not None and not self.camera_panel.begin_shutdown():
+            root = self.centralWidget()
+            if root is not None:
+                root.setEnabled(False)
+            event.ignore()
+        else:
+            event.accept()
+
+    def cleanup(self) -> None:
+        """Release owned workers when the event loop has already exited."""
+        self._closing = True
+        self.canvas.cancel_active()
+        if self.camera_panel is not None:
+            self.camera_panel.cleanup()

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added — 2026-11-29, Phase 4
+
+- Default Qt whiteboard with a vector canvas, pen/eraser, palette, size controls,
+  keyboard commands, confirmed clear and a dirty-close prompt.
+- Persisted light/dark appearance and an optional in-memory camera panel that
+  leaves mouse and keyboard input available during camera failures.
+- Pixel regression checks, Windows DPI/accessibility checks, and measured local
+  raster updates for dense generated pages.
+
 ### Added — 2026-11-29, Phase 3
 
 - Immutable vector document and page model with stable IDs, freehand strokes,

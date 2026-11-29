@@ -47,6 +47,28 @@ peak while reporting 17,120,128 estimated history payload bytes. The fixture was
 already allocated. This is a short Python allocation measurement, with process RSS,
 long-run growth, rendering, device timing and physical latency unmeasured.
 
+## Phase 4 Qt rendering baseline
+
+Run `python -m benchmarks.whiteboard_baseline` in the workspace. The Windows-native
+test uses a 1000×600 logical-pixel widget at DPR 1.25, 5,000 generated strokes and
+120,000 initial points. Each run measures synchronous `QWidget.grab()` (including
+the pixmap copy). The fixture is already in memory before timing starts. Three runs
+follow one warmup. [Raw measurements](../benchmarks/results/phase4-qt.json) include
+the canvas implementation SHA-256.
+
+| Operation | Observed time across runs |
+| --- | --- |
+| Full cold raster | 267.01–271.81 ms |
+| Draft sample plus grab, p95 | 1.44–1.54 ms |
+| Commit pen stroke plus grab, p95 | 3.89–4.12 ms |
+| Undo/redo latest stroke plus grab, p95 | 7.89–9.75 ms |
+
+Commit p95 was 284.43–341.02 ms when each commit rebuilt the page. The current
+raster appends ink and redraws bounded edited regions. Dense full rebuilds remain
+expensive, such as resizing an already dense page or undoing a full clear.
+This benchmark excludes the event scheduler, webcam, display scanout, long-run
+memory, and physical hand-to-display latency.
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |

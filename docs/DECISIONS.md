@@ -184,6 +184,30 @@ clear within the default estimate even with 50,000 strokes. Both revision-based
 dirty state and limited-history status are exposed for UI use. The drawing engine
 does not need an external library. See [DRAWING](DRAWING.md) for the API and bounds.
 
+## ADR-015 — Phase 4 docked controls and bounded raster painting
+
+The Qt whiteboard is the default entry point. Keep Foundation and diagnostics as
+explicit CLI modes. Use docked toolbar and camera panel layouts with independent
+hit regions. `CanvasWidget` converts logical pixels to document points and calls
+the single-owner drawing session. End mouse drafts on page exit, focus loss, grab
+loss, resize, or opening a modal dialog. Modal Clear requires the one-use request
+issued by the engine. Dirty close requires explicit discard while persistence is
+pending. Settings theme changes go through the existing atomic settings store.
+
+Use an aspect-fitted, DPR-aware raster of up to 16 million backing pixels for
+committed ink. Draw a pen draft separately. Append a newly committed stroke into
+the cached raster. For small changes, clear a padded dirty rectangle and repaint
+intersecting strokes in paint order. Rebuild for broad edits, geometry changes or
+unsupported comparisons. Very large surfaces use direct clipped drawing rather
+than allocating an oversized backing image. Rendered-pixel tests compare the
+local update against an equivalent full repaint.
+
+Share one `VisionPanel` implementation between whiteboard and standalone
+diagnostics. Model and camera failures affect only preview. Qt polls the worker
+asynchronously, and no vision packet mutates the document during Phase 4.
+Renderer performance and remaining dense rebuild costs are recorded in
+[PERFORMANCE](PERFORMANCE.md#phase-4-qt-rendering-baseline).
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |
@@ -194,7 +218,7 @@ does not need an external library. See [DRAWING](DRAWING.md) for the API and bou
 | Driver buffering and blocked release | Spawned hang test passed. Real backend trials remain pending | Infrastructure / Phase 5 |
 | Gesture thresholds and hand-label interpretation | Synthetic rotation/aspect tests plus manual each-hand trials | CV/UX / Phase 5 |
 | Process overhead vs latency budget | Phase 2 synthetic baseline recorded. Physical stage timings and stress remain | Performance / Phases 5, 7 |
-| Canvas rendering and eraser scaling | Phase 3 headless baseline recorded. Dense canvas paint and long-run scenarios remain | UI / QA Phases 4, 7 |
+| Canvas rendering and eraser scaling | Local updates measured in Phase 4. Dense full rebuilds, long-run scenarios and display latency remain | UI / QA Phases 5, 7 |
 | Qt/model redistribution and frozen runtime | License inventory, collected resources, clean Windows VM | Release / Phase 8 |
 | Overlay across apps and DPI | Shortcut registration failure + multi-monitor manual checklist | Desktop/QA / Phases 6-7 |
 

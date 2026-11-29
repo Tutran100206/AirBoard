@@ -2,7 +2,30 @@
 
 Updated: 2026-11-29 (Asia/Saigon).
 
-## Current phase — Phase 3 drawing
+## Current phase — Phase 4 Qt whiteboard
+
+The [whiteboard](WHITEBOARD.md) is now the default desktop window. Canvas drawing,
+pen/eraser, palette, width/diameter, undo/redo, confirmed clear, dirty-close prompt
+and local appearance are wired to the drawing and settings use cases. The optional
+camera panel displays preview and worker state while mouse and keyboard remain
+available. Dedicated `--vision` and `--foundation` modes are retained.
+
+| Phase 4 check | Executed local result |
+| --- | --- |
+| Default regression | 239 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 95.21% / 95.12%, both gates passed |
+| Windows Qt DPI and accessibility | 15 cases passed at each effective DPI scale 100%, 150% and 200%; verified accessible names, focus, 48 px targets and theme contrast |
+| Opt-in model regression | 1 passed, CPU VIDEO on generated blank 640×480 frames |
+| Quality and build | Ruff lint/format, strict Mypy, pip check, native imports and fresh wheel validation passed |
+| Rendering | 5,000 strokes, pen commit p95 3.89–4.12 ms, cold full raster 267.01–271.81 ms. [Measurements](../benchmarks/results/phase4-qt.json) |
+| Later gates | Live vision routing, physical webcam, screen reader/multi-monitor trial, display latency and standalone EXE remain unverified |
+
+Phase 4 works on `feature/phase-4-whiteboard` in the [private repository](https://github.com/Tutran100206/AirBoard).
+Final commit and Actions results are verified in the delivery handoff. Stop at
+the Phase 4 boundary. Phase 5 integrates gesture input into document editing and
+adds live MVP acceptance.
+
+## Historical Phase 3 drawing record
 
 Phase 3 implements the [drawing engine](DRAWING.md) with a single-page vector
 model, immutable strokes and RGBA styles, pen/eraser drafts, one-time clear
@@ -21,10 +44,10 @@ exercises two separate strokes after loss and neutral rearm.
 | Benchmark | 5,000 strokes / 120,000 samples, three runs. Swept eraser p95 1.83–1.99 ms. [Measurements](../benchmarks/results/phase3-drawing.json) |
 | Later gates | Qt canvas rendering and user input, webcam, physical latency, long-run RSS and release EXE remain unmeasured |
 
-The Phase 3 branch is `feature/phase-3-drawing` in the [private repository](https://github.com/Tutran100206/AirBoard).
-Final commit and Actions results are confirmed against their actual runs in the
-delivery handoff. Stop at the Phase 3 boundary. The next phase adds Qt canvas
-presentation, tool controls, and mouse/keyboard input.
+Phase 3 was integrated into `main` at `2c0fe980af8b0d28ca26cdc675f2dec1b49a212e`.
+Both the [feature run](https://github.com/Tutran100206/AirBoard/actions/runs/46254146745)
+and [main run](https://github.com/Tutran100206/AirBoard/actions/runs/46254386413)
+passed. The user subsequently authorized Phase 4.
 
 ## Historical Phase 2 vision record
 

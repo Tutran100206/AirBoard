@@ -2,9 +2,9 @@
 
 The diagnostics window exposes the local tracking pipeline and its gesture intents.
 It opens with the camera off and can run without an installed model until Start is used.
-The Foundation shell remains the default entry point. The [drawing engine](DRAWING.md)
-is available to application code. Canvas presentation and live integration follow in
-Phases 4–5.
+The [Qt whiteboard](WHITEBOARD.md) is the default entry point and shares this camera
+panel. `--vision` opens standalone diagnostics. Live vision-to-drawing integration
+follows in Phase 5.
 
 ## Setup and use
 

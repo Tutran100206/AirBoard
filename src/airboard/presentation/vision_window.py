@@ -1,11 +1,11 @@
-"""Phase 2 diagnostics UI; camera/model work is delegated through application ports."""
+"""Reusable camera preview and standalone diagnostics window."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from time import perf_counter_ns
 
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QImage, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -22,8 +22,11 @@ from airboard.application.vision import Packet, SessionState, TimingWindow, Visi
 from airboard.domain.settings import CameraSettings
 
 
-class VisionWindow(QMainWindow):
-    """Explicit start/stop, memory-only preview and honest stage diagnostics."""
+class VisionPanel(QWidget):
+    """Explicit start/stop and in-memory preview, shared by both application windows."""
+
+    shutdown_ready = Signal()
+    status_changed = Signal(str)
 
     def __init__(
         self,
@@ -31,6 +34,8 @@ class VisionWindow(QMainWindow):
         camera: CameraSettings,
         warning: str | None = None,
         on_state: Callable[[SessionState], None] | None = None,
+        *,
+        compact: bool = False,
     ) -> None:
         super().__init__()
         self._factory = factory
@@ -42,17 +47,15 @@ class VisionWindow(QMainWindow):
         self._inference = TimingWindow()
         self._latency = TimingWindow()
         self._preview_timing = TimingWindow()
-        self.setWindowTitle("AirBoard — Vision diagnostics")
-        self.resize(820, 620)
-        self.setMinimumSize(640, 500)
-        root = QWidget()
-        layout = QVBoxLayout(root)
-        title = QLabel("AirBoard · Vision diagnostics")
-        title.setStyleSheet("font-size: 24px; font-weight: 600")
+        layout = QVBoxLayout(self)
+        title = QLabel("Camera preview" if compact else "Vision diagnostics")
+        title.setObjectName("camera_heading")
+        title.setStyleSheet("font-size: 18px; font-weight: 650")
         layout.addWidget(title)
         explanation = QLabel(
-            "Local hand tracking and gesture safety checks. The canvas UI follows in Phase 4.\n"
-            "Start with one hand: point your index finger to arm, then pinch. Esc stops."
+            "Preview and tracking status"
+            if compact
+            else "Start with one hand: point your index finger to arm, then pinch. Esc stops."
         )
         explanation.setWordWrap(True)
         layout.addWidget(explanation)
@@ -66,20 +69,25 @@ class VisionWindow(QMainWindow):
         self.mirror = QCheckBox("Mirror")
         self.mirror.setChecked(camera.mirror)
         controls.addWidget(self.mirror)
+        layout.addLayout(controls)
         self.show_preview = QCheckBox("Show preview")
         self.show_preview.setChecked(True)
         self.show_preview.toggled.connect(self._preview_visibility)
-        controls.addWidget(self.show_preview)
+        layout.addWidget(self.show_preview)
+        actions = QHBoxLayout()
         self.start_button = QPushButton("Start camera")
         self.start_button.clicked.connect(self._start)
-        controls.addWidget(self.start_button)
+        self.start_button.setMinimumHeight(48)
+        actions.addWidget(self.start_button)
         self.stop_button = QPushButton("Stop")
         self.stop_button.clicked.connect(self._stop)
-        controls.addWidget(self.stop_button)
-        layout.addLayout(controls)
+        self.stop_button.setMinimumHeight(48)
+        actions.addWidget(self.stop_button)
+        layout.addLayout(actions)
         self.preview_label = QLabel("Camera stopped. Preview stays in memory.")
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_label.setMinimumHeight(250)
+        self.preview_label.setMinimumHeight(135 if compact else 250)
+        self.preview_label.setWordWrap(True)
         self.preview_label.setStyleSheet("background: #172331; color: #e1eaf2; border-radius: 8px;")
         layout.addWidget(self.preview_label, 1)
         self.gesture_label = QLabel("Gesture: unavailable · Pointer: unavailable")
@@ -91,16 +99,9 @@ class VisionWindow(QMainWindow):
         self.status_label = QLabel(warning or self._session.message)
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
-        close = QPushButton("Close diagnostics")
-        close.clicked.connect(self.close)
-        layout.addWidget(close)
-        self.setCentralWidget(root)
-        shortcut = QShortcut(QKeySequence("Esc"), self)
-        shortcut.activated.connect(self._stop)
         self._timer = QTimer(self)
         self._timer.setInterval(16)
         self._timer.timeout.connect(self._tick)
-        self._timer.start()
         self._update_controls()
 
     def _start(self) -> None:
@@ -114,6 +115,8 @@ class VisionWindow(QMainWindow):
             TimingWindow(),
         )
         self._session.start()
+        if self._session.state == SessionState.STARTING:
+            self._timer.start()
         self._update_controls()
 
     def _clear_input(self) -> None:
@@ -126,6 +129,13 @@ class VisionWindow(QMainWindow):
         self._clear_input()
         self._update_controls()
 
+    def suspend(self) -> None:
+        """Retire the worker on a focus or dialog boundary without reopening it."""
+        if self._session.state not in (SessionState.STOPPED, SessionState.ERROR):
+            self._session.stop("Camera stopped. Press Start to rearm.")
+            self._clear_input()
+            self._update_controls()
+
     def _preview_visibility(self, visible: bool) -> None:
         self.preview_label.setVisible(visible)
         if not visible:
@@ -137,7 +147,9 @@ class VisionWindow(QMainWindow):
         self.mirror.setEnabled(idle)
         self.start_button.setEnabled(idle and not self._closing)
         self.stop_button.setEnabled(not idle)
-        self.status_label.setText(self._session.message)
+        if self.status_label.text() != self._session.message:
+            self.status_label.setText(self._session.message)
+            self.status_changed.emit(self._session.message)
         if self._session.state != self._reported_state:
             self._reported_state = self._session.state
             if self._on_state is not None:
@@ -182,7 +194,9 @@ class VisionWindow(QMainWindow):
                 f"Capture→UI p50/p95: {latency['p50_ms']:.1f}/{latency['p95_ms']:.1f} ms\n"
                 "Capture→UI begins after camera read and ends before display paint."
             )
-        preview = self._session.preview() if self.show_preview.isChecked() else None
+        preview = (
+            self._session.preview() if self.show_preview.isChecked() and self.isVisible() else None
+        )
         if preview is not None:
             image = QImage(
                 preview.rgb,
@@ -191,30 +205,74 @@ class VisionWindow(QMainWindow):
                 preview.width * 3,
                 QImage.Format.Format_RGB888,
             ).copy()
-            self.preview_label.setPixmap(QPixmap.fromImage(image))
+            pixmap = QPixmap.fromImage(image)
+            if pixmap.width() > self.preview_label.width():
+                pixmap = pixmap.scaledToWidth(
+                    self.preview_label.width(), Qt.TransformationMode.SmoothTransformation
+                )
+            self.preview_label.setPixmap(pixmap)
             self._preview_timing.add(now, (perf_counter_ns() - now) / 1e6)
         self._update_controls()
-        if self._closing and self._session.state in (SessionState.STOPPED, SessionState.ERROR):
-            self.close()
+        if self._session.state in (SessionState.STOPPED, SessionState.ERROR):
+            self._timer.stop()
+            if self._closing:
+                self.shutdown_ready.emit()
 
-    def event(self, event: QEvent) -> bool:
-        if event.type() == QEvent.Type.WindowDeactivate and hasattr(self, "_session"):
-            self._session.stop("Focus lost. Press Start when ready; neutral rearm required.")
-            self._clear_input()
-        return super().event(event)
-
-    def closeEvent(self, event: QCloseEvent) -> None:
-        """Keep event processing alive while the worker reaches its shutdown deadline."""
+    def begin_shutdown(self) -> bool:
+        """Stop asynchronously if native work is still running."""
         self._closing = True
         self._session.stop()
         self._clear_input()
         if self._session.state == SessionState.STOPPING:
-            event.ignore()
-        else:
-            self._timer.stop()
-            event.accept()
+            self._timer.start()
+            return False
+        self._timer.stop()
+        return True
 
     def cleanup(self) -> None:
         """Final fallback when the Qt event loop exits unexpectedly."""
         self._timer.stop()
         self._session.emergency_close()
+
+
+class VisionWindow(QMainWindow):
+    """Standalone view of the shared camera panel."""
+
+    def __init__(
+        self,
+        factory: Callable[[int, bool], VisionSession],
+        camera: CameraSettings,
+        warning: str | None = None,
+        on_state: Callable[[SessionState], None] | None = None,
+    ) -> None:
+        super().__init__()
+        self.setWindowTitle("AirBoard — Vision diagnostics")
+        self.resize(820, 620)
+        self.setMinimumSize(640, 500)
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        self.panel = VisionPanel(factory, camera, warning, on_state)
+        layout.addWidget(self.panel)
+        close = QPushButton("Close diagnostics")
+        close.clicked.connect(self.close)
+        layout.addWidget(close)
+        self.setCentralWidget(root)
+        shortcut = QShortcut(QKeySequence("Esc"), self)
+        shortcut.activated.connect(self.panel.suspend)
+        self.panel.shutdown_ready.connect(self.close)
+
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.WindowDeactivate and hasattr(self, "panel"):
+            self.panel.suspend()
+        return super().event(event)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Keep event processing alive while the worker reaches its shutdown deadline."""
+        if self.panel.begin_shutdown():
+            event.accept()
+        else:
+            event.ignore()
+
+    def cleanup(self) -> None:
+        """Final fallback when the Qt event loop exits unexpectedly."""
+        self.panel.cleanup()

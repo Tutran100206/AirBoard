@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import multiprocessing
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 from time import perf_counter_ns
@@ -28,7 +28,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--smoke-test", action="store_true", help="Start and close without hardware"
     )
-    parser.add_argument("--vision", action="store_true", help="Open Phase 2 vision diagnostics")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--vision", action="store_true", help="Open standalone vision diagnostics")
+    mode.add_argument("--foundation", action="store_true", help="Open the preferences shell")
     options = parser.parse_args(argv)
     multiprocessing.freeze_support()
     try:
@@ -47,6 +49,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     from airboard.presentation.foundation_window import FoundationWindow
     from airboard.presentation.vision_window import VisionWindow
+    from airboard.presentation.whiteboard_window import WhiteboardWindow
 
     instance = QApplication.instance()
     app = instance if isinstance(instance, QApplication) else QApplication([sys.argv[0]])
@@ -54,7 +57,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     logs = LogSession(paths.logs, session.settings.logging)
     previous_hook = sys.excepthook
-    window: FoundationWindow | VisionWindow | None = None
+    window: FoundationWindow | VisionWindow | WhiteboardWindow | None = None
 
     def handle_exception(
         kind: type[BaseException], error: BaseException, traceback: TracebackType | None
@@ -68,30 +71,38 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         sys.excepthook = handle_exception
-        if options.vision:
+        if options.foundation:
+            window = FoundationWindow(session, logs.warning)
+        else:
+            from airboard.application.drawing import DrawingSession
             from airboard.application.vision import SessionState, VisionSession
+            from airboard.domain.canvas import CanvasDocument
+            from airboard.domain.commands import CommandManager
             from airboard.infrastructure.vision_adapters import load_vision_settings
             from airboard.infrastructure.vision_worker import ProcessWorker
 
-            root = options.workspace.resolve()
-            model_path = (root / "assets/models/hand_landmarker.task").resolve()
-            tuning_path = (root / "local-data/vision.json").resolve()
-            if not model_path.is_relative_to(root) or not tuning_path.is_relative_to(root):
-                print("Vision paths must stay within the workspace.", file=sys.stderr)
-                return 2
+            root = paths.root
+            vision_factory: Callable[[int, bool], VisionSession] | None = None
+            camera_warning = None
             try:
+                model_path = (root / "assets/models/hand_landmarker.task").resolve()
+                tuning_path = (root / "local-data/vision.json").resolve()
+                if not model_path.is_relative_to(root) or not tuning_path.is_relative_to(root):
+                    raise ValueError("Vision paths must stay within the workspace.")
                 tuning = load_vision_settings(tuning_path)
-            except (OSError, ValueError) as error:
-                print(f"Invalid vision configuration ({type(error).__name__}).", file=sys.stderr)
-                return 2
+            except (OSError, RuntimeError, ValueError) as error:
+                camera_warning = f"Invalid vision configuration ({type(error).__name__})."
+            else:
 
-            def vision_factory(device: int, mirror: bool) -> VisionSession:
-                camera = replace(session.settings.camera, device_id=device, mirror=mirror)
-                return VisionSession(
-                    lambda generation: ProcessWorker(generation, camera, tuning, model_path),
-                    perf_counter_ns,
-                    tuning,
-                )
+                def create_vision(device: int, mirror: bool) -> VisionSession:
+                    camera = replace(session.settings.camera, device_id=device, mirror=mirror)
+                    return VisionSession(
+                        lambda generation: ProcessWorker(generation, camera, tuning, model_path),
+                        perf_counter_ns,
+                        tuning,
+                    )
+
+                vision_factory = create_vision
 
             def log_vision_state(state: SessionState) -> None:
                 event = f"vision.{state.value}"
@@ -100,11 +111,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else:
                     logs.logger.info(event)
 
-            window = VisionWindow(
-                vision_factory, session.settings.camera, logs.warning, log_vision_state
-            )
-        else:
-            window = FoundationWindow(session, logs.warning)
+            if options.vision:
+                if vision_factory is None:
+                    print(camera_warning, file=sys.stderr)
+                    return 2
+                window = VisionWindow(
+                    vision_factory, session.settings.camera, logs.warning, log_vision_state
+                )
+            else:
+                window = WhiteboardWindow(
+                    DrawingSession(CommandManager(CanvasDocument.blank())),
+                    session,
+                    vision_factory,
+                    logs.warning,
+                    camera_warning,
+                    log_vision_state,
+                )
         window.show()
         logs.logger.info("application.started")
         if session.warning:
@@ -115,7 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         sys.excepthook = previous_hook
         if window is not None:
-            if isinstance(window, VisionWindow):
+            if isinstance(window, (VisionWindow, WhiteboardWindow)):
                 window.cleanup()
             window.close()
         logs.logger.info("application.stopped")

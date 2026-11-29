@@ -9,10 +9,10 @@ gestures, with full mouse and keyboard fallback. No paid AI API is required.
 
 ## Current status
 
-Phase 3 adds the drawing core: vector ink, whole-stroke erasing, confirmed clear,
-and bounded undo/redo. Phase 2 provides camera controls, local tracking and a
-diagnostics window. Phase 4 will connect the core to a drawing canvas and controls.
-See [progress](docs/PROGRESS.md), [drawing](docs/DRAWING.md) and [vision](docs/VISION.md).
+Phase 4 makes the Qt whiteboard the default window. It supports mouse drawing,
+tool and color selection, keyboard commands, light/dark appearance, and an
+optional camera preview. Live gesture drawing is scheduled for Phase 5.
+See [progress](docs/PROGRESS.md) and the [whiteboard guide](docs/WHITEBOARD.md).
 
 Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
 (private). Stable development branch: `main`. No release/tag has been published.
@@ -49,6 +49,7 @@ Offline handwriting recognition is a feasibility item, not a release promise.
 | [Foundation guide](docs/FOUNDATION.md) | Setup, running, testing and Phase 1 acceptance |
 | [Vision guide](docs/VISION.md) | Model setup, diagnostics workflow, tuning and validation |
 | [Drawing engine](docs/DRAWING.md) | Vector model, drawing use cases and undo/redo |
+| [Qt whiteboard](docs/WHITEBOARD.md) | Desktop controls, keyboard shortcuts and preview |
 | [Changelog](CHANGELOG.md) | Delivered changes |
 
 ## Development
@@ -62,8 +63,8 @@ Read `AGENTS.md` first. From a PowerShell terminal in `E:\AirBoard`, with CPytho
 ```
 
 The bootstrap script creates a project-local `.venv`, installs hash-checked locks,
-and installs AirBoard in editable mode. The window can save/restore light or dark
-appearance. It explicitly identifies its foundation status and opens no camera.
+and installs AirBoard in editable mode. The default window opens with the camera
+off. Use `--vision` for standalone diagnostics or `--foundation` for preferences.
 Use `--smoke-test` to execute startup/event-loop/shutdown without manual interaction.
 No standalone EXE or v1.0.0 release is claimed.
 

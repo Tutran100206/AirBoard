@@ -1,8 +1,8 @@
 # Product requirements
 
-Status: product design baseline, 2026-11-29 (Asia/Saigon). Foundation, vision
-diagnostics, and the drawing core are implemented. Integrated gesture drawing
-and MVP acceptance remain pending. See [PROGRESS](PROGRESS.md).
+Status: product design baseline, 2026-11-29 (Asia/Saigon). The Qt whiteboard is
+available for mouse and keyboard use. Integrated gesture drawing and MVP
+acceptance remain pending. See [PROGRESS](PROGRESS.md).
 
 ## Product and users
 

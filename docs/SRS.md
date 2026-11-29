@@ -1,6 +1,6 @@
 # Software requirements specification
 
-Status: Phases 1–3 implement foundation, vision diagnostics, and the drawing core.
+Status: Phases 1–4 implement foundation, vision, the drawing core and the Qt whiteboard.
 Product acceptance remains as scheduled below. Baseline: 2026-11-29. Requirement IDs are stable;
 tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
 
@@ -84,3 +84,8 @@ Phase 3 provides model-level evidence for DR-01–03. Tests cover styles and dot
 swept erasing, confirmed clear, exact Undo/Redo, and edit bounds. A synthetic
 vision replay exercises loss and separates strokes. Rendering and user input
 acceptance remain in Phases 4–5. See [DRAWING](DRAWING.md).
+
+Phase 4 provides camera-off Qt evidence for DR-01–03 and UI-01–03, covering
+mouse strokes, eraser, shortcut history, confirmed clear, themes, preview,
+focus and dialog handling. Live gesture routing, physical webcam and MVP
+acceptance are tracked in Phase 5. See [WHITEBOARD](WHITEBOARD.md).

@@ -1,0 +1,411 @@
+"""Camera-independent Qt workflows for drawing, dialogs, focus and preview faults."""
+
+import json
+import os
+from time import perf_counter_ns
+
+import pytest
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimer
+from PySide6.QtGui import QAccessible, QColor, QMouseEvent
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QMessageBox, QPushButton
+
+from airboard.application.drawing import DrawingSession
+from airboard.application.settings import SettingsSession
+from airboard.application.vision import Preview, SessionState, VisionSession
+from airboard.domain.canvas import CanvasDocument
+from airboard.domain.commands import CommandManager, HistoryLimits
+from airboard.domain.gesture_state import Action
+from airboard.domain.settings import Theme
+from airboard.domain.vision import VisionSettings
+from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
+from airboard.main import main
+from airboard.presentation.whiteboard_window import SettingsDialog, WhiteboardWindow, surface_colors
+from tests.unit.test_vision_pipeline import FakeWorker, packet
+
+LEFT = Qt.MouseButton.LeftButton
+CTRL = Qt.KeyboardModifier.ControlModifier
+SHIFT = Qt.KeyboardModifier.ShiftModifier
+
+
+@pytest.fixture
+def make_board(qtbot, tmp_path):
+    def factory(camera=None, limits=None, bad_settings=False):
+        path = tmp_path / "settings.json"
+        if bad_settings:
+            path.write_text("preserve this", encoding="utf-8")
+        settings = SettingsSession(JsonSettingsStore(path, load_defaults()))
+        drawing = DrawingSession(CommandManager(CanvasDocument.blank(480, 270), limits))
+        window = WhiteboardWindow(drawing, settings, camera)
+        qtbot.addWidget(window, before_close_func=WhiteboardWindow.cleanup)
+        window.show()
+        window.activateWindow()
+        qtbot.waitExposed(window)
+        # Windows delivers activation and focus through the native message queue.
+        qtbot.wait(40)
+        qtbot.waitUntil(window.isActiveWindow)
+        return window, drawing, settings, path
+
+    return factory
+
+
+def position(window: WhiteboardWindow, x: float, y: float) -> QPoint:
+    rect = window.canvas.page_rect()
+    return QPoint(round(rect.left() + rect.width() * x), round(rect.top() + rect.height() * y))
+
+
+def move_held(window: WhiteboardWindow, point: QPoint) -> None:
+    # A held-button sample delivered to the widget that owns the drag, also on offscreen CI.
+    event = QMouseEvent(
+        QEvent.Type.MouseMove,
+        QPointF(point),
+        QPointF(window.canvas.mapToGlobal(point)),
+        Qt.MouseButton.NoButton,
+        LEFT,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    QApplication.sendEvent(window.canvas, event)
+
+
+def pixel(window: WhiteboardWindow, point: QPoint) -> QColor:
+    capture = window.canvas.grab()
+    dpr = capture.devicePixelRatio()
+    return capture.toImage().pixelColor(round(point.x() * dpr), round(point.y() * dpr))
+
+
+def click_modal(qtbot, choice: QMessageBox.StandardButton) -> None:
+    def click() -> None:
+        dialog = QApplication.activeModalWidget()
+        assert isinstance(dialog, QMessageBox)
+        button = dialog.button(choice)
+        assert button is not None
+        qtbot.mouseClick(button, LEFT)
+
+    QTimer.singleShot(30, click)
+
+
+def test_draw_dot_and_freehand_with_style_visible_pixels_and_keyboard_history(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    center = position(window, 0.45, 0.5)
+    assert pixel(window, center) == QColor("#ffffff")
+    qtbot.mouseClick(window.swatches[1], LEFT)
+    window.size_choice.setCurrentIndex(window.size_choice.findData(12))
+    qtbot.mouseClick(window.canvas, LEFT, pos=center)
+    (dot,) = drawing.document.page.strokes
+    assert (len(dot.points), dot.style.width, dot.style.rgba) == (1, 12, (36, 90, 192, 255))
+    assert pixel(window, center) == QColor("#245ac0")
+    assert "Unsaved" in window.windowTitle()
+    start, elbow, end = (
+        position(window, 0.1, 0.2),
+        position(window, 0.2, 0.3),
+        position(window, 0.4, 0.3),
+    )
+    qtbot.mousePress(window.canvas, LEFT, pos=start)
+    move_held(window, elbow)
+    assert drawing.preview.ink is not None and pixel(window, elbow) == QColor("#245ac0")
+    qtbot.mouseRelease(window.canvas, LEFT, pos=end)
+    assert len(drawing.document.page.strokes[-1].points) == 3
+    before = drawing.document
+    qtbot.keyClick(window.canvas, Qt.Key.Key_Z, CTRL)
+    assert drawing.document.page.strokes == (dot,) and window.redo_button.isEnabled()
+    qtbot.keyClick(window.canvas, Qt.Key.Key_Y, CTRL)
+    assert drawing.document == before
+    qtbot.mouseClick(window.undo_button, LEFT)
+    qtbot.keyClick(window.undo_button, Qt.Key.Key_Z, CTRL | SHIFT)
+    assert drawing.document == before
+
+
+def test_tool_keys_eraser_preview_cancel_and_transaction(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    at = position(window, 0.5, 0.45)
+    qtbot.mouseClick(window.canvas, LEFT, pos=at)
+    original = drawing.document
+    qtbot.keyClick(window.canvas, Qt.Key.Key_E)
+    assert window.eraser_button.isChecked() and not window.swatches[0].isEnabled()
+    assert window.size_choice.accessibleName() == "Eraser diameter"
+    window.size_choice.setCurrentIndex(window.size_choice.findData(96))
+    qtbot.mousePress(window.canvas, LEFT, pos=at)
+    assert drawing.preview.erased_ids and pixel(window, at) == QColor("#ffffff")
+    qtbot.keyClick(window.canvas, Qt.Key.Key_Escape)
+    qtbot.mouseRelease(window.canvas, LEFT, pos=at)
+    assert drawing.document == original and not drawing.preview.erased_ids
+    qtbot.mouseClick(window.canvas, LEFT, pos=at)
+    assert not drawing.document.page.strokes and drawing.history.undo_count == 2
+    qtbot.keyClick(window.canvas, Qt.Key.Key_Z, CTRL)
+    assert drawing.document == original
+    qtbot.keyClick(window.canvas, Qt.Key.Key_P)
+    assert window.pen_button.isChecked() and window.swatches[0].isEnabled()
+    assert window.size_choice.currentData() == 6
+
+
+def test_canvas_letterbox_and_focus_boundaries_cannot_bridge(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    qtbot.mouseClick(window.canvas, Qt.MouseButton.RightButton, pos=position(window, 0.4, 0.5))
+    qtbot.mouseClick(window.canvas, LEFT, pos=QPoint(3, 3))
+    qtbot.mouseMove(window.canvas, position(window, 0.16, 0.18))
+    assert not drawing.document.page.strokes
+    qtbot.mousePress(window.canvas, LEFT, pos=position(window, 0.16, 0.18))
+    move_held(window, position(window, 0.25, 0.31))
+    move_held(window, QPoint(2, 2))
+    move_held(window, position(window, 0.85, 0.7))
+    qtbot.mouseRelease(window.canvas, LEFT, pos=position(window, 0.85, 0.7))
+    (first,) = drawing.document.page.strokes
+    assert len(first.points) == 2 and first.points[-1].x < 140
+
+    qtbot.mousePress(window.canvas, LEFT, pos=position(window, 0.7, 0.6))
+    window.settings_button.setFocus()
+    qtbot.waitUntil(lambda: not window.canvas.active)
+    move_held(window, position(window, 0.2, 0.3))
+    qtbot.mouseRelease(window.canvas, LEFT, pos=position(window, 0.2, 0.3))
+    second = drawing.document.page.strokes[-1]
+    assert len(second.points) == 1 and second.id != first.id
+    qtbot.mousePress(window.canvas, LEFT, pos=position(window, 0.8, 0.8))
+    QApplication.sendEvent(window, QEvent(QEvent.Type.WindowDeactivate))
+    qtbot.mouseRelease(window.canvas, LEFT, pos=position(window, 0.6, 0.6))
+    assert len(drawing.document.page.strokes) == 3
+    assert len(drawing.document.page.strokes[-1].points) == 1
+
+
+def test_clear_and_dirty_close_dialogs_require_explicit_confirmation(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.4))
+    before = drawing.document
+    click_modal(qtbot, QMessageBox.StandardButton.Cancel)
+    qtbot.keyClick(window.canvas, Qt.Key.Key_Delete, CTRL | SHIFT)
+    assert drawing.document == before
+    click_modal(qtbot, QMessageBox.StandardButton.Yes)
+    qtbot.mouseClick(window.clear_button, LEFT)
+    assert not drawing.document.page.strokes and drawing.history.undo_count == 2
+    qtbot.mouseClick(window.undo_button, LEFT)
+    assert drawing.document == before
+    click_modal(qtbot, QMessageBox.StandardButton.Cancel)
+    assert not window.close() and window.isVisible()
+    click_modal(qtbot, QMessageBox.StandardButton.Discard)
+    assert window.close() and not window.isVisible()
+
+
+def test_theme_dialog_persists_and_keeps_paper_and_ink(qtbot, make_board):
+    window, drawing, settings, path = make_board()
+    at = position(window, 0.4, 0.4)
+    qtbot.mouseClick(window.canvas, LEFT, pos=at)
+    before = drawing.document
+
+    def save_dark() -> None:
+        dialog = QApplication.activeModalWidget()
+        assert isinstance(dialog, SettingsDialog)
+        dialog.theme_choice.setCurrentIndex(1)
+        buttons = dialog.findChild(QDialogButtonBox)
+        assert buttons is not None
+        qtbot.mouseClick(buttons.button(QDialogButtonBox.StandardButton.Save), LEFT)
+
+    QTimer.singleShot(30, save_dark)
+    qtbot.mouseClick(window.settings_button, LEFT)
+    assert settings.settings.theme == Theme.DARK
+    assert json.loads(path.read_text(encoding="utf-8"))["theme"] == "dark"
+    assert SettingsSession(JsonSettingsStore(path, load_defaults())).settings.theme == Theme.DARK
+    assert drawing.document == before and pixel(window, at) == QColor("#18273d")
+    assert pixel(window, QPoint(2, 2)) == QColor(surface_colors(Theme.DARK).stage)
+
+
+def test_theme_failure_preserves_file_and_keeps_drawing_available(qtbot, make_board):
+    window, drawing, settings, path = make_board(bad_settings=True)
+    feedback = []
+
+    def attempt() -> None:
+        dialog = QApplication.activeModalWidget()
+        assert isinstance(dialog, SettingsDialog)
+        dialog.theme_choice.setCurrentIndex(1)
+        dialog._save()
+        feedback.append(dialog.feedback.text())
+        dialog.reject()
+
+    QTimer.singleShot(30, attempt)
+    qtbot.mouseClick(window.settings_button, LEFT)
+    assert "preserved" in feedback[0] and settings.settings.theme == Theme.LIGHT
+    assert path.read_text(encoding="utf-8") == "preserve this"
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.4))
+    assert len(drawing.document.page.strokes) == 1
+
+
+def test_preview_is_explicit_and_camera_fault_leaves_mouse_and_keyboard_available(
+    qtbot, make_board
+):
+    workers, sessions = [], []
+
+    def factory(_device, _mirror):
+        worker = FakeWorker()
+        workers.append(worker)
+        session = VisionSession(lambda _: worker, perf_counter_ns, VisionSettings())
+        sessions.append(session)
+        return session
+
+    window, drawing, _, _ = make_board(factory)
+    panel = window.camera_panel
+    assert panel is not None and not window.camera_area.isVisible()
+    qtbot.mouseClick(window.camera_button, LEFT)
+    assert window.camera_area.isVisible() and len(workers) == 1
+    qtbot.mouseClick(panel.start_button, LEFT)
+    worker, session = workers[-1], sessions[-1]
+    assert session.state == SessionState.STARTING
+    stamp = perf_counter_ns() - 500_000
+    worker.items = (packet(timestamp=stamp, action=Action.BEGIN),)
+    worker.image = Preview(stamp, 1, 1, b"rgb")
+    panel._tick()
+    assert panel.preview_label.pixmap() is not None and not drawing.document.page.strokes
+    qtbot.mouseClick(window.camera_button, LEFT)
+    assert not window.camera_area.isVisible() and session.state == SessionState.RUNNING
+    worker.error = "Model unavailable."
+    panel._tick()
+    worker.alive = False
+    panel._tick()
+    assert session.state == SessionState.ERROR and "Model unavailable" in window.camera_label.text()
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.4))
+    assert len(drawing.document.page.strokes) == 1
+    qtbot.keyClick(window.canvas, Qt.Key.Key_Z, CTRL)
+    assert not drawing.document.page.strokes
+
+
+def test_history_limit_failure_is_visible_and_does_not_leave_active_epoch(qtbot, make_board):
+    window, drawing, _, _ = make_board(limits=HistoryLimits(max_bytes=1))
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.4))
+    assert not window.canvas.active and not drawing.document.page.strokes
+    assert "undo history" in window.statusBar().currentMessage()
+
+
+def test_eraser_preview_restores_overlapping_pixels_and_matches_full_repaint(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    qtbot.mouseClick(window.swatches[1], LEFT)
+    qtbot.mousePress(window.canvas, LEFT, pos=position(window, 0.16, 0.4))
+    qtbot.mouseRelease(window.canvas, LEFT, pos=position(window, 0.50, 0.4))
+    qtbot.mouseClick(window.swatches[2], LEFT)
+    qtbot.mousePress(window.canvas, LEFT, pos=position(window, 0.30, 0.4))
+    qtbot.mouseRelease(window.canvas, LEFT, pos=position(window, 0.85, 0.4))
+    overlap = position(window, 0.4, 0.4)
+    assert pixel(window, overlap) == QColor("#14765f")
+
+    qtbot.mouseClick(window.eraser_button, LEFT)
+    qtbot.mousePress(window.canvas, LEFT, pos=position(window, 0.8, 0.4))
+    assert pixel(window, overlap) == QColor("#245ac0")
+    updated = window.canvas._layer.copy()
+    window.canvas._layer_page = None
+    assert pixel(window, overlap) == QColor("#245ac0")
+    assert window.canvas._layer == updated
+    qtbot.mouseRelease(window.canvas, LEFT, pos=position(window, 0.8, 0.4))
+    assert len(drawing.document.page.strokes) == 1
+    window.undo()
+    assert pixel(window, overlap) == QColor("#14765f")
+
+
+def test_close_waits_for_camera_shutdown_without_blocking_qt(qtbot, make_board):
+    workers = []
+
+    def factory(_device, _mirror):
+        worker = FakeWorker()
+        workers.append(worker)
+        return VisionSession(lambda _: worker, perf_counter_ns, VisionSettings())
+
+    window, _, _, _ = make_board(factory)
+    panel = window.camera_panel
+    assert panel is not None
+    qtbot.mouseClick(window.camera_button, LEFT)
+    qtbot.mouseClick(panel.start_button, LEFT)
+    worker = workers[-1]
+    assert not window.close() and window.isVisible() and worker.stopped
+    assert not window.canvas.isEnabled()
+    QTimer.singleShot(0, lambda: setattr(worker, "alive", False))
+    qtbot.waitUntil(lambda: not window.isVisible())
+    assert worker.closed
+
+
+def test_malformed_camera_config_keeps_default_app_available(tmp_path, qapp):
+    path = tmp_path / "local-data/vision.json"
+    path.parent.mkdir()
+    path.write_bytes(b"invalid")
+    assert main(["--workspace", str(tmp_path), "--smoke-test"]) == 0
+    assert path.read_bytes() == b"invalid"
+
+
+def test_visible_accessibility_names_targets_and_keyboard_focus(qtbot, make_board):
+    window, _, _, _ = make_board()
+    controls = (
+        window.pen_button,
+        window.eraser_button,
+        *window.swatches,
+        window.size_choice,
+        window.settings_button,
+    )
+    for widget in controls:
+        accessible = QAccessible.queryAccessibleInterface(widget)
+        assert accessible is not None and accessible.text(QAccessible.Text.Name)
+        assert widget.height() >= 48 and widget.width() >= 48
+    window.canvas.setFocus()
+    reached = []
+    for _ in range(16):
+        focus = window.focusWidget()
+        assert focus is not None
+        reached.append(focus)
+        qtbot.keyClick(focus, Qt.Key.Key_Tab)
+    # Exclusive Qt button groups use one Tab stop and arrow keys within the group.
+    assert all(
+        widget in reached
+        for widget in (
+            window.pen_button,
+            window.swatches[0],
+            window.size_choice,
+            window.settings_button,
+        )
+    ), [widget.accessibleName() for widget in reached]
+    window.pen_button.setFocus()
+    qtbot.keyClick(window.pen_button, Qt.Key.Key_Right)
+    assert window.eraser_button.isChecked()
+    qtbot.keyClick(window.eraser_button, Qt.Key.Key_Left)
+    assert window.pen_button.isChecked()
+    window.swatches[0].setFocus()
+    qtbot.keyClick(window.swatches[0], Qt.Key.Key_Right)
+    assert window.swatches[1].isChecked()
+    swatch = window.swatches[-1]
+    assert isinstance(swatch, QPushButton)
+    swatch.setFocus()
+    qtbot.keyClick(swatch, Qt.Key.Key_Space)
+    assert swatch.isChecked()
+
+
+def test_minimum_layout_keeps_the_canvas_and_controls_visible(qtbot, make_board):
+    window, _, _, _ = make_board()
+    window.resize(660, 430)
+    qtbot.wait(20)
+    if expected := os.environ.get("AIRBOARD_TEST_DPR"):
+        assert window.devicePixelRatioF() == pytest.approx(float(expected))
+    assert not window.canvas.page_rect().isEmpty()
+    controls = (
+        window.canvas,
+        window.camera_button,
+        window.settings_button,
+        window.pen_button,
+        *window.swatches,
+        window.size_choice,
+        window.clear_button,
+    )
+    for control in controls:
+        assert window.rect().contains(control.mapTo(window, QPoint()))
+        assert window.rect().contains(control.mapTo(window, control.rect().bottomRight()))
+
+
+@pytest.mark.parametrize("theme", list(Theme))
+def test_theme_text_and_canvas_focus_contrast(theme):
+    def luminance(hex_color):
+        color = QColor(hex_color)
+        linear = [
+            c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in color.getRgbF()[:3]
+        ]
+        return sum(v * w for v, w in zip(linear, (0.2126, 0.7152, 0.0722), strict=True))
+
+    def contrast(a, b):
+        light, dark = sorted((luminance(a), luminance(b)), reverse=True)
+        return (light + 0.05) / (dark + 0.05)
+
+    colors = surface_colors(theme)
+    assert all(
+        contrast(colors.text, bg) >= 4.5 for bg in (colors.window, colors.panel, colors.selected)
+    )
+    assert contrast(colors.muted, colors.window) >= 4.5
+    assert contrast(colors.focus, colors.stage) >= 3

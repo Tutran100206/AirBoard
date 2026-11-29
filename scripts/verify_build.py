@@ -68,7 +68,7 @@ def main() -> int:
         cwd=destination,
     )
     execute([python, str(root / "scripts" / "check_runtime.py")], cwd=destination)
-    for mode in ([], ["--vision"]):
+    for mode in ([], ["--vision"], ["--foundation"]):
         execute(
             [python, "-m", "airboard", "--workspace", str(destination), "--smoke-test", *mode],
             cwd=destination,

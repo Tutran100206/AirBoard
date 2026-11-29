@@ -1,8 +1,8 @@
 # Development roadmap and exit gates
 
-Status as of 2026-11-29: Phases 0–2 complete. The current assignment covers Phase 3
+Status as of 2026-11-29: Phases 0–3 complete. The current assignment covers Phase 4
 and stops at that boundary. See [PROGRESS](PROGRESS.md) for executed checks and
-Git/CI delivery state. Phases 4–8 await their respective gates.
+Git/CI delivery state. Phases 5–8 await their respective gates.
 
 | Phase | Deliverables | Exit criteria |
 | --- | --- | --- |

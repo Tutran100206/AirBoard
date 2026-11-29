@@ -65,7 +65,7 @@ def test_real_bootstrap_event_loop_and_cleanup(qapp: QApplication, tmp_path: Pat
     assert not (tmp_path / "local-data" / "settings.json").exists()
 
 
-@pytest.mark.parametrize("mode", [[], ["--vision"]])
+@pytest.mark.parametrize("mode", [[], ["--vision"], ["--foundation"]])
 def test_camera_off_starts_without_importing_vision_sdks(tmp_path: Path, mode: list[str]) -> None:
     code = (
         "import sys; from airboard.main import main; "

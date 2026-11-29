@@ -8,7 +8,7 @@ repository root in PowerShell on Windows x64 with CPython 3.12.
 
 ```powershell
 .\scripts\bootstrap.ps1
-.\.venv\Scripts\python.exe -m airboard --workspace E:\AirBoard
+.\.venv\Scripts\python.exe -m airboard --workspace E:\AirBoard --foundation
 ```
 
 Bootstrap creates `.venv` if missing, installs pip and the complete development
@@ -17,14 +17,13 @@ and runs `pip check`. It does not change global Python, PATH, Git identity, mach
 execution policy or repository visibility. The validated baseline is Python 3.12.6
 x64. Other Python minor versions are rejected by metadata/setup.
 
-The window saves Light/Dark preferences, restores them on the next launch,
-displays failures and closes cleanly. Drawing/camera controls do not exist yet.
-Normal startup does not import OpenCV/MediaPipe, open a camera, load a model or
-perform an application network request.
+The Foundation window saves Light/Dark preferences, restores them on the next
+launch, displays failures and closes cleanly. Launch without `--foundation` for
+the [whiteboard](WHITEBOARD.md). Foundation startup leaves the camera and model off.
 
 ```powershell
 .\.venv\Scripts\python.exe -m airboard --version
-.\.venv\Scripts\python.exe -m airboard --workspace E:\AirBoard --smoke-test
+.\.venv\Scripts\python.exe -m airboard --workspace E:\AirBoard --foundation --smoke-test
 ```
 
 Smoke mode runs the real event loop and closes on a Qt timer. Missing/invalid
@@ -33,9 +32,9 @@ event/class and exits with code 1.
 
 ## Configuration and diagnostics
 
-- Packaged defaults: `src/airboard/config/defaults.json`. The current schema holds
-  version, theme, camera capture preferences and logging policy. Gesture/ROI fields
-  will arrive with Phase 2. Camera preferences do not operate a device yet.
+- Packaged defaults: `src/airboard/config/defaults.json`. The schema holds version,
+  theme, camera capture preferences and logging policy. The [vision guide](VISION.md)
+  describes optional tracking overrides in a separate file.
 - User settings: `local-data/settings.json`, created only on explicit save.
 - Invalid/unreadable/oversized/unknown-version settings produce a visible read-only
   fallback. Original bytes remain untouched; repair/rename the file and restart.

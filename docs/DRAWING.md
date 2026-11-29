@@ -1,8 +1,8 @@
 # Phase 3 drawing engine
 
-The drawing engine runs without Qt, a camera, or the tracking SDK. The application
-entry points still open Foundation and Vision. Phase 4 will attach this engine to
-the canvas and pointer controls, and Phase 5 will connect live vision input.
+The drawing engine runs without Qt, a camera, or the tracking SDK. The default
+[Qt whiteboard](WHITEBOARD.md) calls it for mouse and keyboard workflows. Phase 5
+will connect live vision input.
 
 ## Use cases
 
@@ -75,5 +75,5 @@ will be supplied by the presentation layer.
 The synthetic integration test drives Phase 2 observations into the drawing API
 through a test adapter. It verifies distinct strokes on loss/reacquisition, including
 stale epoch rejection. See [progress](PROGRESS.md) for actual regression and delivery
-evidence. Live input routing, Qt painting, manual webcam acceptance and project
-serialization have later phase gates.
+evidence. The [whiteboard guide](WHITEBOARD.md) covers Phase 4 painting checks.
+Live gesture input, webcam acceptance and project serialization have later gates.

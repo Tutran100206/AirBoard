@@ -1,10 +1,9 @@
 # UI and data design
 
-Status: target whiteboard specification from Phase 0. The Foundation shell saves
-light/dark preferences. [Phase 2 diagnostics](VISION.md) exposes camera controls,
-preview, configured calibration and gesture states in a separate window. Canvas,
-drawing controls, interactive calibration and project persistence are planned for
-later phases. The [Phase 3 engine](DRAWING.md) implements vector ink and commands.
+Status: the [Phase 4 whiteboard](WHITEBOARD.md) implements canvas drawing, tool
+controls, local appearance, camera preview and modal guards. The
+[Phase 3 engine](DRAWING.md) provides vector ink and commands. Live gesture routing,
+interactive calibration and project persistence have later gates.
 
 ## Main window
 
@@ -26,8 +25,8 @@ later phases. The [Phase 3 engine](DRAWING.md) implements vector ink and command
 ```
 
 Use Qt Widgets with custom QPainter canvas, style tokens and standard accessible
-controls. Floating toolbar has a solid readable background and must not obscure
-active hit regions without input interception. No QtWebEngine or embedded web UI.
+controls. Phase 4 docks the toolbar below the canvas and puts the optional preview
+beside it. Both have dedicated hit areas. No QtWebEngine or embedded web UI.
 Minimum primary target 48 x 48 device-independent pixels, explicit focus order,
 text/tooltips/accessibility names, visible keyboard focus, and icons plus labels.
 Test Windows scaling at 100%, 150%, and 200%. Target normal text contrast >=4.5:1;

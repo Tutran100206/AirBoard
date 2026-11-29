@@ -1,0 +1,98 @@
+{
+  "captured_utc": "2026-11-29T11:04:49.847506+00:00",
+  "system": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.6",
+  "qt_platform": "windows",
+  "canvas_sha256": "bd0e0eefad3306cb09e324cd89d369a7519a93144ba16ee9b74c58861b076ffe",
+  "fixture_strokes": 5000,
+  "fixture_points": 120000,
+  "canvas_logical_size": [
+    1000,
+    600
+  ],
+  "runs": [
+    {
+      "device_pixel_ratio": 1.25,
+      "grab_pixel_size": [
+        1250,
+        750
+      ],
+      "cold_page_ms": 271.8098,
+      "draft_sample_to_grab": {
+        "count": 100,
+        "p50_ms": 1.2595,
+        "p95_ms": 1.5418,
+        "max_ms": 1.6843
+      },
+      "pen_commit_to_grab": {
+        "count": 10,
+        "p50_ms": 3.6557,
+        "p95_ms": 4.1206,
+        "max_ms": 4.1206
+      },
+      "history_edit_to_grab": {
+        "count": 6,
+        "p50_ms": 4.6221,
+        "p95_ms": 8.7366,
+        "max_ms": 8.7366
+      }
+    },
+    {
+      "device_pixel_ratio": 1.25,
+      "grab_pixel_size": [
+        1250,
+        750
+      ],
+      "cold_page_ms": 267.0103,
+      "draft_sample_to_grab": {
+        "count": 100,
+        "p50_ms": 1.0806,
+        "p95_ms": 1.4453,
+        "max_ms": 1.5545
+      },
+      "pen_commit_to_grab": {
+        "count": 10,
+        "p50_ms": 3.5812,
+        "p95_ms": 3.8864,
+        "max_ms": 3.8864
+      },
+      "history_edit_to_grab": {
+        "count": 6,
+        "p50_ms": 3.3004,
+        "p95_ms": 7.8928,
+        "max_ms": 7.8928
+      }
+    },
+    {
+      "device_pixel_ratio": 1.25,
+      "grab_pixel_size": [
+        1250,
+        750
+      ],
+      "cold_page_ms": 270.4451,
+      "draft_sample_to_grab": {
+        "count": 100,
+        "p50_ms": 1.1392,
+        "p95_ms": 1.44,
+        "max_ms": 1.8026
+      },
+      "pen_commit_to_grab": {
+        "count": 10,
+        "p50_ms": 3.5144,
+        "p95_ms": 4.0097,
+        "max_ms": 4.0097
+      },
+      "history_edit_to_grab": {
+        "count": 6,
+        "p50_ms": 3.7401,
+        "p95_ms": 9.7488,
+        "max_ms": 9.7488
+      }
+    }
+  ],
+  "limitations": [
+    "Synchronous QWidget.grab includes a pixmap copy",
+    "Generated ink, camera off",
+    "No sensor, OS latency or display scanout"
+  ]
+}

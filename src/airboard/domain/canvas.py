@@ -118,6 +118,13 @@ class Stroke:
         """Check sample centers against page bounds in constant time."""
         return self._extent[2] <= width and self._extent[3] <= height
 
+    @property
+    def paint_bounds(self) -> tuple[float, float, float, float]:
+        """Document-space bounding box including round caps and half the ink width."""
+        left, top, right, bottom = self._extent
+        radius = self.style.width / 2
+        return left - radius, top - radius, right + radius, bottom + radius
+
     def hit_by(self, sweep: EraserSweep) -> bool:
         """Test the eraser's swept disc against this stroke's round, thick path."""
         reach = sweep.radius + self.style.width / 2

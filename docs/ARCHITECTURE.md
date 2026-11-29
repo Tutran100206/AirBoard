@@ -1,12 +1,13 @@
 # Architecture
 
-Status: Phase 3 drawing core and Phase 2 vision diagnostics are implemented.
-Whiteboard UI and live vision-to-drawing integration remain planned. Product
-diagrams include future consumers.
+Status: Phase 4 adds a Qt whiteboard to the Phase 3 drawing core and Phase 2 vision
+pipeline. Live vision-to-drawing routing remains a Phase 5 task. Product diagrams
+include future consumers.
 
 Current implementation: immutable settings in `domain/settings.py`; the settings
 port/session in `application/settings.py`; bounded JSON, workspace paths and event
-logging in infrastructure; `FoundationWindow` and `VisionWindow` in presentation;
+logging in infrastructure; `WhiteboardWindow`, `FoundationWindow` and `VisionWindow`
+in presentation;
 `main.py` as the composition root. Vision has SDK-independent hand/interaction
 contracts, a `VisionPipeline`, a GUI-side `VisionSession`, and native adapters
 inside a spawned `ProcessWorker`. The drawing core has immutable `CanvasDocument`,
@@ -49,12 +50,18 @@ camera, inference, or storage SDKs directly. `main.py` assembles dependencies.
 | ExportService | Infrastructure | Render snapshots to images through Qt adapter |
 | ConfigurationManager | Infrastructure | Validate/store settings; inject immutable snapshots |
 | PerformanceMonitor | Application + infrastructure probes | Bounded timing aggregates and resource samples |
-| CanvasRenderer / MainWindow | Presentation | Qt painting, toolbar, preview, dialogs and status |
+| CanvasWidget / WhiteboardWindow / VisionPanel | Presentation | Qt painting, pointer epochs, toolbar, optional camera preview, dialogs and status |
 
 Document mutation and command history have one owner: the GUI thread via application
 use cases. Vision owns only its observation/filter/FSM state, never the document.
 Renderer uses snapshots/read-only access. Long storage/export work receives a
 snapshot; successful completion is returned to UI without shared mutation.
+
+Phase 4 `CanvasWidget` performs logical-pixel aspect fit and calls `DrawingSession`
+with accepted points. It clips ink to the page and reuses a bounded DPR-aware raster
+for committed strokes, with draft ink drawn above. Pointer capture ends on input
+boundaries. The shared `VisionPanel` polls `VisionSession` on the Qt event loop and
+owns preview display only. No camera or inference code runs on the UI thread.
 
 ## Execution and bounded transport
 

@@ -28,32 +28,33 @@ def test_camera_off_start_preview_focus_and_close_remain_responsive(qtbot):
     qtbot.addWidget(window)
     window.show()
     qtbot.wait(20)
-    assert window.start_button.isEnabled() and not window.stop_button.isEnabled()
-    qtbot.mouseClick(window.start_button, Qt.MouseButton.LeftButton)
+    panel = window.panel
+    assert panel.start_button.isEnabled() and not panel.stop_button.isEnabled()
+    qtbot.mouseClick(panel.start_button, Qt.MouseButton.LeftButton)
     worker, session = workers[-1], sessions[-1]
-    window._start()
+    panel._start()
     assert len(workers) == 2
-    assert not window.device.isEnabled()
+    assert not panel.device.isEnabled()
     timestamp = perf_counter_ns() - 1_000_000
     worker.items = (packet(timestamp=timestamp, action=Action.BEGIN),)
     worker.image = Preview(timestamp, 1, 1, b"rgb")
-    window._tick()
-    assert "begin" in window.gesture_label.text()
-    assert window.preview_label.pixmap() is not None
+    panel._tick()
+    assert "begin" in panel.gesture_label.text()
+    assert panel.preview_label.pixmap() is not None
     worker.items = (
         packet(sequence=2, timestamp=perf_counter_ns() - 100_000, action=Action.UPDATE),
     )
-    window._tick()
-    assert "FPS" in window.metrics_label.text()
-    window.show_preview.setChecked(False)
-    assert not window.preview_label.isVisible()
+    panel._tick()
+    assert "FPS" in panel.metrics_label.text()
+    panel.show_preview.setChecked(False)
+    assert not panel.preview_label.isVisible()
     QApplication.sendEvent(window, QEvent(QEvent.Type.WindowDeactivate))
     assert session.state == SessionState.STOPPING and worker.stopped
-    assert "unavailable" in window.gesture_label.text()
+    assert "unavailable" in panel.gesture_label.text()
     window.close()
     assert window.isVisible()
     worker.alive = False
-    window._tick()
+    panel._tick()
     assert not window.isVisible() and worker.closed
     window.cleanup()
 
@@ -64,8 +65,8 @@ def test_explicit_stop_and_smoke_diagnostics(qtbot, qapp, tmp_path):
     window = VisionWindow(lambda *_: session, CameraSettings(0, 640, 480, 30, True))
     qtbot.addWidget(window)
     window.show()
-    window._start()
-    window._stop()
+    window.panel._start()
+    window.panel._stop()
     assert worker.stopped
     window.cleanup()
     window.close()
