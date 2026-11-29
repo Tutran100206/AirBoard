@@ -4,10 +4,10 @@ Updated: 2026-11-29 (Asia/Saigon).
 
 ## Current phase — Phase 1 foundation
 
-The user authorized continuation after Phase 0. Foundation implementation and
-local quality gates and the first feature CI run passed. A CI action-runtime
-maintenance update is being verified before integration. Stop at the end of
-Phase 1. Phase 2 and later have not started.
+The user authorized continuation after Phase 0. **Phase 1 is complete:** local
+quality gates and both feature CI runs passed, and the verified branch has been
+fast-forward integrated into `main`. Stop here for review. Phase 2 and later have
+not started. The final documentation commit/push is verified in the handoff.
 
 Implemented: layered Python package, guarded CLI and Qt lifecycle; immutable
 validated settings and packaged defaults; bounded strict JSON with malformed-file
@@ -29,17 +29,23 @@ There is no camera capture, hand tracking, drawing engine or standalone EXE yet.
 | Build | sdist/wheel built; fresh runtime installation, packaged defaults and Qt event-loop smoke passed |
 | Visual check | Windows-native foundation text renders with Segoe UI; offscreen font limitation documented |
 | Camera/model/benchmarks | Not run; outside Phase 1 |
-| CI | Feature run 46249191152 passed all gates at 835f735; Node 24 action pin update pending revalidation |
+| CI | Feature run 46249506654 passed every gate at e086798 using Node 24 actions; initial run 46249191152 also passed |
 
 Repository remains [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard),
-private. Working branch: `feature/phase-1-foundation`; baseline main: `8c0c279`.
+private. Current branch: `main`; feature branch: `feature/phase-1-foundation`.
 Implementation commit `835f73561046e07326b40bbdf1eba07ad61646f4` was pushed and
 [CI run 46249191152](https://github.com/Tutran100206/AirBoard/actions/runs/46249191152)
 passed all checks. The run reported deprecated Node 20 action runtimes; official
-Node 24 releases were inspected and pinned for revalidation. Final integration
-evidence follows after those checks.
+Node 24 releases were inspected and pinned. Commit
+`e086798c9a1eb6117e08cd8376277a7e6b2712b7` then passed
+[CI run 46249506654](https://github.com/Tutran100206/AirBoard/actions/runs/46249506654).
+Only after that success was the feature branch integrated into main, without a
+history rewrite. This acceptance update adds documentation/evidence only; its
+own commit and final main CI are verified in the user-facing handoff. A commit
+cannot contain its own final hash. Machine-readable results are in
+[Phase 1 evidence](evidence/phase1-validation.json).
 
-No local foundation blocker remains; updated CI must pass before integration to main.
+No Phase 1 implementation blocker remains.
 Optimistic settings revision checks do not provide cross-process transaction
 locking; concurrent writers remain unsupported. Full DPI/accessibility acceptance,
 model inference and SDK telemetry validation remain future gates. No physical

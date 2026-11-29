@@ -1,8 +1,8 @@
 # Development roadmap and exit gates
 
-Status as of 2026-11-29: Phase 0 complete; the user authorized Phase 1, whose local
-foundation implementation and checks are ready for CI verification. Phases 2-8
-have not started. Stop at the end of Phase 1 for the current assignment.
+Status as of 2026-11-29: Phases 0 and 1 complete. Foundation local checks and
+Windows feature CI passed before integration into main. Phases 2-8 have not
+started. The current assignment stops at the Phase 1 boundary.
 
 | Phase | Deliverables | Exit criteria |
 | --- | --- | --- |

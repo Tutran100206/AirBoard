@@ -81,6 +81,11 @@ Ruff lint/format and strict Mypy passed; native imports/basic array/color/Qt ope
 passed; pip check passed; fresh wheel smoke passed. See PROGRESS for current Git/CI
 evidence and exact handoff state.
 
+Verified feature CI: [46249506654](https://github.com/Tutran100206/AirBoard/actions/runs/46249506654)
+at `e086798`, including the final Node 24 action pins. All steps passed. The native
+Windows console entry point was also started and closed successfully with
+`airboard.exe --smoke-test`; this is the venv launcher, not a standalone distribution.
+
 Native Windows rendering was inspected and text was readable. Offscreen Qt on the
 host rendered missing font glyphs, so offscreen tests validate interactions and
 lifecycle rather than typography. Full multi-DPI/theme/accessibility acceptance is

@@ -1,0 +1,52 @@
+{
+  "phase": 1,
+  "date": "2026-11-29",
+  "timezone": "Asia/Saigon",
+  "tested_commit": "e086798c9a1eb6117e08cd8376277a7e6b2712b7",
+  "ci_url": "https://github.com/Tutran100206/AirBoard/actions/runs/46249506654",
+  "ci_conclusion": "success",
+  "local_platform": "Windows 11 x64",
+  "ci_platform": "windows-2022 x64",
+  "python": "3.12.6",
+  "pytest": {
+    "passed": 66,
+    "failed": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "branch_inclusive": true,
+    "core_percent": 98.33,
+    "overall_percent": 97.13,
+    "core_minimum": 90,
+    "overall_minimum": 80
+  },
+  "checks": {
+    "ruff_lint": "passed",
+    "ruff_format": "passed",
+    "mypy_strict": "passed",
+    "pip_check": "passed",
+    "native_dependency_smoke": "passed",
+    "sdist_and_wheel": "passed",
+    "fresh_runtime_wheel_install": "passed",
+    "packaged_defaults": "passed",
+    "qt_event_loop_smoke": "passed",
+    "windows_native_entry_point_smoke": "passed",
+    "camera": "not run",
+    "model_inference": "not run",
+    "performance_benchmark": "not run",
+    "standalone_exe": "not built"
+  },
+  "locks": {
+    "bootstrap_packages": 1,
+    "runtime_packages": 21,
+    "dev_including_runtime_packages": 45,
+    "hash_algorithm": "SHA-256",
+    "target": "CPython 3.12 Windows x64"
+  },
+  "limitations": [
+    "No camera/gesture/drawing implementation in Phase 1.",
+    "Offscreen font rendering is unsuitable for typography QA on the local host.",
+    "Settings revision checks are optimistic, not cross-process transactional locks.",
+    "MediaPipe model behavior and SDK telemetry remain Phase 2+ validation gates."
+  ]
+}
