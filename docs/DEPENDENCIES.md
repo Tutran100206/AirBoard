@@ -60,8 +60,10 @@ dependency constraints for the observed interpreter, not native ABI/behavior.
   build backend, and verified a built wheel with runtime locks in a fresh local
   environment. `scripts/lock_dependencies.py` is the deliberate regeneration tool;
   normal bootstrap installs existing locks and never re-resolves versions.
-- Phase 2 records the model URL/version/license/SHA-256, provisions it explicitly,
-  and loads it through the actual SDK. No model was downloaded in Phase 0.
+- Phase 2 verified version 1 of the Full FP16 Hand Landmarker, 7,819,105 bytes,
+  against the published SHA-256 and Apache-2.0 model card. The pinned manifest,
+  setup command and CPU VIDEO validation are described in [VISION](VISION.md).
+  Dependency locks are unchanged.
 - Verify metrics/telemetry configuration and network-disabled behavior; the
   upstream MediaPipe notice mentions usage/performance metrics, even though image
   processing is local. Offline/privacy readiness is currently unverified.

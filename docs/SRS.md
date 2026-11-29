@@ -1,7 +1,7 @@
 # Software requirements specification
 
-Status: Phase 1 foundation implemented; product features below remain planned unless
-explicitly noted at the end. Baseline: 2026-11-29. Requirement IDs are stable;
+Status: Phases 1 and 2 implement foundation and vision diagnostics. Product acceptance
+remains as scheduled below. Baseline: 2026-11-29. Requirement IDs are stable;
 tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
 
 ## Functional requirements and acceptance
@@ -74,3 +74,8 @@ hash-checked installs cover the foundation portions of NF-07/NF-09. Windows CI
 implements NF-10 quality automation. None of these establish camera cleanup,
 gesture reliability, project persistence, the full UI or release acceptance.
 See FOUNDATION and PROGRESS for executed results and actual CI status.
+
+Phase 2 evidence covers CV camera controls, local Hand Landmarker loading, normalized
+ROI/mirror mapping, conservative hand selection, neutral rearm, preview, bounded
+transport and worker recovery. Coverage, generated-input timings and remaining
+hardware/privacy gates are listed in [PROGRESS](PROGRESS.md) and [VISION](VISION.md).

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import subprocess
 import sys
 from pathlib import Path
 
@@ -62,7 +63,16 @@ def test_real_bootstrap_event_loop_and_cleanup(qapp: QApplication, tmp_path: Pat
     contents = (tmp_path / "logs" / "airboard.jsonl").read_text(encoding="utf-8")
     assert "application.started" in contents and "application.stopped" in contents
     assert not (tmp_path / "local-data" / "settings.json").exists()
-    assert "cv2" not in sys.modules and "mediapipe" not in sys.modules
+
+
+@pytest.mark.parametrize("mode", [[], ["--vision"]])
+def test_camera_off_starts_without_importing_vision_sdks(tmp_path: Path, mode: list[str]) -> None:
+    code = (
+        "import sys; from airboard.main import main; "
+        f"assert main({['--workspace', str(tmp_path), '--smoke-test', *mode]!r}) == 0; "
+        "assert 'cv2' not in sys.modules and 'mediapipe' not in sys.modules"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True, timeout=20)
 
 
 def test_startup_missing_workspace_returns_error(

@@ -29,7 +29,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 airboard = ["py.typed"]
-"airboard.config" = ["defaults.json"]
+"airboard.config" = ["defaults.json", "hand_landmarker.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

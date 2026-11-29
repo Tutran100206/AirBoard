@@ -1,9 +1,10 @@
 # UI and data design
 
-Status: target whiteboard specification from Phase 0. Phase 1 implements a separate
-foundation window with light/dark preference persistence and visible error feedback.
-Canvas, drawing, camera controls, calibration and project persistence below remain
-planned. Settings persistence is implemented; project persistence is not.
+Status: target whiteboard specification from Phase 0. The Foundation shell saves
+light/dark preferences. [Phase 2 diagnostics](VISION.md) exposes camera controls,
+preview, configured calibration and gesture states in a separate window. Canvas,
+drawing, integrated controls, interactive calibration and project persistence are
+planned for later phases.
 
 ## Main window
 

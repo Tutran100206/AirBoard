@@ -1,7 +1,8 @@
 # Gesture design and state machine
 
-Status: designed, not implemented or webcam-calibrated. All numeric thresholds
-below are configurable starting values requiring synthetic and hardware validation.
+Status: Phase 2 geometry, mapping, smoothing and temporal FSM are implemented and
+covered by synthetic tests. Thresholds are configurable starting values. Physical
+webcam calibration and actual canvas/control routing remain later acceptance gates.
 
 ## Geometry and conflict resolution
 
@@ -31,7 +32,8 @@ One hand controls the MVP. Select the configured preferred hand (auto/right/left
 using stable handedness plus wrist proximity to the previous observation; a label
 alone is not a persistent identity. Lock during interaction. Ambiguous crossing,
 large discontinuity, or loss ends the interaction; never hand control to the other
-hand mid-stroke. Preview identifies the active hand separately from other detections.
+hand mid-stroke. Initial selection waits when multiple eligible hands are present.
+Preview identifies the active hand separately from other detections.
 
 ## Initial configuration and units
 
@@ -98,6 +100,10 @@ must be removed by the UI before neutral can rearm. The diagram's resume edge
 does not allow a hand pose to override an explicit or external pause.
 
 ## UI target routing and destructive actions
+
+The Phase 2 FSM supports target and tool distinctions in synthetic tests. The
+diagnostics window reports canvas intents without triggering application commands.
+The following routing and confirmation rules apply to the later integrated UI.
 
 - Hit-test visible enabled controls before canvas. On target boundary crossing,
   finish current drawing/erasing and require release before another action.

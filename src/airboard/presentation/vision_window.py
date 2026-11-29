@@ -1,0 +1,220 @@
+"""Phase 2 diagnostics UI; camera/model work is delegated through application ports."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from time import perf_counter_ns
+
+from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QImage, QKeySequence, QPixmap, QShortcut
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
+
+from airboard.application.vision import Packet, SessionState, TimingWindow, VisionSession
+from airboard.domain.settings import CameraSettings
+
+
+class VisionWindow(QMainWindow):
+    """Explicit start/stop, memory-only preview and honest stage diagnostics."""
+
+    def __init__(
+        self,
+        factory: Callable[[int, bool], VisionSession],
+        camera: CameraSettings,
+        warning: str | None = None,
+        on_state: Callable[[SessionState], None] | None = None,
+    ) -> None:
+        super().__init__()
+        self._factory = factory
+        self._session = factory(camera.device_id, camera.mirror)
+        self._on_state = on_state
+        self._reported_state = self._session.state
+        self._closing = False
+        self._last_packet: Packet | None = None
+        self._inference = TimingWindow()
+        self._latency = TimingWindow()
+        self._preview_timing = TimingWindow()
+        self.setWindowTitle("AirBoard — Vision diagnostics")
+        self.resize(820, 620)
+        self.setMinimumSize(640, 500)
+        root = QWidget()
+        layout = QVBoxLayout(root)
+        title = QLabel("AirBoard · Vision diagnostics")
+        title.setStyleSheet("font-size: 24px; font-weight: 600")
+        layout.addWidget(title)
+        explanation = QLabel(
+            "Local hand tracking and gesture safety checks. Drawing arrives in Phase 3.\n"
+            "Start with one hand: point your index finger to arm, then pinch. Esc stops."
+        )
+        explanation.setWordWrap(True)
+        layout.addWidget(explanation)
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel("Camera device"))
+        self.device = QSpinBox()
+        self.device.setRange(0, 32)
+        self.device.setValue(camera.device_id)
+        self.device.setAccessibleName("Camera device index")
+        controls.addWidget(self.device)
+        self.mirror = QCheckBox("Mirror")
+        self.mirror.setChecked(camera.mirror)
+        controls.addWidget(self.mirror)
+        self.show_preview = QCheckBox("Show preview")
+        self.show_preview.setChecked(True)
+        self.show_preview.toggled.connect(self._preview_visibility)
+        controls.addWidget(self.show_preview)
+        self.start_button = QPushButton("Start camera")
+        self.start_button.clicked.connect(self._start)
+        controls.addWidget(self.start_button)
+        self.stop_button = QPushButton("Stop")
+        self.stop_button.clicked.connect(self._stop)
+        controls.addWidget(self.stop_button)
+        layout.addLayout(controls)
+        self.preview_label = QLabel("Camera stopped. Preview stays in memory.")
+        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_label.setMinimumHeight(250)
+        self.preview_label.setStyleSheet("background: #172331; color: #e1eaf2; border-radius: 8px;")
+        layout.addWidget(self.preview_label, 1)
+        self.gesture_label = QLabel("Gesture: unavailable · Pointer: unavailable")
+        self.gesture_label.setWordWrap(True)
+        layout.addWidget(self.gesture_label)
+        self.metrics_label = QLabel("No timing samples yet.")
+        self.metrics_label.setWordWrap(True)
+        layout.addWidget(self.metrics_label)
+        self.status_label = QLabel(warning or self._session.message)
+        self.status_label.setWordWrap(True)
+        layout.addWidget(self.status_label)
+        close = QPushButton("Close diagnostics")
+        close.clicked.connect(self.close)
+        layout.addWidget(close)
+        self.setCentralWidget(root)
+        shortcut = QShortcut(QKeySequence("Esc"), self)
+        shortcut.activated.connect(self._stop)
+        self._timer = QTimer(self)
+        self._timer.setInterval(16)
+        self._timer.timeout.connect(self._tick)
+        self._timer.start()
+        self._update_controls()
+
+    def _start(self) -> None:
+        if self._session.state not in (SessionState.STOPPED, SessionState.ERROR):
+            return
+        self._session = self._factory(self.device.value(), self.mirror.isChecked())
+        self._last_packet = None
+        self._inference, self._latency, self._preview_timing = (
+            TimingWindow(),
+            TimingWindow(),
+            TimingWindow(),
+        )
+        self._session.start()
+        self._update_controls()
+
+    def _clear_input(self) -> None:
+        self.gesture_label.setText("Gesture: unavailable · Pointer: unavailable")
+        self.preview_label.clear()
+        self.preview_label.setText("Camera paused. Release and rearm after Start.")
+
+    def _stop(self) -> None:
+        self._session.stop("Camera stopped. Press Start to rearm.")
+        self._clear_input()
+        self._update_controls()
+
+    def _preview_visibility(self, visible: bool) -> None:
+        self.preview_label.setVisible(visible)
+        if not visible:
+            self.preview_label.clear()
+
+    def _update_controls(self) -> None:
+        idle = self._session.state in (SessionState.STOPPED, SessionState.ERROR)
+        self.device.setEnabled(idle)
+        self.mirror.setEnabled(idle)
+        self.start_button.setEnabled(idle and not self._closing)
+        self.stop_button.setEnabled(not idle)
+        self.status_label.setText(self._session.message)
+        if self._session.state != self._reported_state:
+            self._reported_state = self._session.state
+            if self._on_state is not None:
+                self._on_state(self._reported_state)
+
+    def _tick(self) -> None:
+        packets = self._session.poll()
+        ended = self._session.take_end()
+        if ended is not None or self._session.state != SessionState.RUNNING:
+            self._clear_input()
+        now = perf_counter_ns()
+        for packet in packets:
+            self._inference.add(packet.completed_ns, packet.inference_ns / 1e6)
+            self._latency.add(packet.completed_ns, (now - packet.captured_ns) / 1e6)
+        if packets:
+            packet = packets[-1]
+            event = packet.interaction
+            point = (
+                f"{event.point.x:.3f}, {event.point.y:.3f}"
+                if event.point is not None
+                else "unavailable"
+            )
+            self.gesture_label.setText(
+                f"Gesture: {packet.pose.value} · State: {event.state.value}\n"
+                f"Intent: {event.action.value} · Interaction: {event.interaction_id} · "
+                f"Pointer: {point}"
+            )
+            capture_fps = 0.0
+            if self._last_packet and packet.generation == self._last_packet.generation:
+                capture_fps = (
+                    (packet.frame_id - self._last_packet.frame_id)
+                    * 1e9
+                    / (packet.captured_ns - self._last_packet.captured_ns)
+                )
+            self._last_packet = packet
+            infer, latency = self._inference.snapshot(), self._latency.snapshot()
+            self.metrics_label.setText(
+                f"Capture: {capture_fps:.1f} FPS · Processed: {infer['fps']:.1f} FPS · "
+                f"Preview: {self._preview_timing.snapshot()['fps']:.1f} updates/s · "
+                f"Drops: {packet.dropped_frames}\n"
+                f"Inference p50/p95: {infer['p50_ms']:.1f}/{infer['p95_ms']:.1f} ms · "
+                f"Capture→UI p50/p95: {latency['p50_ms']:.1f}/{latency['p95_ms']:.1f} ms\n"
+                "Capture→UI begins after camera read and ends before display paint."
+            )
+        preview = self._session.preview() if self.show_preview.isChecked() else None
+        if preview is not None:
+            image = QImage(
+                preview.rgb,
+                preview.width,
+                preview.height,
+                preview.width * 3,
+                QImage.Format.Format_RGB888,
+            ).copy()
+            self.preview_label.setPixmap(QPixmap.fromImage(image))
+            self._preview_timing.add(now, (perf_counter_ns() - now) / 1e6)
+        self._update_controls()
+        if self._closing and self._session.state in (SessionState.STOPPED, SessionState.ERROR):
+            self.close()
+
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.WindowDeactivate and hasattr(self, "_session"):
+            self._session.stop("Focus lost. Press Start when ready; neutral rearm required.")
+            self._clear_input()
+        return super().event(event)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        """Keep event processing alive while the worker reaches its shutdown deadline."""
+        self._closing = True
+        self._session.stop()
+        self._clear_input()
+        if self._session.state == SessionState.STOPPING:
+            event.ignore()
+        else:
+            self._timer.stop()
+            event.accept()
+
+    def cleanup(self) -> None:
+        """Final fallback when the Qt event loop exits unexpectedly."""
+        self._timer.stop()
+        self._session.emergency_close()

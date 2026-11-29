@@ -2,7 +2,34 @@
 
 Updated: 2026-11-29 (Asia/Saigon).
 
-## Current phase — Phase 1 foundation
+## Current phase — Phase 2 vision
+
+Phase 2 implements OpenCV DirectShow capture and a verified local MediaPipe CPU
+VIDEO tracker, with a spawned worker, bounded channels, stale-data watchdog,
+camera retries, and deterministic stop. The pipeline provides immutable vision
+messages, hand continuity, gesture candidates and a temporal FSM, ROI/mirror
+mapping, and One Euro smoothing. `--vision` exposes camera start/stop, preview,
+gesture intents and stage timings. Drawing is the next phase and remains gated on
+the user's continuation after this handoff.
+
+| Phase 2 check | Executed local result |
+| --- | --- |
+| Default regression | 182 passed, one opt-in model case deselected |
+| Core / total branch-inclusive coverage | 95.93% / 96.24%, thresholds 90% / 80% |
+| Opt-in model | 1 passed on generated blank 640×480 frames, CPU VIDEO |
+| Model provenance | Official Full FP16 v1, 7,819,105 bytes, pinned SHA-256 and Apache-2.0 declaration verified |
+| Quality / build | Ruff lint/format, strict Mypy, pip check, native smoke, sdist/wheel and clean runtime install passed |
+| Worker/Qt | Synthetic loss, rearm, out-of-order, overload, locked worker termination, focus loss and camera-off startup tested |
+| Benchmark | 3 synthetic worker/Qt runs and 3 blank-frame real SDK runs in [Phase 2 evidence](../benchmarks/results/phase2-windows.json) |
+| Physical / release tests | Webcam, live tracking FPS/latency, device-driver checks, offline network audit and standalone EXE not run |
+
+The [vision guide](VISION.md) describes model setup and diagnostics operation.
+[Performance](PERFORMANCE.md) separates simulated capture from CPU inference and
+physical acceptance. The [private repository](https://github.com/Tutran100206/AirBoard)
+uses `feature/phase-2-vision` for Phase 2 delivery. Final feature/main commits and
+workflow status are recorded against their actual GitHub runs in the handoff.
+
+## Historical Phase 1 foundation record
 
 The user authorized continuation after Phase 0. **Phase 1 is complete:** local
 quality gates and both feature CI runs passed, and the verified branch has been
@@ -59,9 +86,7 @@ locking; concurrent writers remain unsupported. Full DPI/accessibility acceptanc
 model inference and SDK telemetry validation remain future gates. No physical
 performance result is claimed. See [foundation guide](FOUNDATION.md) for commands.
 
-After Phase 1, wait for the next user instruction. Phase 2 introduces capture/worker
-lifecycle, verified local model loading, coordinate mapping/filtering, gesture
-classification/FSM, synthetic pipeline tests and measured baseline timings.
+The user subsequently authorized Phase 2, whose results are recorded above.
 
 ## Historical Phase 0 record
 

@@ -137,16 +137,41 @@ other windows, not their source documents. Two-hand controls and shape correctio
 must preserve transactional undo and loss behavior. OCR requires feasibility and
 license/size/accuracy evidence; no speculative AI dependencies are added now.
 
+## ADR-012 — Phase 2 vision transport and configuration
+
+Use fixed shared memory for the process boundary. Ordered interaction messages are
+bounded JSON in 64 fixed slots. Preview uses a separate 230,400-byte RGB slot.
+This allows the GUI to try-lock and copy bounded data without ever waiting for a
+partial pipe read if the process exits mid-write. The capture thread's latest-frame
+mailbox has capacity one. Its replaced frames are counted. An ordered ring timeout
+or overflow latches a fault before further publication. The consumer retires the
+generation and locally ends any previously accepted interaction. The design targets
+Windows x64. Spawn serializes trusted bootstrap arguments through Python's process
+machinery, while runtime packets use non-executable JSON and fixed pixel buffers.
+
+Each generation gets immutable camera and vision settings. The diagnostics UI
+applies camera changes between starts. It takes a new configuration snapshot on
+application launch without adding a live settings queue or changing the existing
+Foundation settings schema. Camera acquisition uses DirectShow. Backend comparison
+and driver buffering need physical hardware trials. The first valid packet with the
+expected generation/sequence is the readiness handshake. Capture age uses Windows
+high-resolution monotonic `perf_counter_ns` across processes.
+
+Use the upstream full FP16 model pinned at version 1 and verify its digest before
+creating the MediaPipe CPU VIDEO graph. Setup is explicit. The binary is excluded
+from Git and the current wheel. Offline egress auditing and final license packaging
+remain later gates. See [VISION](VISION.md) and [PERFORMANCE](PERFORMANCE.md).
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |
 | --- | --- | --- |
 | New SDK/native ABI behavior on current pins | Clean .venv install, pip check, imports, Qt smoke | Foundation / Phase 1 |
 | SDK metrics behavior and disable mechanism | Source/config inspection and network-disabled execution | CV/privacy / Phases 2 and 5 |
-| Hand model provenance/license/digest | Official artifact manifest and real task creation | CV / Phase 2 |
-| Driver buffering and blocked release | Fake hang test, real backend trials, shutdown proof | Infrastructure / Phases 2 and 5 |
+| Hand model provenance/license/digest | Verified upstream bytes/license and CPU VIDEO smoke in Phase 2 | CV / completed Phase 2 |
+| Driver buffering and blocked release | Spawned hang test passed. Real backend trials remain pending | Infrastructure / Phase 5 |
 | Gesture thresholds and hand-label interpretation | Synthetic rotation/aspect tests plus manual each-hand trials | CV/UX / Phase 5 |
-| Process overhead vs latency budget | Stage/IPC timings, queue/drop counters | Performance / Phases 2, 5, 7 |
+| Process overhead vs latency budget | Phase 2 synthetic baseline recorded. Physical stage timings and stress remain | Performance / Phases 5, 7 |
 | Qt/model redistribution and frozen runtime | License inventory, collected resources, clean Windows VM | Release / Phase 8 |
 | Overlay across apps and DPI | Shortcut registration failure + multi-monitor manual checklist | Desktop/QA / Phases 6-7 |
 

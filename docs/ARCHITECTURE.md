@@ -1,13 +1,14 @@
 # Architecture
 
-Status: Phase 1 foundation implemented; vision, drawing and full whiteboard UI
-remain planned. The diagrams describe the target product architecture.
+Status: Phase 2 vision and diagnostics are implemented. Drawing and the full
+whiteboard UI remain planned. Product diagrams include future consumers.
 
 Current implementation: immutable settings in `domain/settings.py`; the settings
 port/session in `application/settings.py`; bounded JSON, workspace paths and event
-logging in infrastructure; `FoundationWindow` in presentation; `main.py` as the
-composition root. Only the main thread is needed before vision starts in Phase 2.
-Import-boundary tests enforce the dependency rules over every current layer.
+logging in infrastructure; `FoundationWindow` and `VisionWindow` in presentation;
+`main.py` as the composition root. Vision has SDK-independent hand/interaction
+contracts, a `VisionPipeline`, a GUI-side `VisionSession`, and native adapters
+inside a spawned `ProcessWorker`. Import-boundary tests enforce layer rules.
 
 ## Layers and dependency direction
 
@@ -73,12 +74,12 @@ flowchart LR
     Mouse[Mouse / keyboard] --> Control
     Control --> Commands[DrawingEngine / CommandManager]
     Commands --> Render[CanvasRenderer]
-    Control --> Config[Coalesced worker configuration: capacity 1]
+    Control --> Config[Immutable settings for each worker generation]
     Config --> Infer
 ```
 
 Each interaction packet contains monotonic sequence/timestamp, session generation,
-interaction ID, action phase (begin/update/end/cancel/none), normalized pointer,
+interaction ID, action phase (begin/update/end/activate/none), normalized pointer,
 gesture state, and diagnostic counters. Ordered begin/end events cannot be silently
 replaced by later positions. A full event channel latches an overflow fault, ends
 the worker interaction, and stops publication until the UI resets the session.
@@ -92,19 +93,22 @@ changes and settings updates retire the session generation immediately. Protocol
 acknowledgment is needed before accepting its replacement. No per-frame Qt signal
 queue, unbounded list, polling spin loop, or OS input injection is allowed.
 
-Preview is independent, may drop frames freely, and is converted to a detached
-QImage before display. Its visibility does not change tracking. Memory ownership
-and copy costs are measured in Phase 2 before optimizing with shared memory.
+Phase 2 publishes into a fixed 64-slot shared-memory ring with 2 KiB per event,
+and a separate latest-preview slot with a 320×240 RGB bound. GUI locks are
+nonblocking. The producer can wait at most 5 ms to publish an ordered result.
+Timeout or capacity overflow latches a fault. A terminated worker's buffers and
+locks are retired. Preview may drop frames and is converted to a detached QImage
+before display. Its visibility does not change tracking. See [ADR-012](DECISIONS.md#adr-012--phase-2-vision-transport-and-configuration).
 
-## Boundary contracts (planned)
+## Boundary contracts
 
 | Contract | Content/invariants |
 | --- | --- |
 | FramePacket | Owned pixel buffer, width/height, sequence, captured monotonic ns; hardware adapter only |
 | HandObservation | 21 finite normalized XYZ tuples, handedness label/score, frame time/ID; no NumPy/SDK object |
 | GestureCandidate | Pose, normalized pinch ratio, geometry-valid flag; heuristic score explicitly distinct from SDK confidence |
-| InteractionPacket | Ordered action phases, pointer, interaction/session IDs, timestamps; transport schema version |
-| CanvasDocument | Schema version, page/object IDs, document-space geometry/styles; no Qt types |
+| InteractionPacket | Ordered action phases, pointer, interaction/session IDs, capture/inference completion timestamps and drop counters |
+| CanvasDocument (planned) | Schema version, page/object IDs, document-space geometry/styles; no Qt types |
 | StoragePort / Clock / CameraPort | Injected implementations supporting fake clock/device and fault-injected storage |
 
 SDK hand-presence/detection thresholds are configured in the adapter. A handedness
@@ -151,7 +155,7 @@ commits only already validated ink so work is not silently discarded.
 6. Disconnect retries use 0.5/1/2 s bounded waits and a fresh generation; after
    exhaustion require explicit retry. Reset all tracking/filter/FSM state.
 
-## Repository layout at Phase 1
+## Repository layout and future modules
 
 ```text
 src/airboard/
@@ -162,7 +166,7 @@ src/airboard/
   config/           # packaged defaults and schemas
   main.py           # composition root and lifecycle
 tests/{unit,integration,e2e,performance,fixtures}/
-assets/models/      # manifest plus setup-provided local model
+assets/models/      # setup-provided local model (ignored by Git)
 scripts/
 benchmarks/
 docs/
@@ -170,7 +174,6 @@ docs/
 pyproject.toml
 ```
 
-Phase 1 creates only directories with working implementation or tests. Hardware,
-model, benchmark and performance fixture directories will appear with their real
-contents in later phases; empty placeholder modules are not treated as progress.
+The model manifest ships in `src/airboard/config/`. Vision fixtures and short baseline
+metrics are present. Canvas and document features are introduced in later phases.
 See [decisions](DECISIONS.md) for tradeoffs and gates.

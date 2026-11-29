@@ -61,14 +61,18 @@ def main() -> int:
             "assert Path(airboard.__file__).is_relative_to(Path(sys.prefix)); "
             "from airboard.infrastructure.configuration import load_defaults; "
             "assert load_defaults().schema_version == 1; "
+            "from importlib.resources import files; "
+            "assert files('airboard.config').joinpath('hand_landmarker.json').is_file(); "
             "print('Installed wheel resources: passed')",
         ],
         cwd=destination,
     )
     execute([python, str(root / "scripts" / "check_runtime.py")], cwd=destination)
-    execute(
-        [python, "-m", "airboard", "--workspace", str(destination), "--smoke-test"], cwd=destination
-    )
+    for mode in ([], ["--vision"]):
+        execute(
+            [python, "-m", "airboard", "--workspace", str(destination), "--smoke-test", *mode],
+            cwd=destination,
+        )
     print(f"Fresh runtime wheel validation passed: {wheel}")
     return 0
 

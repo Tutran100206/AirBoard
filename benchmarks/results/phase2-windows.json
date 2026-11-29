@@ -1,0 +1,189 @@
+{
+  "captured_utc": "2026-11-29T10:27:58.063745+00:00",
+  "system": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+  "logical_processors": 12,
+  "python": "3.12.6",
+  "dependencies": {
+    "mediapipe": "1.2.3",
+    "opencv-contrib-python": "5.1.0.95",
+    "numpy": "2.5.5",
+    "PySide6-Essentials": "6.12.0"
+  },
+  "source_base": "86697de7013537843e275a2736a5f5593a4b16f0",
+  "tested_source_sha256": "59b5ad3553f3259662f9a766153ba350ae5e04ab927c5148da1df5053a5cf258",
+  "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  "resolution": [
+    640,
+    480
+  ],
+  "qt_platform": "offscreen",
+  "synthetic_warmup_seconds": 2,
+  "model_warmup_frames_per_run": 10,
+  "synthetic_worker_qt_runs": [
+    {
+      "sample_seconds": 5.0033477,
+      "capture_fps": 29.997432300325112,
+      "capture_to_worker": {
+        "count": 150.0,
+        "fps": 29.997292794656307,
+        "p50_ms": 0.1565,
+        "p95_ms": 0.1914
+      },
+      "capture_to_ui": {
+        "count": 150.0,
+        "fps": 29.997292794656307,
+        "p50_ms": 9.8764,
+        "p95_ms": 16.283
+      },
+      "capture_to_qt_preview_repaint": {
+        "count": 41.0,
+        "fps": 8.266038139169332,
+        "p50_ms": 10.3336,
+        "p95_ms": 16.492
+      },
+      "dropped_frames": 0,
+      "begin_events": 4,
+      "end_events": 3,
+      "gui_resources": {
+        "cpu_percent_one_core": 1.5614545437247944,
+        "rss_start_bytes": 53391360,
+        "rss_end_bytes": 59559936,
+        "lifetime_peak_rss_bytes": 59559936
+      },
+      "worker_resources": {
+        "cpu_percent_one_core": 0.0,
+        "rss_start_bytes": 64684032,
+        "rss_end_bytes": 64733184,
+        "lifetime_peak_rss_bytes": 64733184
+      }
+    },
+    {
+      "sample_seconds": 5.0086894,
+      "capture_fps": 30.00304561117362,
+      "capture_to_worker": {
+        "count": 150.0,
+        "fps": 30.002956801460893,
+        "p50_ms": 0.1644,
+        "p95_ms": 0.2269
+      },
+      "capture_to_ui": {
+        "count": 150.0,
+        "fps": 30.002956801460893,
+        "p50_ms": 9.4118,
+        "p95_ms": 16.4729
+      },
+      "capture_to_qt_preview_repaint": {
+        "count": 40.0,
+        "fps": 8.123833214454573,
+        "p50_ms": 9.4877,
+        "p95_ms": 15.9107
+      },
+      "dropped_frames": 0,
+      "begin_events": 4,
+      "end_events": 3,
+      "gui_resources": {
+        "cpu_percent_one_core": 2.4956628374680214,
+        "rss_start_bytes": 59629568,
+        "rss_end_bytes": 59707392,
+        "lifetime_peak_rss_bytes": 59707392
+      },
+      "worker_resources": {
+        "cpu_percent_one_core": 0.3119578546835027,
+        "rss_start_bytes": 64557056,
+        "rss_end_bytes": 64602112,
+        "lifetime_peak_rss_bytes": 64602112
+      }
+    },
+    {
+      "sample_seconds": 5.0142003,
+      "capture_fps": 29.99904546661371,
+      "capture_to_worker": {
+        "count": 150.0,
+        "fps": 29.99915478891407,
+        "p50_ms": 0.1524,
+        "p95_ms": 0.2091
+      },
+      "capture_to_ui": {
+        "count": 150.0,
+        "fps": 29.99915478891407,
+        "p50_ms": 8.1943,
+        "p95_ms": 15.9406
+      },
+      "capture_to_qt_preview_repaint": {
+        "count": 42.0,
+        "fps": 8.475223562444464,
+        "p50_ms": 8.6068,
+        "p95_ms": 16.2442
+      },
+      "dropped_frames": 0,
+      "begin_events": 4,
+      "end_events": 3,
+      "gui_resources": {
+        "cpu_percent_one_core": 1.8696899683086057,
+        "rss_start_bytes": 59707392,
+        "rss_end_bytes": 59707392,
+        "lifetime_peak_rss_bytes": 59707392
+      },
+      "worker_resources": {
+        "cpu_percent_one_core": 2.1813049630267063,
+        "rss_start_bytes": 64675840,
+        "rss_end_bytes": 64720896,
+        "lifetime_peak_rss_bytes": 64720896
+      }
+    }
+  ],
+  "real_cpu_video_blank_runs": [
+    {
+      "inference": {
+        "count": 60.0,
+        "fps": 103.86415132337892,
+        "p50_ms": 9.6386,
+        "p95_ms": 10.2788
+      },
+      "sample_seconds": 0.5771789,
+      "resources": {
+        "cpu_percent_one_core": 124.52811424672662,
+        "rss_start_bytes": 190783488,
+        "rss_end_bytes": 191770624,
+        "lifetime_peak_rss_bytes": 191770624
+      }
+    },
+    {
+      "inference": {
+        "count": 60.0,
+        "fps": 106.37858624301305,
+        "p50_ms": 9.3599,
+        "p95_ms": 10.2265
+      },
+      "sample_seconds": 0.5636913,
+      "resources": {
+        "cpu_percent_one_core": 108.10438266476704,
+        "rss_start_bytes": 191774720,
+        "rss_end_bytes": 191774720,
+        "lifetime_peak_rss_bytes": 191778816
+      }
+    },
+    {
+      "inference": {
+        "count": 60.0,
+        "fps": 105.96810575545112,
+        "p50_ms": 9.3607,
+        "p95_ms": 10.2221
+      },
+      "sample_seconds": 0.5667423,
+      "resources": {
+        "cpu_percent_one_core": 113.03638355563012,
+        "rss_start_bytes": 191782912,
+        "rss_end_bytes": 191799296,
+        "lifetime_peak_rss_bytes": 191803392
+      }
+    }
+  ],
+  "limitations": [
+    "Generated input only",
+    "No sensor or display latency",
+    "No positive-hand SDK accuracy or physical tracking FPS measurement",
+    "Short baseline, not a long-run growth test"
+  ]
+}

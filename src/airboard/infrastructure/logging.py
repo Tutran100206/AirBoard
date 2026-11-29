@@ -21,6 +21,12 @@ _EVENTS = frozenset(
         "settings.fallback_active",
         "settings.temporary_cleanup_failed",
         "logging.file_unavailable",
+        "vision.starting",
+        "vision.running",
+        "vision.stopping",
+        "vision.stopped",
+        "vision.retry",
+        "vision.error",
     }
 )
 

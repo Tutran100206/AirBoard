@@ -1,0 +1,189 @@
+"""Explicit temporal gesture FSM with immediate safety exits and neutral rearm."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from airboard.domain.vision import Point, Pose, VisionSettings
+
+
+class State(StrEnum):
+    DISABLED = "disabled"
+    ACQUIRING = "acquiring"
+    HOVER = "hover"
+    PINCH_PENDING = "pinch_pending"
+    PALM_PENDING = "palm_pending"
+    DRAWING = "drawing"
+    ERASING = "erasing"
+    UI_LATCHED = "ui_latched"
+    REARMING = "rearming"
+    PAUSED = "paused"
+    LOST = "lost"
+
+
+class Action(StrEnum):
+    NONE = "none"
+    BEGIN = "begin"
+    UPDATE = "update"
+    END = "end"
+    ACTIVATE = "activate"
+
+
+class Target(StrEnum):
+    CANVAS = "canvas"
+    ERASER = "eraser"
+    CONTROL = "control"
+    DISABLED = "disabled"
+
+
+@dataclass(frozen=True, slots=True)
+class Interaction:
+    """One ordered state/action observation; END refers to the previous valid point."""
+
+    action: Action
+    state: State
+    interaction_id: int
+    point: Point | None
+
+
+class GestureMachine:
+    """No mutation intent before both temporal and observation-count gates pass."""
+
+    def __init__(self, settings: VisionSettings) -> None:
+        self._settings = settings
+        self.state = State.ACQUIRING
+        self._id = 0
+        self._active = False
+        self._point: Point | None = None
+        self._target = Target.CANVAS
+        self._activation_pose = Pose.UNKNOWN
+        self._candidate = Pose.UNKNOWN
+        self._since = 0
+        self._count = 0
+        self._last_time: int | None = None
+        self._last_activation = -(10**12)
+        self._explicit_pause = False
+
+    def _emit(self, action: Action = Action.NONE) -> Interaction:
+        return Interaction(action, self.state, self._id, self._point)
+
+    def invalidate(self, state: State = State.LOST) -> Interaction:
+        """End an active interaction exactly once and invalidate all candidate history."""
+        action = Action.END if self._active else Action.NONE
+        self._active = False
+        self.state = state
+        self._candidate, self._count = Pose.UNKNOWN, 0
+        result = self._emit(action)
+        self._point = None
+        return result
+
+    def pause(self) -> Interaction:
+        """External pause cannot be overridden by a hand pose."""
+        self._explicit_pause = True
+        return self.invalidate(State.PAUSED)
+
+    def resume(self) -> None:
+        """Explicit resume still requires a fresh stable neutral hand."""
+        self._explicit_pause = False
+        self._last_time = None
+        self.invalidate(State.ACQUIRING)
+
+    def disable(self) -> Interaction:
+        """Stop the source and end any active interaction."""
+        return self.invalidate(State.DISABLED)
+
+    def _stable(self, pose: Pose, now: int, duration_ms: int) -> bool:
+        if pose != self._candidate:
+            self._candidate, self._since, self._count = pose, now, 0
+        self._count += 1
+        return (
+            self._count >= self._settings.entry_samples
+            and now - self._since >= duration_ms * 1_000_000
+        )
+
+    def step(
+        self,
+        pose: Pose,
+        ratio: float,
+        point: Point | None,
+        timestamp_ns: int,
+        target: Target = Target.CANVAS,
+    ) -> Interaction:
+        """Consume one fresh observation; incompatible geometry exits immediately."""
+        if self.state == State.DISABLED:
+            return self._emit()
+        if self._explicit_pause:
+            return self.invalidate(State.PAUSED)
+        previous_time, self._last_time = self._last_time, timestamp_ns
+        if (
+            previous_time is not None
+            and not 0 < timestamp_ns - previous_time <= self._settings.stale_ms * 1_000_000
+        ):
+            return self.invalidate()
+        if point is None or pose == Pose.UNKNOWN:
+            return self.invalidate()
+        if target == Target.DISABLED or (self._active and target != self._target):
+            return self.invalidate(State.REARMING)
+        if self.state in (State.PINCH_PENDING, State.PALM_PENDING) and target != self._target:
+            return self.invalidate(State.REARMING)
+        pinch = pose == Pose.PINCH and ratio < self._settings.pinch_leave
+        if self._active:
+            compatible = pinch if self._activation_pose == Pose.PINCH else pose == Pose.PALM
+            if compatible:
+                self._point = point
+                return self._emit(Action.UPDATE)
+            ended = self.invalidate(State.REARMING)
+            if pose == Pose.FIST:
+                self._stable(pose, timestamp_ns, self._settings.fist_ms)
+            return ended
+        self._point = point
+        if self.state == State.UI_LATCHED:
+            if pinch:
+                return self._emit()
+            self.invalidate(State.REARMING)
+        if pose == Pose.FIST:
+            self.state = State.REARMING
+            if self._stable(pose, timestamp_ns, self._settings.fist_ms):
+                self.state = State.PAUSED
+            return self._emit()
+        if self.state in (State.ACQUIRING, State.LOST, State.REARMING, State.PAUSED):
+            if pose in (Pose.INDEX, Pose.TWO) and ratio >= self._settings.pinch_leave:
+                if (
+                    self._stable(Pose.INDEX, timestamp_ns, self._settings.neutral_ms)
+                    and timestamp_ns - self._last_activation
+                    >= self._settings.cooldown_ms * 1_000_000
+                ):
+                    self.state = State.HOVER
+                    self._candidate, self._count = Pose.UNKNOWN, 0
+            else:
+                self._candidate, self._count = Pose.UNKNOWN, 0
+            return self._emit()
+        if pose in (Pose.INDEX, Pose.TWO):
+            if self.state in (State.PINCH_PENDING, State.PALM_PENDING):
+                return self.invalidate(State.REARMING)
+            self._candidate, self._count = Pose.UNKNOWN, 0
+            return self._emit()
+        if pinch and ratio <= self._settings.pinch_enter:
+            pending, duration = State.PINCH_PENDING, self._settings.pinch_ms
+        elif pose == Pose.PALM and target in (Target.CANVAS, Target.ERASER):
+            pending, duration = State.PALM_PENDING, self._settings.palm_ms
+        else:
+            return self.invalidate(State.REARMING)
+        if self.state in (State.PINCH_PENDING, State.PALM_PENDING) and self.state != pending:
+            return self.invalidate(State.REARMING)
+        self.state = pending
+        self._target = target
+        if not self._stable(pose, timestamp_ns, duration):
+            return self._emit()
+        self._id += 1
+        self._activation_pose, self._target = pose, target
+        if target == Target.CONTROL:
+            self._last_activation = timestamp_ns
+            self.state = State.UI_LATCHED
+            return self._emit(Action.ACTIVATE)
+        self._active = True
+        self.state = (
+            State.ERASING if pose == Pose.PALM or target == Target.ERASER else State.DRAWING
+        )
+        return self._emit(Action.BEGIN)

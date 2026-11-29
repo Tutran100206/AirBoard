@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added — 2026-11-29, Phase 2
+
+- Local verified MediaPipe Hand Landmarker and OpenCV DirectShow capture in a
+  separate Windows process, with bounded frame, interaction and preview channels.
+- Aspect-aware gesture recognition, single-hand continuity, ROI/mirror mapping,
+  One Euro filtering, timed gesture entry, immediate exits and neutral rearm.
+- Vision diagnostics with explicit camera controls, in-memory preview, FPS and
+  latency summaries, watchdog and asynchronous restart/shutdown.
+- Hardware independent regression tests, local CPU VIDEO smoke, and measured
+  synthetic and blank-frame baselines. Webcam acceptance remains a later gate.
+
 ### Added — 2026-11-29, Phase 1
 
 - Layered Python package and executable foundation window with persistent light/dark appearance.

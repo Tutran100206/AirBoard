@@ -1,10 +1,9 @@
 # Testing strategy
 
-Status: Phase 1 has 66 passing unit/integration/Qt E2E tests. Measured coverage is
-98.33% core and 97.13% overall (branch-inclusive). Ruff lint/format and strict Mypy
-pass locally. Native dependency smoke, pip consistency, sdist/wheel build and fresh
-runtime installation were exercised. Current remote CI status is in PROGRESS.
-Hardware, model inference, physical latency and full drawing workflows remain unrun.
+Status: Phase 2 runs 182 default tests plus one opt-in CPU VIDEO model smoke.
+Default CI uses generated frames and landmarks, injected devices/clocks, real spawn
+and Qt. Branch-inclusive coverage and delivery results are in [PROGRESS](PROGRESS.md).
+Physical webcam, network-disabled acceptance and drawing workflows are later gates.
 
 ## Test pyramid and traceability
 
@@ -57,6 +56,11 @@ quality pipeline from the repository root:
 .\.venv\Scripts\python.exe scripts/check_runtime.py
 .\.venv\Scripts\python.exe scripts/verify_build.py
 ```
+
+Phase 2 adds `pytest -m model -q` after [explicit model setup](VISION.md), plus
+`python -m benchmarks.vision_baseline` for local controlled measurements. Neither
+requires webcam access. A spawned hang fixture holds both channel locks and verifies
+the GUI poll remains responsive while only the worker process is terminated.
 
 CI runs on push/PR with Windows x64 + CPython 3.12.6. `QT_API=pyside6` and offscreen
 Qt support hardware-independent tests. Hardware/model/performance markers are

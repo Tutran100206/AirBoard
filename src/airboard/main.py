@@ -6,7 +6,9 @@ import argparse
 import multiprocessing
 import sys
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
+from time import perf_counter_ns
 from types import TracebackType
 
 from airboard import __version__
@@ -26,6 +28,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--smoke-test", action="store_true", help="Start and close without hardware"
     )
+    parser.add_argument("--vision", action="store_true", help="Open Phase 2 vision diagnostics")
     options = parser.parse_args(argv)
     multiprocessing.freeze_support()
     try:
@@ -43,6 +46,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     from PySide6.QtWidgets import QApplication
 
     from airboard.presentation.foundation_window import FoundationWindow
+    from airboard.presentation.vision_window import VisionWindow
 
     instance = QApplication.instance()
     app = instance if isinstance(instance, QApplication) else QApplication([sys.argv[0]])
@@ -50,7 +54,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     app.setApplicationVersion(__version__)
     logs = LogSession(paths.logs, session.settings.logging)
     previous_hook = sys.excepthook
-    window: FoundationWindow | None = None
+    window: FoundationWindow | VisionWindow | None = None
 
     def handle_exception(
         kind: type[BaseException], error: BaseException, traceback: TracebackType | None
@@ -64,7 +68,43 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         sys.excepthook = handle_exception
-        window = FoundationWindow(session, logs.warning)
+        if options.vision:
+            from airboard.application.vision import SessionState, VisionSession
+            from airboard.infrastructure.vision_adapters import load_vision_settings
+            from airboard.infrastructure.vision_worker import ProcessWorker
+
+            root = options.workspace.resolve()
+            model_path = (root / "assets/models/hand_landmarker.task").resolve()
+            tuning_path = (root / "local-data/vision.json").resolve()
+            if not model_path.is_relative_to(root) or not tuning_path.is_relative_to(root):
+                print("Vision paths must stay within the workspace.", file=sys.stderr)
+                return 2
+            try:
+                tuning = load_vision_settings(tuning_path)
+            except (OSError, ValueError) as error:
+                print(f"Invalid vision configuration ({type(error).__name__}).", file=sys.stderr)
+                return 2
+
+            def vision_factory(device: int, mirror: bool) -> VisionSession:
+                camera = replace(session.settings.camera, device_id=device, mirror=mirror)
+                return VisionSession(
+                    lambda generation: ProcessWorker(generation, camera, tuning, model_path),
+                    perf_counter_ns,
+                    tuning,
+                )
+
+            def log_vision_state(state: SessionState) -> None:
+                event = f"vision.{state.value}"
+                if state in (SessionState.RETRY, SessionState.ERROR):
+                    logs.logger.warning(event)
+                else:
+                    logs.logger.info(event)
+
+            window = VisionWindow(
+                vision_factory, session.settings.camera, logs.warning, log_vision_state
+            )
+        else:
+            window = FoundationWindow(session, logs.warning)
         window.show()
         logs.logger.info("application.started")
         if session.warning:
@@ -75,6 +115,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         sys.excepthook = previous_hook
         if window is not None:
+            if isinstance(window, VisionWindow):
+                window.cleanup()
             window.close()
         logs.logger.info("application.stopped")
         logs.close()

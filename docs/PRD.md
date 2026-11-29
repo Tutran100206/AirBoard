@@ -1,7 +1,8 @@
 # Product requirements
 
-Status: product design baseline, 2026-11-29 (Asia/Saigon). Phase 1 foundation exists;
-the gesture-controlled drawing product and its MVP acceptance remain pending.
+Status: product design baseline, 2026-11-29 (Asia/Saigon). Foundation and vision
+diagnostics are implemented. Gesture-controlled drawing and MVP acceptance remain
+pending. See [PROGRESS](PROGRESS.md).
 
 ## Product and users
 

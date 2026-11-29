@@ -1,7 +1,25 @@
 # Performance targets and measurement protocol
 
-Status: **no AirBoard benchmark has been run**. No source/inference loop exists in
-Phase 0. The host inventory is not a performance result.
+Phase 2 records a short controlled baseline on Windows 11 x64, Ryzen 5 7640HS,
+Python 3.12.6. Reproduce it from the workspace with
+`python -m benchmarks.vision_baseline`. Raw sanitized per-run measurements and a
+source digest are in [phase2-windows.json](../benchmarks/results/phase2-windows.json).
+
+| Workload (640×480) | Observed results across 3 runs |
+| --- | --- |
+| Generated capture and landmarks through the spawned worker, IPC and offscreen Qt | 30.00 FPS capture/processing, zero latest-frame replacements, capture→UI p50 8.19–9.88 ms and p95 15.94–16.47 ms |
+| Offscreen Qt preview repaint in the same runs | 8.12–8.48 updates/s, capture→repaint return p95 15.91–16.49 ms |
+| Real MediaPipe CPU VIDEO, generated blank frames | 103.86–106.38 FPS, inference p50 9.36–9.64 ms and p95 10.22–10.28 ms |
+| Synthetic worker and Qt resources | Combined end working sets 118.54–118.66 MiB, CPU 1.56–4.05% of one logical core |
+| Blank-frame SDK resources | Process end working set 182.89–182.91 MiB, CPU 108.10–124.53% of one logical core |
+
+Synthetic runs used 2 seconds of warmup and about 5 seconds of samples each. The
+SDK runs used 10 warmup and 60 timed frames each. The real SDK benchmark measures
+BGR conversion and inference without detected hands. Qt repaint ends before
+physical display scanout. The 60/100/180 ms debounce gates are separate. The
+short baseline gives no result for hardware camera FPS, physical latency, mapping
+accuracy with real hands, or long-run growth. Native SDK stderr reported LiteRT
+input alignment copying and a projection warning. Both workloads completed.
 
 ## Targets, not measured claims
 
@@ -11,9 +29,9 @@ Phase 0. The host inventory is not a performance result.
 | Steady-state software interaction latency | p95 <100 ms, capture-return -> completed paint | Not measured |
 | Physical hand-to-display latency | Aim <100 ms; includes exposure/capture/display effects | Not measured |
 | Gesture activation | Explicit 60/100/180 ms entry gates plus processing; report separately | Designed |
-| Stale observation cutoff | 150 ms plus next UI watchdog tick (target <=25 ms overhead) | Designed, untested |
-| Transport bounds | One pending frame; 64 ordered packets; one preview; one pending config | Designed, untested |
-| Shutdown | Cooperative 2 s deadline then owned worker termination if needed | Designed, untested |
+| Stale observation cutoff | 150 ms plus next UI watchdog tick (target <=25 ms overhead) | Watchdog validated with injected time |
+| Transport bounds | One pending frame, 64 ordered packets, one preview, immutable configuration per generation | Capacity, order and overload tested |
+| Shutdown | Cooperative 2 s deadline then owned worker termination if needed | Real spawned hang fixture passed |
 | Constant-workload memory | No unbounded growth; investigate >10% RSS increase after warmup over 60 min | Not measured |
 
 The palm's 180 ms intentional entry gate is longer than the steady-state latency
@@ -23,8 +41,9 @@ physical latency needs a separate hardware measurement.
 
 ## Instrumentation
 
-Use `perf_counter_ns` timestamps for capture return, inference begin/end, mapping/
-classification/FSM end, UI receipt, command application and completed paint. Carry
+Phase 2 uses `perf_counter_ns` for capture return, inference, end of worker
+processing, UI receipt and benchmark preview repaint return. Later phases add
+command application and canvas paint completion. Carry
 frame/interaction IDs through the pipeline. Measure capture FPS, inference FPS,
 render FPS, dropped frames/packets, stale rejections, queue high-water marks,
 p50/p95/p99 intervals, and stage times separately. Keep metrics in bounded rolling
