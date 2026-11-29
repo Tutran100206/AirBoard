@@ -46,6 +46,14 @@ cannot contain its own final hash. Machine-readable results are in
 [Phase 1 evidence](evidence/phase1-validation.json).
 
 No Phase 1 implementation blocker remains.
+
+Final visibility verification found an unexpected public repository state through
+both GitHub REST and GraphQL. No task command requested public visibility; its
+origin is undetermined. The repository was restored to private under the standing
+project requirement and both APIs confirmed private again. No camera recordings,
+credentials or local runtime data were included in the reviewed commits. This
+records the observed state change without claiming its cause or exposure duration.
+
 Optimistic settings revision checks do not provide cross-process transaction
 locking; concurrent writers remain unsupported. Full DPI/accessibility acceptance,
 model inference and SDK telemetry validation remain future gates. No physical
