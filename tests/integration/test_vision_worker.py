@@ -177,7 +177,11 @@ def test_spawned_hung_process_shutdown_does_not_block_ui_or_reuse_locks(monkeypa
 
 def test_real_spawn_missing_model_fails_without_camera(tmp_path):
     worker = ProcessWorker(
-        1, CameraSettings(0, 640, 480, 30, True), VisionSettings(), tmp_path / "missing.task"
+        1,
+        CameraSettings(0, 640, 480, 30, True),
+        VisionSettings(),
+        tmp_path / "missing.task",
+        pointer_only=True,
     )
     worker.start()
     try:

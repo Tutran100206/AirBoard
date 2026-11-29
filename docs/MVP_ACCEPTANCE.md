@@ -1,23 +1,26 @@
 # Phase 5 MVP integration and acceptance
 
 The initial webcam probe passed capture and SDK inference. The operator confirmed
-recognition after the tracking and geometry correction, then requested separate
-single- and double-pinch modes. The revised workflow passed deterministic replay
-and Windows Qt checks. The new gestures and the network-off gate still need a
-manual webcam trial. `main` stays at the Phase 4 checkpoint.
+recognition after the tracking and geometry correction, then confirmed the
+single- and double-pinch modes worked but reported lag and sensitivity to the
+other fingers. The follow-up uses thumb-index control and lower-lag smoothing.
+The motion and network-off gates still need a manual webcam trial.
+`main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
 
 Open the [whiteboard](WHITEBOARD.md) on `feature/phase-5-gesture-mvp`. Use a clear
 background, normal lighting and one hand in view. Start the camera from the panel.
-Wait for **Hand ready** while holding a pointing index finger. Keep the other
-fingers folded and the thumb relaxed. Move the pointing tip inside the amber ROI.
+Wait for **Hand ready** while pointing the index finger with a relaxed thumb.
+Keep the other fingers in a comfortable position and move the index inside the
+amber ROI.
 
 | Check | Expected outcome | Observed status |
 | --- | --- | --- |
 | Camera opens, inference runs, worker releases device | Preview path can use real capture and local model; stop reaps the process | Headless probe passed at device 0 with HP True Vision FHD Camera. 175 frames processed and worker reaped. |
 | Single pinch and release, point and move, pinch to stop | One continuous stroke and one undo step. No ink while the first pinch remains closed or while the second pinch is being considered. | Landmark-to-Qt replay and stop/input tests passed. Awaiting physical trial. |
 | Double pinch and release, point to erase, double pinch again | The eraser stays selected while pointing. A second double pinch commits accepted erasing and exits the mode. No transient pen stroke. | Landmark-to-Qt replay and timing tests passed. Awaiting physical trial. |
+| Relax and move the unused fingers during a stroke | The open index follows motion and an aborted pinch cannot break the stroke or pull the cursor off course. | Follow-up landmark-to-Qt replay passed. Awaiting physical smoothness and response feedback. |
 | Fist and explicit pause | Fist ends the current edit and clears the mode. Explicit Pause ignores gestures until Resume. | Automated checks passed. Physical repetitions pending. |
 | Loss, re-entry still pinched, mouse takeover | Accepted samples commit once. Held pinch cannot bridge. Mouse can draw immediately. | Automated focus/loss/mouse/fault sequences passed. Physical trial not run. |
 | Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Modal replay passed in native Windows Qt after the focus fix. Manual tool and dialog trial pending. |
@@ -57,6 +60,11 @@ The revised single-pinch workflow committed three strokes in a generated
 30 Hz replay. Capture return to Qt paint measured p50/p95 of 12.08/19.88 ms
 during motion. Activation uses separate pinch and release gates plus the 450 ms
 window for a possible second pinch.
+
+For the thumb-index motion revision, generated worker-to-Qt replay measured
+capture-return to paint p95 of 18.59–19.19 ms. A separate generated track
+estimated filter lag p95 of 7–42 ms across three speeds. See the measurement
+protocol and the stationary-jitter trade-off. [Performance](PERFORMANCE.md)
 
 Earlier local CPU VIDEO inference exercised eight repetitions of each public
 still image. It classified all four palms in the MediaPipe left/right samples

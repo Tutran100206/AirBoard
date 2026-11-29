@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Protocol
 
 from airboard.domain.gesture_state import Action, GestureMachine, Interaction, State
-from airboard.domain.gestures import GeometryClassifier, HandSelector
+from airboard.domain.gestures import GeometryClassifier, HandSelector, ThumbIndexClassifier
 from airboard.domain.mapping import CoordinateMapper, OneEuroFilter
 from airboard.domain.vision import Candidate, Hand, Point, Pose, VisionSettings
 
@@ -95,12 +95,17 @@ class VisionPipeline:
         mirror: bool,
         classifier: ClassifierPort | None = None,
         smoothing: FilterPort | None = None,
+        *,
+        pointer_only: bool = False,
     ) -> None:
-        self.machine = GestureMachine(settings)
+        self.machine = GestureMachine(settings, pointer_only=pointer_only)
+        self._pointer_only = pointer_only
         self._settings = settings
         self._selector = HandSelector(settings)
         self._mapper = CoordinateMapper(settings, mirror)
-        self._classifier = classifier or GeometryClassifier(settings)
+        self._classifier = classifier or (
+            ThumbIndexClassifier(settings) if pointer_only else GeometryClassifier(settings)
+        )
         self._filter = smoothing or OneEuroFilter(settings)
         self._previous: tuple[int, int, int, int] | None = None
         self.active_hand: Hand | None = None
@@ -126,15 +131,22 @@ class VisionPipeline:
             candidate = self._classifier.classify(selected, frame.width, frame.height)
             pose, ratio = candidate.pose, candidate.pinch_ratio
             point = self._mapper.normalize(Point(selected.landmarks[8].x, selected.landmarks[8].y))
-        if self.machine.state in (State.PINCH_PENDING, State.PALM_PENDING):
-            # The confirmed first point must not inherit hover/pending filter history.
-            self._filter.reset()
-        filtered = (
-            self._filter.update(point, frame.captured_ns)
-            if point is not None and pose != Pose.UNKNOWN
-            else point
-        )
-        interaction = self.machine.step(pose, ratio, filtered, frame.captured_ns)
+        stamp = frame.captured_ns
+        if self._pointer_only:
+            interaction = self.machine.step(pose, ratio, point, stamp)
+            if interaction.state == State.HOVER and pose in (Pose.INDEX, Pose.PINCH):
+                pose = Pose.INDEX
+                if interaction.point is not None:
+                    interaction = replace(
+                        interaction, point=self._filter.update(interaction.point, stamp)
+                    )
+        else:
+            if self.machine.state in (State.PINCH_PENDING, State.PALM_PENDING):
+                # The confirmed first point must not inherit hover/pending filter history.
+                self._filter.reset()
+            if point is not None and pose != Pose.UNKNOWN:
+                point = self._filter.update(point, stamp)
+            interaction = self.machine.step(pose, ratio, point, stamp)
         if interaction.action == Action.END or interaction.state in (
             State.LOST,
             State.REARMING,

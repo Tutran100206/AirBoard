@@ -50,6 +50,9 @@ class VisionPanel(QWidget):
         self._reported_state = self._session.state
         self._closing = False
         self._last_packet: Packet | None = None
+        self._last_metrics_ns: int | None = None
+        self._preview_checked_ns: int | None = None
+        self._preview_stamp: int | None = None
         self._inference = TimingWindow()
         self._latency = TimingWindow()
         self._preview_timing = TimingWindow()
@@ -59,7 +62,8 @@ class VisionPanel(QWidget):
         title.setStyleSheet("font-size: 18px; font-weight: 650")
         layout.addWidget(title)
         explanation = QLabel(
-            "Point to rearm. Pinch to draw. Open palm erases. Use the lower band for tools."
+            "Pinch and release to draw or stop. Double pinch to toggle erasing."
+            " Use the lower band for tools."
             if compact
             else "Start with one hand: point your index finger to arm, then pinch. Esc stops."
         )
@@ -106,7 +110,9 @@ class VisionPanel(QWidget):
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
         self._timer = QTimer(self)
-        self._timer.setInterval(16)
+        if on_packets is not None:
+            self._timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._timer.setInterval(8 if on_packets is not None else 16)
         self._timer.timeout.connect(self._tick)
         self._update_controls()
 
@@ -116,6 +122,7 @@ class VisionPanel(QWidget):
         self._retire_input()
         self._session = self._factory(self.device.value(), self.mirror.isChecked())
         self._last_packet = None
+        self._last_metrics_ns = self._preview_checked_ns = self._preview_stamp = None
         self._inference, self._latency, self._preview_timing = (
             TimingWindow(),
             TimingWindow(),
@@ -127,6 +134,7 @@ class VisionPanel(QWidget):
         self._update_controls()
 
     def _clear_input(self) -> None:
+        self._preview_stamp = None
         self.gesture_label.setText("Gesture: unavailable · Pointer: unavailable")
         self.preview_label.clear()
         self.preview_label.setText("Camera paused. Release and rearm after Start.")
@@ -150,6 +158,7 @@ class VisionPanel(QWidget):
             self._on_boundary()
 
     def _preview_visibility(self, visible: bool) -> None:
+        self._preview_checked_ns = self._preview_stamp = None
         self.preview_label.setVisible(visible)
         if not visible:
             self.preview_label.clear()
@@ -180,9 +189,26 @@ class VisionPanel(QWidget):
         for packet in packets:
             self._inference.add(packet.completed_ns, packet.inference_ns / 1e6)
             self._latency.add(packet.completed_ns, (now - packet.captured_ns) / 1e6)
-        if packets:
-            packet = packets[-1]
-            event = packet.interaction
+        if self.isVisible():
+            if packets:
+                self._update_diagnostics(packets[-1], now)
+            self._update_preview(now)
+        self._update_controls()
+        if self._session.state in (SessionState.STOPPED, SessionState.ERROR):
+            self._timer.stop()
+            if self._closing:
+                self.shutdown_ready.emit()
+
+    def _update_diagnostics(self, packet: Packet, now: int) -> None:
+        previous, self._last_packet = self._last_packet, packet
+        event = packet.interaction
+        due = self._last_metrics_ns is None or now - self._last_metrics_ns >= 125_000_000
+        if (
+            due
+            or previous is None
+            or (packet.pose, event.state, event.action)
+            != (previous.pose, previous.interaction.state, previous.interaction.action)
+        ):
             point = (
                 f"{event.point.x:.3f}, {event.point.y:.3f}"
                 if event.point is not None
@@ -193,48 +219,52 @@ class VisionPanel(QWidget):
                 f"Intent: {event.action.value} · Interaction: {event.interaction_id} · "
                 f"Pointer: {point}"
             )
-            capture_fps = 0.0
-            if self._last_packet and packet.generation == self._last_packet.generation:
-                capture_fps = (
-                    (packet.frame_id - self._last_packet.frame_id)
-                    * 1e9
-                    / (packet.captured_ns - self._last_packet.captured_ns)
-                )
-            self._last_packet = packet
-            infer, latency = self._inference.snapshot(), self._latency.snapshot()
-            render = f"\n{self._render_metrics()}" if self._render_metrics is not None else ""
-            self.metrics_label.setText(
-                f"Capture: {capture_fps:.1f} FPS · Processed: {infer['fps']:.1f} FPS · "
-                f"Preview: {self._preview_timing.snapshot()['fps']:.1f} updates/s · "
-                f"Drops: {packet.dropped_frames}\n"
-                f"Inference p50/p95: {infer['p50_ms']:.1f}/{infer['p95_ms']:.1f} ms · "
-                f"Capture→UI p50/p95: {latency['p50_ms']:.1f}/{latency['p95_ms']:.1f} ms\n"
-                "Capture→UI begins after camera read and ends before display paint."
-                f"{render}"
+        if not due:
+            return
+        self._last_metrics_ns = now
+        capture_fps = 0.0
+        if previous and packet.generation == previous.generation:
+            capture_fps = (
+                (packet.frame_id - previous.frame_id)
+                * 1e9
+                / (packet.captured_ns - previous.captured_ns)
             )
-        preview = (
-            self._session.preview() if self.show_preview.isChecked() and self.isVisible() else None
+        infer, latency = self._inference.snapshot(), self._latency.snapshot()
+        render = f"\n{self._render_metrics()}" if self._render_metrics is not None else ""
+        self.metrics_label.setText(
+            f"Capture: {capture_fps:.1f} FPS · Processed: {infer['fps']:.1f} FPS · "
+            f"Preview: {self._preview_timing.snapshot()['fps']:.1f} updates/s · "
+            f"Drops: {packet.dropped_frames}\n"
+            f"Inference p50/p95: {infer['p50_ms']:.1f}/{infer['p95_ms']:.1f} ms · "
+            f"Capture→UI p50/p95: {latency['p50_ms']:.1f}/{latency['p95_ms']:.1f} ms\n"
+            "Capture→UI begins after camera read and ends before display paint."
+            f"{render}"
         )
-        if preview is not None:
-            image = QImage(
-                preview.rgb,
-                preview.width,
-                preview.height,
-                preview.width * 3,
-                QImage.Format.Format_RGB888,
-            ).copy()
-            pixmap = QPixmap.fromImage(image)
-            if pixmap.width() > self.preview_label.width():
-                pixmap = pixmap.scaledToWidth(
-                    self.preview_label.width(), Qt.TransformationMode.SmoothTransformation
-                )
-            self.preview_label.setPixmap(pixmap)
-            self._preview_timing.add(now, (perf_counter_ns() - now) / 1e6)
-        self._update_controls()
-        if self._session.state in (SessionState.STOPPED, SessionState.ERROR):
-            self._timer.stop()
-            if self._closing:
-                self.shutdown_ready.emit()
+
+    def _update_preview(self, now: int) -> None:
+        if not self.show_preview.isChecked() or (
+            self._preview_checked_ns is not None and now - self._preview_checked_ns < 32_000_000
+        ):
+            return
+        self._preview_checked_ns = now
+        preview = self._session.preview()
+        if preview is None or preview.captured_ns == self._preview_stamp:
+            return
+        self._preview_stamp = preview.captured_ns
+        image = QImage(
+            preview.rgb,
+            preview.width,
+            preview.height,
+            preview.width * 3,
+            QImage.Format.Format_RGB888,
+        ).copy()
+        pixmap = QPixmap.fromImage(image)
+        if pixmap.width() > self.preview_label.width():
+            pixmap = pixmap.scaledToWidth(
+                self.preview_label.width(), Qt.TransformationMode.SmoothTransformation
+            )
+        self.preview_label.setPixmap(pixmap)
+        self._preview_timing.add(now, (perf_counter_ns() - now) / 1e6)
 
     def begin_shutdown(self) -> bool:
         """Stop asynchronously if native work is still running."""

@@ -6,6 +6,12 @@ acceptance remain open.
 
 ## Geometry and conflict resolution
 
+The Qt board uses thumb-index contact and the index fingertip position. The
+middle, ring and little fingers can stay relaxed or open. Index length calibrates
+the three-dimensional contact distance. The wrist anchors hand identity and
+rejects a tucked or degenerate index. The standalone diagnostics keep the
+full pose classifier described below.
+
 Inference uses unmirrored camera pixels. Joint articulation uses the SDK's metric
 landmarks when provided. Image-space X/depth are scaled by width and Y by height.
 Pinch contact uses that image-space 3D distance from thumb tip 4 to index tip 8.
@@ -16,10 +22,10 @@ Finger extension uses joint angles and relative tip-to-wrist reach.
 
 | Pose | Eligibility | Action/context |
 | --- | --- | --- |
-| Index pointing | Index extended; middle/ring/pinky folded; pinch open | Move cursor and apply the selected hand mode |
-| Pinch | Ratio reaches the entry threshold; index reaches beyond its knuckle; either the index bends or at least one other finger is partially closed | One or two completed pinches select the canvas mode. A control accepts one stable pinch. |
-| Two fingers | Index + middle extended; ring/pinky folded; pinch open | Hover and finish any current draft |
-| Open palm | Four fingers open with sufficient reach, including relaxed bends; thumb separated | Show palm intent in standalone diagnostics. On the board, end editing and rearm. |
+| Index pointing | Index extended; middle/ring/pinky folded; pinch open | Report open pointer in standalone diagnostics |
+| Pinch | Ratio reaches the entry threshold; index reaches beyond its knuckle; either the index bends or at least one other finger is partially closed | Report held pinch in standalone diagnostics |
+| Two fingers | Index + middle extended; ring/pinky folded; pinch open | Report two fingers in standalone diagnostics |
+| Open palm | Four fingers open with sufficient reach, including relaxed bends; thumb separated | Report palm eraser intent in standalone diagnostics |
 | Fist | Four fingers folded, including index; no valid pinch geometry | Pause interactions; visible paused status |
 | Unknown/ambiguous | Contradictory, invalid, or insufficient geometry | Suppress edits. A continuously tracked hand can pass briefly through an ambiguous pose. |
 
@@ -43,7 +49,7 @@ Preview identifies the active hand separately from other detections.
 | --- | --- | --- |
 | SDK detection/presence/tracking thresholds | 0.6 each | Adapter configuration; not returned landmark confidence |
 | Handedness score for preference assignment | 0.7 | Below this, retain continuity or defer selection |
-| Pinch enter / leave ratio | <=0.25 / >=0.40 | Palm-normalized hysteresis |
+| Pinch enter / leave ratio | <=0.25 / >=0.40 | Index-normalized hysteresis on the board and palm-normalized in diagnostics |
 | Pinch entry | >=3 consecutive samples AND >=60 ms | Fresh valid observations, same hand |
 | Pinch release | >=3 consecutive samples AND >=60 ms | Fresh open pointer pose on the same hand |
 | Double pinch | Second onset within 450 ms of the first confirmed release | Both pinches need a debounced entry and release |
@@ -53,14 +59,14 @@ Preview identifies the active hand separately from other detections.
 | Tracked pose transition | <=200 ms | Candidate dwell restarts after ambiguity. No board points are applied during this transition. |
 | Discrete-action cooldown | >=300 ms plus neutral rearm | Held gesture never repeats |
 | Stale observation watchdog | 150 ms | First UI tick after timeout ends the operation |
-| One Euro min cutoff / beta / derivative cutoff | 1.0 Hz / 0.02 / 1.0 Hz | Normalized active-region coordinates; tune by measured jitter/lag |
+| One Euro min cutoff / beta / derivative cutoff | 2.0 Hz / 60.0 / 5.0 Hz | A shared axis cutoff adapts to speed in normalized active-region coordinates |
 
 Elapsed time and a minimum observation count are both required; frame count alone
 changes behavior with FPS. Missing/out-of-order samples reset candidate stability.
-The first definitive pinch observation stops the canvas draft before the mode
-command is confirmed. Worker pinch exit happens immediately on an incompatible
-pose or at the leave threshold; a confirmed release still needs fresh open
-samples. Safety exits take effect immediately.
+The board pauses updates on a possible pinch and commits the draft only when
+the pinch is confirmed. If a candidate fails, the same pointing stroke continues.
+An open pointer stays open in the hysteresis band; a confirmed pinch has to cross
+the release threshold. Safety exits take effect immediately.
 
 ## Worker state machine
 
@@ -122,7 +128,7 @@ normalized ROI into canvas (upper 82%), a noninteractive gap, and toolbar (lower
 14%). The toolbar region uses the visible/enabled Qt tool button bounds and a
 stable target over the pinch entry interval. The standalone diagnostics window
 continues to show worker intents such as `drawing` for a held pinch and `erasing`
-for a palm. Two fingers move the pointer without applying the selected hand mode.
+for a palm. The Qt board follows the open index regardless of the other fingers.
 Pan and zoom remain in Phase 6.
 
 On the canvas, single and double pinches are interpreted by a separate mode FSM.
@@ -154,7 +160,10 @@ the aspect-fitted canvas viewport, then invert pan/zoom for document coordinates
 Letterbox regions and out-of-ROI points cannot mutate content; leaving ends ink.
 
 Filter position after calibration in normalized units and before view transforms.
-One Euro adaptively raises cutoff with estimated speed. Use actual monotonic `dt`,
+One Euro adapts its cutoff to the 2D speed estimated over two sample intervals.
+The speed floor of 0.025 ROI units/s limits the influence of stationary noise.
+The board filters open pointer observations; pending pinch positions are excluded
+from the stroke and the drawing cursor. Use actual monotonic `dt`,
 reject nonpositive `dt`, and reset after long gaps, hand switches, calibration/
 mirror changes, or tracking loss. Never smooth/interpolate across an interaction
 boundary or fabricate points for skipped frames. Keep raw and filtered diagnostic

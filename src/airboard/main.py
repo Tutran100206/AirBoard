@@ -99,7 +99,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 def create_vision(device: int, mirror: bool) -> VisionSession:
                     camera = replace(session.settings.camera, device_id=device, mirror=mirror)
                     return VisionSession(
-                        lambda generation: ProcessWorker(generation, camera, tuning, model_path),
+                        lambda generation: ProcessWorker(
+                            generation, camera, tuning, model_path, pointer_only=not options.vision
+                        ),
                         perf_counter_ns,
                         tuning,
                     )

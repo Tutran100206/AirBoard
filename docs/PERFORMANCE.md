@@ -77,6 +77,29 @@ completed canvas paint. Input content and stage endpoints differ. These numbers
 are separate measurements, not a sum or a claim about human gesture latency.
 See [MVP acceptance](MVP_ACCEPTANCE.md) for raw evidence, resources and limits.
 
+### Thumb-index pointer retuning
+
+A 30 Hz generated track used a constant horizontal velocity and independent
+Gaussian position noise with a standard deviation of 0.002 ROI units per axis.
+After the first 14 samples, along-track position error divided by velocity
+estimated the filter's time-equivalent lag. A stationary sample measured
+two-axis RMS error in thousandths of the ROI.
+
+| Filter metric | Previous defaults | Revised defaults |
+| --- | --- | --- |
+| Motion p95 at 0.10 ROI/s | 161 ms | 42 ms |
+| Motion p95 at 0.40 ROI/s | 157 ms | 13 ms |
+| Motion p95 at 0.80 ROI/s | 156 ms | 7 ms |
+| Stationary radial RMS error | 0.84 milli-ROI | 1.32 milli-ROI |
+
+The smaller movement lag trades some stationary smoothing for responsiveness.
+The worker-to-Qt replay used generated landmarks and the same 30 Hz camera
+fixture. It measured capture-return to completed paint p95 at 20.91 ms in one
+previous run and 18.59–19.19 ms in two revised runs at the 8 ms polling interval.
+The 4 ms comparison measured 18.94–19.72 ms in two runs, so the board uses 8 ms.
+These trials exclude the physical camera, SDK inference and display scanout.
+Filter motion lag, software delivery and pinch confirmation remain distinct.
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |

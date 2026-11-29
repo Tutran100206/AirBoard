@@ -750,12 +750,17 @@ class WhiteboardWindow(QMainWindow):
                 break
             if not self._gestures.can_display(packet):
                 target, document_point = None, None
-            self.canvas.show_gesture(
-                document_point,
-                self._gestures.active,
-                self._gestures.erasing,
-                packet.captured_ns if document_point is not None else None,
-            )
+            if (
+                document_point is None
+                or not self._gestures.active
+                or event.state not in (State.PINCH_PENDING, State.TRANSITION)
+            ):
+                self.canvas.show_gesture(
+                    document_point,
+                    self._gestures.active,
+                    self._gestures.erasing,
+                    packet.captured_ns if document_point is not None else None,
+                )
             self._show_hand_target(target)
             if activation is not None:
                 button = self._control(activation)

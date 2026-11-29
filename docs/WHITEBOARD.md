@@ -39,8 +39,9 @@ remain available if the camera fails.
 
 ## Hand drawing on the Phase 5 branch
 
-Point with one index finger until **Hand ready**. Keep your hand within the canvas
-region for both the closed and open parts of each pinch.
+Point the index finger and relax the thumb until **Hand ready**. The middle, ring
+and little fingers can stay in a comfortable position. Keep your hand within the
+canvas region for both the closed and open parts of each pinch.
 
 - Pinch thumb to index once and release. Keep the index extended until
   **Hand drawing** appears, then move it to draw. Pinch again to stop the stroke.

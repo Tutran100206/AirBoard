@@ -212,8 +212,6 @@ class GestureInput:
                     self._candidate.count = 0
             return None
         if event.state == State.PINCH_PENDING and packet.pose == Pose.PINCH:
-            if target == BoardTarget.CANVAS:
-                self._finish_epoch()
             self._observe_pinch(target, stamp)
             return None
         candidate, self._candidate = self._candidate, None
@@ -237,6 +235,7 @@ class GestureInput:
             self.interrupt(stamp)
             return None
         if target == BoardTarget.CANVAS:
+            self._finish_epoch()
             self._canvas.press(candidate.since)
             self._pinch_id = event.interaction_id
             return None

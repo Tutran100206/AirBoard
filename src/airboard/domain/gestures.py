@@ -4,9 +4,13 @@ from __future__ import annotations
 
 from math import acos, degrees, dist, hypot
 
-from airboard.domain.vision import Candidate, Hand, Pose, VisionSettings
+from airboard.domain.vision import Candidate, Hand, Landmark, Pose, VisionSettings
 
 type _Joint = tuple[float, float, float]
+
+
+def _image_joint(point: Landmark, width: int, height: int) -> _Joint:
+    return point.x * width, point.y * height, point.z * width
 
 
 def _angle(a: _Joint, b: _Joint, c: _Joint) -> float:
@@ -25,7 +29,7 @@ class GeometryClassifier:
 
     def classify(self, hand: Hand, width: int, height: int) -> Candidate:
         """Reject degenerate/ambiguous shapes without inventing a confidence score."""
-        image = tuple((p.x * width, p.y * height, p.z * width) for p in hand.landmarks)
+        image = tuple(_image_joint(p, width, height) for p in hand.landmarks)
         if max(dist(image[5][:2], image[17][:2]), dist(image[0][:2], image[9][:2])) <= (
             max(width, height) * 0.01
         ):
@@ -80,6 +84,28 @@ class GeometryClassifier:
             pose = Pose.INDEX
         else:
             pose = Pose.UNKNOWN
+        return Candidate(pose, ratio)
+
+
+class ThumbIndexClassifier:
+    """Use thumb contact and index geometry for the whiteboard pointer."""
+
+    def __init__(self, settings: VisionSettings) -> None:
+        self._settings = settings
+
+    def classify(self, hand: Hand, width: int, height: int) -> Candidate:
+        """Normalize three-dimensional contact by the index finger's length."""
+        wrist, thumb, knuckle, pip, dip, tip = (
+            _image_joint(hand.landmarks[i], width, height) for i in (0, 4, 5, 6, 7, 8)
+        )
+        bones = (dist(knuckle, pip), dist(pip, dip), dist(dip, tip))
+        projected_size = max(dist(wrist[:2], knuckle[:2]), dist(knuckle[:2], tip[:2]))
+        if min(bones) <= 1e-6 or projected_size <= max(width, height) * 0.01:
+            return Candidate(Pose.UNKNOWN, 1.0)
+        ratio = dist(thumb, tip) / sum(bones)
+        if dist(tip, wrist) <= 1.05 * dist(knuckle, wrist):
+            return Candidate(Pose.FIST, ratio)
+        pose = Pose.PINCH if ratio < self._settings.pinch_leave else Pose.INDEX
         return Candidate(pose, ratio)
 
 

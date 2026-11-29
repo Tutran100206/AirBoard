@@ -16,7 +16,7 @@ tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 
 | CV-06 | M | Stalled frames/inference older than 150 ms force end at the next UI watchdog tick, target <=25 ms scheduling overhead on responsive host | Injected clock; stalled-worker E2E |
 | CV-07 | M | Device disconnect stops input and shows recovery; retries use bounded backoff (0.5/1/2 s), then explicit retry | Fake camera exception sequence; manual unplug |
 | CV-08 | M | Show capture/inference/render FPS, processing time, and tracking/camera state separately | Timer/metric tests; UI inspection |
-| GE-01 | M | The open index follows the selected hand mode. A single pinch and release toggles drawing. A double pinch and release toggles erasing. Two fingers hover and a fist pauses. | Geometry, timestamped FSM sequences and Qt replay |
+| GE-01 | M | Thumb and index control the hand mode independently of the remaining fingers. A single pinch and release toggles drawing. A double pinch and release toggles erasing. A tucked index pauses editing. | Geometry, timestamped FSM sequences and Qt replay |
 | GE-02 | M | Entry requires >=3 consecutive valid observations plus its elapsed-time gate; noisy single-frame activation cannot change content | Variable-FPS and boundary tests |
 | GE-03 | M | Held pinch produces one UI activation; new command needs neutral release and cooldown; dialogs require a new gesture | Hold/release/dialog integration tests |
 | GE-04 | E | Settings allow validated mapping changes; conflicting mappings rejected; reset defaults; changes end active interaction | Config and UI tests |

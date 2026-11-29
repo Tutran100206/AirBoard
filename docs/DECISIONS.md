@@ -248,6 +248,15 @@ prevents a temporary pen stroke when the user's command is to erase. Canvas
 gestures select their own mode. Toolbar selections and destructive dialog
 confirmation keep their existing mouse and one-shot control behavior.
 
+After the operator confirmed the pinch toggles and reported motion lag, the
+board adopted a thumb-index classifier. The standalone diagnostics retain
+full-hand pose recognition. A rejected pinch suspends samples briefly and keeps
+the active draft. Normalized speed selects a shared adaptive cutoff for both
+axes. The board uses a precise 8 ms Qt poll and refreshes diagnostics separately.
+Generated motion replay showed no p95 benefit from polling at 4 ms.
+[One Euro paper](https://direction.bordeaux.inria.fr/~roussel/publications/2012-CHI-one-euro-filter.pdf)
+and [Qt timer behavior](https://doc.qt.io/qt-6/qtimer.html#accuracy-and-timer-resolution).
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

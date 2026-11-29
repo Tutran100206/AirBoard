@@ -17,7 +17,7 @@ automated replay from real webcam probe and pending manual trials.
 | Integration | Fake capture -> tracker adapter -> classifier/FSM -> controller -> model; loss/reconnect splits strokes; queue overflow/fault latch; timestamps | CV-01..08, NF-01..02 |
 | Integration: infrastructure | Atomic-save faults, denied path, missing/corrupt model, capture shutdown, config migration | ST-01..03, NF-06..07 |
 | E2E: Qt | Camera-off drawing, mouse/keyboard, clear and dirty-close dialogs, preview hide/fault, settings and focus | UI-01..03 in Phase 4 |
-| E2E: gesture Qt | Single-pinch drawing, double-pinch erasing, mouse priority, loss and no bridge, pause, fresh modal confirmation, fault fallback | CV-05..07, GE-01..03, DR-01..03, UI-03 |
+| E2E: gesture Qt | Single-pinch drawing, double-pinch erasing, independent thumb-index motion, aborted pinch without a cursor jump, loss and no bridge, mouse priority, pause, fresh modal confirmation, fault fallback | CV-05..07, GE-01..03, DR-01..03, UI-03 |
 | Native Qt: Windows | Effective scale 100%, 150%, 200%, rendered pixels, docked layout, accessible names, target sizes, Tab and arrow navigation | UI-01..03 in Phase 4 |
 | Performance | Throughput/latency, bounded buffers/history, shutdown deadline, 60-minute stress | NF-02..04 |
 | Manual hardware/package | Lighting, both hands, occlusion/crossing, camera busy/unplug, real DPI, overlay escape, clean offline Windows | CV, AD-03, NF-06..08 |

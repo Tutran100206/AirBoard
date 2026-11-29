@@ -6,7 +6,7 @@ from math import cos, pi, sin
 import pytest
 
 from airboard.domain.gesture_state import Action, GestureMachine, State, Target
-from airboard.domain.gestures import GeometryClassifier, HandSelector
+from airboard.domain.gestures import GeometryClassifier, HandSelector, ThumbIndexClassifier
 from airboard.domain.mapping import CoordinateMapper, OneEuroFilter
 from airboard.domain.vision import Hand, Landmark, Point, Pose, VisionSettings
 from tests.fixtures.vision import curved_pinch, hand, relaxed_palm
@@ -63,6 +63,20 @@ def test_pinch_geometry_rejects_thumb_separation_in_depth():
     assert separated.pinch_ratio > VisionSettings().pinch_leave
 
 
+def test_thumb_index_classifier_requires_contact_in_depth_and_a_reachable_index():
+    classifier = ThumbIndexClassifier(VisionSettings())
+    fist = hand(Pose.FIST)
+    points = list(fist.landmarks)
+    points[4] = points[8]
+    assert classifier.classify(replace(fist, landmarks=tuple(points)), 640, 480).pose == Pose.FIST
+    sample = curved_pinch()
+    points = list(sample.landmarks)
+    points[4] = replace(points[8], z=0.25)
+    assert (
+        classifier.classify(replace(sample, landmarks=tuple(points)), 640, 480).pose == Pose.INDEX
+    )
+
+
 def test_mapping_mirror_roi_and_view_inverse():
     settings = VisionSettings(roi=(0.1, 0.2, 0.9, 0.8))
     mapper = CoordinateMapper(settings, mirror=True)
@@ -110,6 +124,16 @@ def test_filter_jitter_and_resets():
     assert f.update(Point(0.2, 0.5), 10_000_000_000) == Point(0.2, 0.5)
     f.reset()
     assert f.update(Point(0.9, 0.1), 11_000_000_000) == Point(0.9, 0.1)
+
+
+def test_filter_follows_a_moving_index_without_rounding_its_direction():
+    f = OneEuroFilter(VisionSettings())
+    for i in range(37):
+        position = Point(0.20 + i * 0.4 / 30, 0.25 + i * 0.2 / 30)
+        filtered = f.update(position, round(i * 1e9 / 30))
+        if i >= 15:
+            assert 0 <= position.x - filtered.x < 0.4 * 0.030
+            assert position.y - filtered.y == pytest.approx((position.x - filtered.x) / 2)
 
 
 def test_selector_never_hands_over_on_discontinuity_or_crossing():

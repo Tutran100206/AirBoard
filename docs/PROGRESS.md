@@ -7,25 +7,27 @@ Updated: 2026-11-29 (Asia/Saigon).
 `feature/phase-5-gesture-mvp` connects camera packets to the Qt whiteboard. It routes
 open-index motion through `DrawingSession` after selecting a hand mode and
 prioritizes mouse presses. It requires fresh neutral and a stable target after
-cutovers. The toolbar and Clear
-dialog use allowlisted, one-shot actions. Pause, focus and camera faults end active
+cutovers. The toolbar and Clear dialog use allowlisted, one-shot actions.
+Pause, focus and camera faults end active
 input. `main` stays at the accepted Phase 4 revision while manual gates remain open.
 
-The operator confirmed recognition after the geometry and tracked-transition fix
-and requested a different interaction. A single pinch and release now toggles
-drawing with the open index. A double pinch and release toggles erasing. The new
-interaction still needs a physical trial.
+The operator confirmed the single- and double-pinch modes worked and reported
+motion lag and sensitivity to the other fingers. The board now uses thumb-index
+control, preserves the active draft across brief false pinch candidates, and
+uses faster adaptive filtering and an 8 ms Qt poll. The revised motion still
+needs a physical trial.
 
 | Phase 5 check | Executed local result |
 | --- | --- |
-| Default regression | 267 passed, one opt-in model case deselected |
-| Core and total branch-inclusive coverage | 95.30% / 94.69%, both gates passed |
+| Default regression | 270 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 95.15% / 94.54%, both gates passed |
 | Native Qt regression | 29 passed, including single/double pinch, loss, modal confirmation, pause, camera fault and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
-| Replay to Qt paint | Revised toggle workflow committed 3 strokes, p95 19.88 ms during generated motion |
-| Manual acceptance | Operator confirmed recognition on the prior interaction. Retest of the new modes, real end-to-end latency and network-off trial pending. |
+| Replay to Qt paint | Two generated motion runs committed 3 strokes each, p95 18.59–19.19 ms |
+| Filter motion | Generated tracking lag p95 fell from 156 ms to 7 ms at 0.80 ROI/s. See PERFORMANCE for slower motion and stationary jitter. |
+| Manual acceptance | Operator confirmed mode toggles and reported motion lag. Revised smoothness, physical latency and network-off trial pending. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

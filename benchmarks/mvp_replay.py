@@ -53,7 +53,15 @@ def replay_entry(channels, generation, camera, settings, model_path):
     import cv2
 
     cv2.getBuildInformation()
-    run_worker(channels, generation, settings, camera.mirror, SyntheticCamera, MovingHand)
+    run_worker(
+        channels,
+        generation,
+        settings,
+        camera.mirror,
+        SyntheticCamera,
+        MovingHand,
+        pointer_only=True,
+    )
 
 
 def run(app: QApplication) -> dict[str, object]:

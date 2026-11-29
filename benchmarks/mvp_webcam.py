@@ -45,7 +45,9 @@ def measure(device: int, seconds: int) -> dict[str, object]:
     camera = CameraSettings(device, 640, 480, 30, True)
     tuning = VisionSettings()
     session = VisionSession(
-        lambda gen: ProcessWorker(gen, camera, tuning, ROOT / "assets/models/hand_landmarker.task"),
+        lambda gen: ProcessWorker(
+            gen, camera, tuning, ROOT / "assets/models/hand_landmarker.task", pointer_only=True
+        ),
         perf_counter_ns,
         tuning,
     )

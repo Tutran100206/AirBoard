@@ -95,9 +95,9 @@ class VisionSettings:
     transition_ms: int = 200
     cooldown_ms: int = 300
     stale_ms: int = 150
-    min_cutoff: float = 1.0
-    beta: float = 0.02
-    derivative_cutoff: float = 1.0
+    min_cutoff: float = 2.0
+    beta: float = 60.0
+    derivative_cutoff: float = 5.0
 
     def __post_init__(self) -> None:
         if not isinstance(self.roi, tuple) or len(self.roi) != 4:

@@ -14,7 +14,7 @@ from airboard.application.vision import (
     VisionSession,
 )
 from airboard.domain.gesture_state import Action, Interaction, State
-from airboard.domain.vision import Point, Pose, VisionSettings
+from airboard.domain.vision import Landmark, Point, Pose, VisionSettings
 from tests.fixtures.vision import hand
 
 
@@ -70,6 +70,34 @@ def test_pipeline_stroke_separation_mapping_resize_and_skipped_capture():
     assert pipeline.process(frame(32, 600_000_000, 4, 2), (hand(),))[1].state == State.LOST
     assert pipeline.process(frame(31, 630_000_000), (hand(),))[1].state == State.LOST
     assert pipeline.process(frame(33, 1_000_000_000), (hand(),))[1].state == State.LOST
+
+
+def test_whiteboard_pointer_ignores_unused_fingers_and_aborts_a_false_pinch():
+    pipeline = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
+
+    def observe(stamp, pose=Pose.INDEX, gap=None):
+        sample = hand(pose)
+        joints = list(sample.landmarks)
+        joints[9:] = [Landmark(0, 0, 0)] * 12
+        if gap is not None:
+            joints[4] = replace(joints[8], x=joints[8].x + gap)
+        return pipeline.process(
+            frame(stamp, stamp * 1_000_000), (replace(sample, landmarks=tuple(joints)),)
+        )
+
+    for stamp in (0, 60, 120):
+        pose, event = observe(stamp)
+    assert (pose, event.state) == (Pose.INDEX, State.HOVER)
+    assert observe(150, gap=0.14)[1].state == State.HOVER  # Between pinch thresholds.
+    assert observe(180, gap=0.04)[1].state == State.PINCH_PENDING
+    pose, event = observe(210)
+    assert (pose, event.state) == (Pose.INDEX, State.HOVER)
+    assert observe(240, gap=0.04)[1].action == Action.NONE
+    assert observe(270, gap=0.04)[1].action == Action.NONE
+    assert observe(300, gap=0.04)[1].action == Action.BEGIN
+    assert observe(330, gap=0.14)[1].action == Action.UPDATE
+    assert observe(360)[1].state == State.RELEASING
+    assert pipeline.process(frame(390, 390_000_000), ())[1].state == State.LOST
 
 
 class FakeWorker:

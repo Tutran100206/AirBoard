@@ -41,6 +41,8 @@ def test_camera_off_start_preview_focus_and_close_remain_responsive(qtbot):
     panel._tick()
     assert "begin" in panel.gesture_label.text()
     assert panel.preview_label.pixmap() is not None
+    panel._update_preview(perf_counter_ns() + 40_000_000)
+    assert panel._preview_timing.total == 1
     worker.items = (
         packet(sequence=2, timestamp=perf_counter_ns() - 100_000, action=Action.UPDATE),
     )

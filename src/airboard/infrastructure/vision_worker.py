@@ -41,6 +41,8 @@ def run_worker(
     camera_factory: Callable[[], CameraPort],
     tracker_factory: Callable[[], TrackerPort],
     clock: Callable[[], int] = perf_counter_ns,
+    *,
+    pointer_only: bool = False,
 ) -> None:
     """Run inference on the process main thread; only capture thread touches the camera."""
     slot: LatestSlot[Frame] = LatestSlot()
@@ -68,7 +70,7 @@ def run_worker(
 
     try:
         tracker = tracker_factory()
-        pipeline = VisionPipeline(settings, mirror)
+        pipeline = VisionPipeline(settings, mirror, pointer_only=pointer_only)
         capture = Thread(target=capture_frames, name="airboard-capture", daemon=True)
         capture.start()
         sequence, last_preview = 0, -100_000_000
@@ -129,6 +131,8 @@ def worker_entry(
     camera: CameraSettings,
     settings: VisionSettings,
     model_path: Path,
+    *,
+    pointer_only: bool = False,
 ) -> None:
     """Spawn-safe production entry; native factories never run in the GUI process."""
     run_worker(
@@ -138,6 +142,7 @@ def worker_entry(
         camera.mirror,
         lambda: OpenCVCamera(camera),
         lambda: MediaPipeTracker(model_path, settings),
+        pointer_only=pointer_only,
     )
 
 
@@ -152,12 +157,15 @@ class ProcessWorker:
         model_path: Path,
         entry: Callable[[SharedChannels, int, CameraSettings, VisionSettings, Path], None]
         | None = None,
+        *,
+        pointer_only: bool = False,
     ) -> None:
         self.channels = SharedChannels()
         context = multiprocessing.get_context("spawn")
         self._process = context.Process(
             target=entry or worker_entry,
             args=(self.channels, generation, camera, settings, model_path),
+            kwargs={"pointer_only": True} if entry is None and pointer_only else {},
             name="AirBoard vision",
             daemon=True,
         )

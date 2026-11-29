@@ -52,8 +52,9 @@ class Interaction:
 class GestureMachine:
     """No mutation intent before both temporal and observation-count gates pass."""
 
-    def __init__(self, settings: VisionSettings) -> None:
+    def __init__(self, settings: VisionSettings, *, pointer_only: bool = False) -> None:
         self._settings = settings
+        self._pointer_only = pointer_only
         self.state = State.ACQUIRING
         self._id = 0
         self._active = False
@@ -157,6 +158,14 @@ class GestureMachine:
         if self.state == State.RELEASING:
             return self._observe_release(pose, ratio, point, timestamp_ns)
         pinch = pose == Pose.PINCH and ratio < self._settings.pinch_leave
+        if (
+            self._pointer_only
+            and pinch
+            and ratio > self._settings.pinch_enter
+            and self.state in (State.HOVER, State.TRANSITION, State.PINCH_PENDING)
+        ):
+            # An already open pointer stays open throughout the hysteresis band.
+            pose, pinch = Pose.INDEX, False
         ambiguous = pose == Pose.UNKNOWN or (pinch and ratio > self._settings.pinch_enter)
         if self.state in (State.HOVER, State.PINCH_PENDING, State.PALM_PENDING, State.TRANSITION):
             since = self._transition_since
@@ -219,7 +228,9 @@ class GestureMachine:
                 self._candidate, self._count = Pose.UNKNOWN, 0
             return self._emit()
         if pose in (Pose.INDEX, Pose.TWO):
-            if self.state in (State.PINCH_PENDING, State.PALM_PENDING):
+            if self.state == State.PALM_PENDING or (
+                self.state == State.PINCH_PENDING and not self._pointer_only
+            ):
                 return self.invalidate(State.REARMING)
             self.state = State.HOVER
             self._candidate, self._count = Pose.UNKNOWN, 0

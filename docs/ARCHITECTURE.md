@@ -67,7 +67,8 @@ Phase 5 routes worker intents on the Qt owner thread using the same drawing
 session as mouse input. The worker remains independent of UI layout. The owner
 checks generation, capture-cutover time, local neutral and target stability. A
 domain mode FSM interprets debounced pinch/release cycles captured within the
-canvas. Fresh open-index samples drive the selected mode.
+canvas. The board uses a thumb-index classifier independent of other fingers,
+with adaptive position filtering applied to fresh open-index observations.
 Mouse and local commands retire any gesture epoch before editing. Clear keeps
 the worker alive solely for a new confirm/cancel gesture in its own modal;
 deactivation and camera faults retire input. The canvas measures capture return
@@ -106,8 +107,9 @@ replaced by later positions. A full event channel latches an overflow fault, end
 the worker interaction, and stops publication until the UI resets the session.
 The GUI checks this health latch before applying packets; overflow fails closed.
 
-The GUI drains bounded work on a nominal 16 ms timer and rejects packets older
-than 150 ms or from retired generations. A gap, stale packet, disconnect, overflow,
+The board drains bounded work on a precise 8 ms timer. Standalone diagnostics
+poll every 16 ms. The GUI rejects packets older than 150 ms or from retired
+generations. A gap, stale packet, disconnect, overflow,
 or watchdog expiry ends the current interaction and resets/rearms the worker.
 Holding a pinch through recovery cannot resume ink. UI dialogs, focus loss, source
 changes and settings updates retire the session generation immediately. Protocol
@@ -115,7 +117,8 @@ acknowledgment is needed before accepting its replacement. No per-frame Qt signa
 queue, unbounded list, polling spin loop, or OS input injection is allowed.
 
 Phase 2 publishes into a fixed 64-slot shared-memory ring with 2 KiB per event,
-and a separate latest-preview slot with a 320×240 RGB bound. GUI locks are
+and a separate latest-preview slot with a 320×240 RGB bound. Diagnostic text and
+preview repaints have their own refresh intervals. GUI locks are
 nonblocking. The producer can wait at most 5 ms to publish an ordered result.
 Timeout or capacity overflow latches a fault. A terminated worker's buffers and
 locks are retired. Preview may drop frames and is converted to a detached QImage

@@ -17,7 +17,7 @@ from airboard.domain.gesture_state import Action, Interaction, State
 from airboard.domain.vision import Hand, Landmark, Pose, VisionSettings
 from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
 from airboard.presentation.whiteboard_window import WhiteboardWindow
-from tests.fixtures.vision import curved_pinch, hand
+from tests.fixtures.vision import curved_pinch, relaxed_palm
 from tests.unit.test_vision_pipeline import FakeWorker
 
 LEFT = Qt.MouseButton.LeftButton
@@ -107,14 +107,15 @@ def test_pinch_marks_qt_canvas_lost_hand_and_mouse_preemption(qtbot, replay):
     assert first.points[-1].x < last.points[0].x
 
 
-def test_tracked_pose_changes_draw_and_erase_through_real_pipeline(replay):
-    vision = VisionPipeline(VisionSettings(), mirror=False)
+def test_thumb_index_control_draws_and_erases_with_other_fingers_open(replay):
+    vision = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
     board, drawing = replay.window, replay.drawing
-    neutral = hand()
+    neutral = relaxed_palm()
     points = list(neutral.landmarks)
-    points[18] = points[17]
+    points[6] = points[5]
     ambiguous = replace(neutral, landmarks=tuple(points))
-    pinch = curved_pinch()
+    curled = curved_pinch()
+    pinch = replace(curled, landmarks=(*curled.landmarks[:9], *neutral.landmarks[9:]))
 
     def observe(sample: Hand | None, x: float = PAPER.x) -> Pose:
         hands = ()
@@ -150,6 +151,11 @@ def test_tracked_pose_changes_draw_and_erase_through_real_pipeline(replay):
         observe(neutral)
     assert board.hand_status.text() == "Hand drawing"
     observe(neutral, PAPER.x + 0.012)
+    last_cursor = board.canvas._gesture
+    observe(pinch)
+    assert board.canvas._gesture == last_cursor
+    observe(neutral, PAPER.x + 0.024)
+    assert board.hand_status.text() == "Hand drawing" and drawing.history.undo_count == 0
     observe(None)
     assert len(drawing.document.page.strokes) == 1 and drawing.history.undo_count == 1
     for _ in range(5):

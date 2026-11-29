@@ -45,8 +45,8 @@ release or pinch again.
 
 ## Onboarding and settings
 
-Camera starts only on explicit Start Camera. A compact guide explains point,
-single and double pinch, two-finger hover, and fist pause. Camera-off drawing
+Camera starts only on explicit Start Camera. A compact guide explains pointing
+with the index and using the thumb for single and double pinches. Camera-off drawing
 is available immediately. Preview can hide without stopping inference; Stop Camera
 is a separate clearly labeled action. Show selected device, current resolution,
 capture/inference FPS, status and recoverable errors; never show invented FPS.

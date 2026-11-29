@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from math import pi
+from math import hypot, pi
 
 from airboard.domain.vision import Point, VisionSettings, finite
+
+_MOTION_NOISE_SPEED = 0.025
 
 
 class CoordinateMapper:
@@ -50,6 +52,7 @@ class OneEuroFilter:
     def reset(self) -> None:
         """Discard all history so unrelated interactions cannot interpolate."""
         self._time: int | None = None
+        self._older: tuple[int, Point] | None = None
         self._raw = Point(0, 0)
         self._filtered = Point(0, 0)
         self._derivative = Point(0, 0)
@@ -60,27 +63,26 @@ class OneEuroFilter:
 
     def update(self, point: Point, timestamp_ns: int) -> Point:
         """Filter a real observation, never synthesize missing observations."""
-        dt = (timestamp_ns - self._time) / 1e9 if self._time is not None else 0
-        if not 0 < dt <= self._settings.stale_ms / 1000:
+        previous = self._time
+        dt = (timestamp_ns - previous) / 1e9 if previous is not None else 0
+        if previous is None or not 0 < dt <= self._settings.stale_ms / 1000:
             self._filtered = point
             self._derivative = Point(0, 0)
+            self._older = None
         else:
+            # Two intervals suppress frame-to-frame reversals from stationary landmark noise.
+            origin_ns, origin = self._older or (previous, self._raw)
+            span = (timestamp_ns - origin_ns) / 1e9
             da = self._alpha(self._settings.derivative_cutoff, dt)
-            derivatives, values = [], []
-            for raw, prior, filtered, derivative in zip(
-                (point.x, point.y),
-                (self._raw.x, self._raw.y),
-                (self._filtered.x, self._filtered.y),
-                (self._derivative.x, self._derivative.y),
-                strict=True,
-            ):
-                speed = da * (raw - prior) / dt + (1 - da) * derivative
-                alpha = self._alpha(
-                    self._settings.min_cutoff + self._settings.beta * abs(speed), dt
-                )
-                derivatives.append(speed)
-                values.append(alpha * raw + (1 - alpha) * filtered)
-            self._derivative = Point(*derivatives)
-            self._filtered = Point(*values)
+            vx = da * (point.x - origin.x) / span + (1 - da) * self._derivative.x
+            vy = da * (point.y - origin.y) / span + (1 - da) * self._derivative.y
+            speed = max(0.0, hypot(vx, vy) - _MOTION_NOISE_SPEED)
+            alpha = self._alpha(self._settings.min_cutoff + self._settings.beta * speed, dt)
+            self._derivative = Point(vx, vy)
+            self._filtered = Point(
+                alpha * point.x + (1 - alpha) * self._filtered.x,
+                alpha * point.y + (1 - alpha) * self._filtered.y,
+            )
+            self._older = (previous, self._raw)
         self._time, self._raw = timestamp_ns, point
         return self._filtered
