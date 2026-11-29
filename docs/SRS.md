@@ -18,7 +18,7 @@ tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 
 | CV-08 | M | Show capture/inference/render FPS, processing time, and tracking/camera state separately | Timer/metric tests; UI inspection |
 | GE-01 | M | Thumb and index control the hand mode independently of the remaining fingers and pointer orientation. A single pinch and release toggles drawing. A double pinch and release toggles erasing. | Geometry, timestamped FSM sequences and Qt replay |
 | GE-02 | M | Entry requires >=3 consecutive valid observations plus its elapsed-time gate; noisy single-frame activation cannot change content | Variable-FPS and boundary tests |
-| GE-03 | M | Held pinch produces one UI activation; new command needs neutral release and cooldown; dialogs require a new gesture | Hold/release/dialog integration tests |
+| GE-03 | M | Held pinch produces one allowlisted toolbar activation. A new command needs neutral release and cooldown. Clear uses mouse or keyboard input, and its dialog blocks all hand input until fresh neutral after closing. | Hold/release and modal input regression |
 | GE-04 | E | Settings allow validated mapping changes; conflicting mappings rejected; reset defaults; changes end active interaction | Config and UI tests |
 | DR-01 | M | Freehand/handwriting ink follows the active pointer; release/loss creates one undoable completed stroke; single-point marks render | Model/renderer and end-to-end drawing tests |
 | DR-02 | M | Palette and width affect new strokes; eraser removes hit objects only; drag erasing is one undoable transaction | Hit-test and command tests |
@@ -91,6 +91,7 @@ focus and dialog handling. Live gesture routing, physical webcam and MVP
 acceptance are tracked in Phase 5. See [WHITEBOARD](WHITEBOARD.md).
 
 Phase 5 routes pinch and release observations to the Qt board, including neutral rearm,
-continuous input boundaries, explicit pause, and a guarded clear confirmation.
+continuous input boundaries, explicit pause, and hand-input suppression during the
+mouse or keyboard Clear confirmation.
 The physical camera/SDK probe and deterministic draw replay are recorded in
 [MVP acceptance](MVP_ACCEPTANCE.md). Manual hand and offline gates remain open.

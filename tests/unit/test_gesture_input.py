@@ -155,7 +155,7 @@ def test_pen_recovery_cannot_cross_a_boundary(boundary):
     if boundary == "mouse":
         router.interrupt((started + 60) * 1_000_000)
     elif boundary == "toolbar":
-        move(router, message(started + 60, State.HOVER, Pose.INDEX), BoardTarget.CLEAR)
+        move(router, message(started + 60, State.HOVER, Pose.INDEX), BoardTarget.REDO)
     elif boundary == "generation":
         generation = 2
     else:
@@ -207,43 +207,42 @@ def test_mouse_boundary_discards_already_captured_neutral_and_held_pinch():
 def test_button_target_must_be_stable_and_activation_cannot_repeat():
     drawing, router = setup_router()
     arm(router)
-    move(router, message(160, State.PINCH_PENDING, Pose.PINCH), BoardTarget.CLEAR)
+    move(router, message(160, State.PINCH_PENDING, Pose.PINCH), BoardTarget.REDO)
     move(router, message(190, State.PINCH_PENDING, Pose.PINCH), BoardTarget.UNDO)
     assert (
         move(router, message(220, State.DRAWING, Pose.PINCH, Action.BEGIN), BoardTarget.UNDO)
         is None
     )
-    arm(router, 300, target=BoardTarget.CLEAR)
-    assert pinch(router, 450, target=BoardTarget.CLEAR) == BoardTarget.CLEAR
-    assert pinch(router, 530, target=BoardTarget.CONFIRM) is None
-    arm(router, 650, target=BoardTarget.CONFIRM)
-    assert pinch(router, 800, target=BoardTarget.CONFIRM) == BoardTarget.CONFIRM
+    arm(router, 300, target=BoardTarget.REDO)
+    assert pinch(router, 450, target=BoardTarget.REDO) == BoardTarget.REDO
+    assert pinch(router, 530, target=BoardTarget.UNDO) is None
+    arm(router, 650, target=BoardTarget.UNDO)
+    assert pinch(router, 800, target=BoardTarget.UNDO) == BoardTarget.UNDO
     assert not drawing.document.page.strokes
 
 
 def test_ambiguous_transition_resets_candidate_and_preserves_target_guard():
     _, router = setup_router()
-    arm(router, target=BoardTarget.CLEAR)
-    move(router, message(160, State.PINCH_PENDING, Pose.PINCH), BoardTarget.CLEAR)
-    move(router, message(190, State.TRANSITION, Pose.UNKNOWN), BoardTarget.CLEAR)
+    arm(router, target=BoardTarget.REDO)
+    move(router, message(160, State.PINCH_PENDING, Pose.PINCH), BoardTarget.REDO)
+    move(router, message(190, State.TRANSITION, Pose.UNKNOWN), BoardTarget.REDO)
     assert router.armed
     move(router, message(220, State.TRANSITION, Pose.UNKNOWN), BoardTarget.UNDO)
     assert not router.armed
     assert pinch(router, 250, target=BoardTarget.UNDO) is None
-    arm(router, 400, target=BoardTarget.CLEAR)
-    move(router, message(550, State.PINCH_PENDING, Pose.PINCH), BoardTarget.CLEAR)
-    move(router, message(580, State.TRANSITION, Pose.UNKNOWN), BoardTarget.CLEAR)
-    assert pinch(router, 610, target=BoardTarget.CLEAR) == BoardTarget.CLEAR
+    arm(router, 400, target=BoardTarget.REDO)
+    move(router, message(550, State.PINCH_PENDING, Pose.PINCH), BoardTarget.REDO)
+    move(router, message(580, State.TRANSITION, Pose.UNKNOWN), BoardTarget.REDO)
+    assert pinch(router, 610, target=BoardTarget.REDO) == BoardTarget.REDO
 
 
 def test_palm_cannot_activate_button_and_generation_cannot_bridge():
     drawing, router = setup_router()
     arm(router)
-    move(router, message(160, State.PALM_PENDING, Pose.PALM), BoardTarget.CLEAR)
-    move(router, message(250, State.PALM_PENDING, Pose.PALM), BoardTarget.CLEAR)
+    move(router, message(160, State.PALM_PENDING, Pose.PALM), BoardTarget.REDO)
+    move(router, message(250, State.PALM_PENDING, Pose.PALM), BoardTarget.REDO)
     assert (
-        move(router, message(340, State.ERASING, Pose.PALM, Action.BEGIN), BoardTarget.CLEAR)
-        is None
+        move(router, message(340, State.ERASING, Pose.PALM, Action.BEGIN), BoardTarget.REDO) is None
     )
     arm(router, 400)
     started = start_pen(router, 550)
@@ -316,9 +315,9 @@ def test_leaving_canvas_never_updates_at_previous_point_or_turns_into_command():
     drawing, router = setup_router()
     arm(router)
     started = start_pen(router)
-    assert move(router, message(started + 30, State.HOVER, Pose.INDEX), BoardTarget.CLEAR) is None
+    assert move(router, message(started + 30, State.HOVER, Pose.INDEX), BoardTarget.REDO) is None
     assert not router.active and len(drawing.document.page.strokes[0].points) == 1
-    assert pinch(router, started + 60, identity=2, target=BoardTarget.CLEAR) is None
+    assert pinch(router, started + 60, identity=2, target=BoardTarget.REDO) is None
     move(router, message(started + 150, State.DRAWING, Pose.PINCH, Action.UPDATE, identity=2))
     assert not router.active
     open_index(router, started + 180, started + 210, identity=2)
@@ -331,12 +330,12 @@ def test_leaving_canvas_never_updates_at_previous_point_or_turns_into_command():
 def test_even_a_fresh_target_pinch_cannot_skip_cooldown():
     drawing, _ = setup_router()
     router = GestureInput(drawing, VisionSettings(cooldown_ms=800))
-    arm(router, target=BoardTarget.CLEAR)
-    assert pinch(router, target=BoardTarget.CLEAR) == BoardTarget.CLEAR
-    arm(router, 260, target=BoardTarget.CONFIRM)
-    assert pinch(router, 410, identity=2, target=BoardTarget.CONFIRM) is None
-    arm(router, 880, target=BoardTarget.CONFIRM)
-    assert pinch(router, 1030, identity=3, target=BoardTarget.CONFIRM) == BoardTarget.CONFIRM
+    arm(router, target=BoardTarget.REDO)
+    assert pinch(router, target=BoardTarget.REDO) == BoardTarget.REDO
+    arm(router, 260, target=BoardTarget.UNDO)
+    assert pinch(router, 410, identity=2, target=BoardTarget.UNDO) is None
+    arm(router, 880, target=BoardTarget.UNDO)
+    assert pinch(router, 1030, identity=3, target=BoardTarget.UNDO) == BoardTarget.UNDO
 
 
 def test_only_current_generation_and_timestamp_can_display_cursor():

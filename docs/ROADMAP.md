@@ -1,10 +1,11 @@
 # Development roadmap and exit gates
 
-Status as of 2026-11-29: Phases 0–4 complete. Phase 5 integration is on its feature
-branch. The operator confirmed webcam drawing, erasing, fairly smooth motion
-and operation with Wi-Fi switched off. Remaining acceptance checks are recorded in
-[PROGRESS](PROGRESS.md) and [MVP acceptance](MVP_ACCEPTANCE.md). Phase 6 awaits
-successful Phase 5 acceptance.
+As of 2026-11-30, Phases 0–4 are complete and Phase 5 integration is on its
+feature branch. The operator confirmed webcam drawing, erasing, fairly smooth
+motion and operation with Wi-Fi switched off. The Clear confirmation now uses
+mouse or keyboard after the operator's webcam feedback. Remaining acceptance
+checks are recorded in [PROGRESS](PROGRESS.md) and [MVP acceptance](MVP_ACCEPTANCE.md).
+Phase 6 awaits successful Phase 5 acceptance.
 
 | Phase | Deliverables | Exit criteria |
 | --- | --- | --- |

@@ -218,12 +218,11 @@ an allowlisted, enabled control. A left mouse press interrupts a hand draft befo
 the widget handles the event. Input and layout changes add a capture-time cutover,
 and stale/retired packets cannot display a cursor or resume an edit.
 
-Clear uses an asynchronous owned Qt modal and a single-use request. The held
-opening pinch cannot carry across the modal, even though inference continues.
-Confirm needs neutral, a fresh stable pinch on its target and cooldown, or a
-mouse/keyboard confirmation. All other modals stop the camera. Release, focus
-loss, watchdog and process faults commit accepted samples once; explicit Escape
-can cancel an active draft. Keep keyboard commands local to Qt.
+Clear uses an asynchronous owned Qt modal and a single-use request. The initial
+gesture-enabled version required neutral, cooldown and a fresh pinch for
+confirmation. The camera preview continued in Clear and stopped for other
+modals. Release, focus loss, watchdog and process faults commit accepted samples
+once. Escape can cancel an active draft. Keep keyboard commands local to Qt.
 
 Collect capture/inference/poll/paint measurements independently. The webcam
 probe stores aggregate counters and one socket snapshot. The benchmark with
@@ -235,9 +234,8 @@ contact. In public model samples metric pinch estimates separated touching
 fingertips, and projected palm span was too narrow on oblique hands. Permit up to
 200 ms of uncertain pose during a tracked hand's idle transition, while restarting
 the entry gate. Hand loss, invalid targets and incompatible active poses still
-end input immediately. Clear uses a Qt widget modal and checks that it is the
-active modal. On Windows the application's active window can be the dialog's
-owner while the modal owns input.
+end input immediately. The initial gesture-enabled Clear modal checked Qt's
+active modal widget since Windows can report the owner as the active window.
 [QMessageBox options](https://doc.qt.io/qt-6/qmessagebox.html#Option-enum)
 
 Operator feedback replaced hold-to-draw and palm erasing with release-based
@@ -245,8 +243,8 @@ canvas modes. The worker confirms a tracked release and keeps existing loss
 boundaries. The GUI-owned input consumer applies the domain mode FSM to stable
 canvas pinches. Starting the single-pinch action after the double-pinch window
 prevents a temporary pen stroke when the user's command is to erase. Canvas
-gestures select their own mode. Toolbar selections and destructive dialog
-confirmation keep their existing mouse and one-shot control behavior.
+gestures select their own mode. Toolbar selections keep their mouse and one-shot
+gesture behavior.
 
 After the operator confirmed the pinch toggles and reported motion lag, the
 board adopted a thumb-index classifier. The standalone diagnostics retain
@@ -272,6 +270,13 @@ selected pen mode, clears pending input, and creates a new drawing epoch when
 the pointer is back on the paper. The eraser and incomplete commands retire
 immediately. Stale capture, identity changes, expired recovery and source
 boundaries retain the normal rearm and activation requirement.
+
+The operator found the Clear target hard to reach at the edge of the camera
+region. Keep the double-pinch eraser for individual strokes and reserve
+whole-board Clear for mouse and keyboard confirmation. Remove Clear and its
+dialog buttons from the gesture allowlist. Opening the dialog commits accepted
+samples and blocks hand input. The preview can continue in the foreground, and
+closing the dialog invalidates queued packets before fresh neutral rearm.
 
 ## Open risks and decision triggers
 

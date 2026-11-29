@@ -1,15 +1,16 @@
 # Progress
 
-Updated: 2026-11-29 (Asia/Saigon).
+Updated: 2026-11-30 (Asia/Saigon).
 
 ## Current phase — Phase 5 integration, acceptance pending
 
 `feature/phase-5-gesture-mvp` connects camera packets to the Qt whiteboard. It routes
 open-index motion through `DrawingSession` after selecting a hand mode and
 prioritizes mouse presses. It requires fresh neutral and a stable target after
-cutovers. The toolbar and Clear dialog use allowlisted, one-shot actions.
-Pause, focus and camera faults end active
-input. `main` stays at the accepted Phase 4 revision while manual gates remain open.
+cutovers. The toolbar accepts allowlisted, one-shot gesture actions. Clear uses
+mouse or keyboard confirmation and blocks hand input while open. Pause, focus
+loss and camera faults end active input. `main` stays at the accepted Phase 4
+revision while manual gates remain open.
 
 The operator confirmed smoother thumb-index motion and reported dropout on quick
 turns. The board now keeps pointing independent of pinch geometry and handles
@@ -17,19 +18,22 @@ large position reversals with less filter lag. A tracked exit from the paper
 ends the current draft and preserves the mode for a separate stroke on return.
 The operator requested similar recovery for momentary detection gaps. A selected
 pen now waits up to one second for the same hand to rearm with an open index.
+The operator confirmed Undo and reported difficulty reaching Clear near the webcam
+boundary. Whole-board Clear now uses the button or shortcut with explicit
+confirmation. Double pinch still selects the eraser for individual strokes.
 
 | Phase 5 check | Executed local result |
 | --- | --- |
-| Default regression | 289 passed, one opt-in model case deselected |
-| Core and total branch-inclusive coverage | 95.08% / 94.59%, both gates passed |
-| Native Qt regression | 31 passed, including pen recovery after 25 missing observations at 30 Hz, separate strokes, long loss, modal confirmation, camera fault and mouse priority |
+| Default regression | 290 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 95.22% / 94.72%, both gates passed |
+| Native Qt regression | 32 passed, including pen recovery after 25 missing observations at 30 Hz, gesture suppression during Clear, mouse/keyboard confirmation flow, camera fault and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
 | Replay to Qt paint | Generated motion run committed 3 strokes, p95 18.69 ms |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
 | Operator webcam trial | Drawing and erasing worked. The operator described motion as fairly smooth and reported working input with Wi-Fi switched off. |
-| Open manual checks | Gesture Clear, specific tracking recovery and camera fault cases, physical end-to-end latency, and startup with all network links disconnected remain open. |
+| Open manual checks | Revised mouse/keyboard Clear flow, specific tracking recovery and camera fault cases, physical end-to-end latency, and startup with all network links disconnected remain open. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

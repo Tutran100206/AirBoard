@@ -8,7 +8,10 @@ retuning and reported that quick reversals could still end the drawing mode.
 The follow-up passed generated reversal, hand-turn and edge-return regression.
 The operator subsequently reported successful webcam drawing and erasing,
 fairly smooth motion, and operation with Wi-Fi switched off. The feedback
-covers the basic live workflow. The remaining manual checks are listed below.
+covers the basic live workflow. In the next trial the operator confirmed Undo
+and reported that reaching the Clear target near the camera boundary was
+difficult and often moved the hand out of frame. Clear now uses mouse or
+keyboard input. The remaining manual checks are listed below.
 `main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
@@ -29,7 +32,8 @@ amber ROI.
 | Explicit pause | Pause ends the current edit and ignores gestures until Resume. The standalone diagnostics retain the fist pose. | Automated checks passed. Physical repetitions pending. |
 | Brief loss with the same hand and fresh open index | The current pen stroke commits once. Within the one-second recovery window the pen can open a separate stroke after rearm. | Landmark-to-Qt replay with a 25-frame gap at 30 Hz passed. Physical trial pending. |
 | Long loss, wrong hand, held pinch, mouse takeover | No connecting segment. A held pinch waits for neutral and never draws by itself. Expired recovery and source changes clear the mode. | Automated identity, deadline, focus and mouse sequences passed. Physical trial pending. |
-| Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Modal replay passed in native Windows Qt after the focus fix. Manual tool and dialog trial pending. |
+| Lower toolbar band | Point to highlight an enabled gesture control and pinch for one command. Clear does not highlight or open by gesture. | Qt replay verified the Clear exclusion and Undo activation. The operator reported difficulty reaching Clear before it was removed from the gesture targets. |
+| Clear and Undo | Open Clear by mouse or Ctrl+Shift+Delete. Escape preserves the strokes, Yes clears the board, and Ctrl+Z restores it. Preview can continue, with hand input blocked until fresh neutral after closing. | Qt replay passed with both the Windows and offscreen plugins. The operator confirmed Undo in the previous build. Manual retest of the revised flow is pending. |
 | Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity evidence exists. Physical repetitions not run. |
 | Run with Wi-Fi switched off | Webcam operation works with Wi-Fi disabled | Operator reported that AirBoard worked with Wi-Fi off. |
 | Start with all network links disconnected after model setup | App starts, webcam inference and drawing work from local resources | Disconnected startup and the state of other network links were not reported. |

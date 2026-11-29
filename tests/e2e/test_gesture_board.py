@@ -5,7 +5,7 @@ from time import perf_counter_ns
 
 import pytest
 from PySide6.QtCore import QEvent, Qt
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from airboard.application.drawing import DrawingSession
 from airboard.application.settings import SettingsSession
@@ -234,34 +234,76 @@ def test_brief_detection_gap_resumes_pen_with_a_separate_stroke(replay):
     assert drawing.history.undo_count == 2
 
 
-def test_actual_toolbar_modal_requires_a_fresh_pinch_clear_then_undo(qtbot, replay):
+def test_clear_toolbar_button_does_not_accept_hand_activation(qtbot, replay):
     board, drawing = replay.window, replay.drawing
     qtbot.mouseClick(board.canvas, LEFT, pos=board.canvas.page_rect().center().toPoint())
     original = drawing.document
     clear = Point(board.clear_button.geometry().center().x() / board.toolbar.width(), 0.92)
     replay.neutral(clear)
+    assert board._hot_button is None
     replay.pinch(clear)
-    qtbot.waitUntil(
-        lambda: (
-            QApplication.activeModalWidget() is board._clear_dialog
-            and board._clear_dialog is not None
-        )
+    for _ in range(10):
+        replay.feed(State.DRAWING, Pose.PINCH, Action.UPDATE, clear)
+    assert QApplication.activeModalWidget() is None and drawing.document == original
+    undo = Point(board.undo_button.geometry().center().x() / board.toolbar.width(), 0.92)
+    replay.neutral(undo)
+    assert board._hot_button is board.undo_button
+    replay.pinch(undo)
+    assert not drawing.document.page.strokes
+
+
+def test_clear_modal_ignores_hand_packets_and_supports_undo_with_camera_on(qtbot, replay):
+    board, drawing = replay.window, replay.drawing
+    replay.neutral()
+    replay.start_pen()
+    replay.feed(State.HOVER, Pose.INDEX, point=Point(0.45, 0.50))
+    assert drawing.preview.ink is not None
+    board.canvas.setFocus()
+    qtbot.keyClick(
+        board.canvas,
+        Qt.Key.Key_Delete,
+        Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier,
     )
     dialog = board._clear_dialog
     assert dialog is not None and replay.session.state == SessionState.RUNNING
-    qtbot.waitUntil(dialog.isActiveWindow)
+    qtbot.waitUntil(lambda: QApplication.activeModalWidget() is dialog and dialog.isActiveWindow())
+    original = drawing.document
+    assert len(original.page.strokes) == 1 and drawing.preview.ink is None
+
+    cancel = Point(0.25, 0.92)
+    replay.neutral(cancel)
+    replay.pinch(cancel)
+    assert dialog.isVisible() and drawing.document == original
     confirm = Point(0.75, 0.92)
-    for _ in range(10):
-        replay.feed(State.DRAWING, Pose.PINCH, Action.UPDATE, confirm)
-    assert dialog.isVisible() and drawing.document == original
-    replay.lose()
     replay.neutral(confirm)
-    replay.feed(State.TRANSITION, Pose.UNKNOWN, point=confirm)
+    replay.pinch(confirm)
+    replay.neutral()
+    replay.start_pen()
     assert dialog.isVisible() and drawing.document == original
-    replay.pinch(confirm, identity=2)
+    assert board._hot_button is None and drawing.preview.ink is None
+
+    qtbot.keyClick(dialog, Qt.Key.Key_Escape)
+    qtbot.waitUntil(lambda: not board._dialog_open)
+    assert drawing.document == original and replay.session.state == SessionState.RUNNING
+    if QApplication.platformName() == "offscreen":
+        board.activateWindow()
+    qtbot.waitUntil(board.isActiveWindow)
+    replay.pinch()
+    assert not board._gestures.armed and drawing.preview.ink is None
+    replay.neutral()
+    assert board._gestures.armed
+
+    qtbot.mouseClick(board.clear_button, LEFT)
+    dialog = board._clear_dialog
+    assert dialog is not None
+    qtbot.waitUntil(lambda: QApplication.activeModalWidget() is dialog and dialog.isActiveWindow())
+    qtbot.mouseClick(dialog.button(QMessageBox.StandardButton.Yes), LEFT)
     qtbot.waitUntil(lambda: not board._dialog_open)
     assert not drawing.document.page.strokes
-    board.undo()
+    if QApplication.platformName() == "offscreen":
+        board.activateWindow()
+    qtbot.waitUntil(board.isActiveWindow)
+    qtbot.keyClick(board.canvas, Qt.Key.Key_Z, Qt.KeyboardModifier.ControlModifier)
     assert drawing.document == original
 
 

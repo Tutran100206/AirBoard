@@ -153,7 +153,7 @@ Focus changes, camera faults and lost tracking outside the recovery window
 retire the mode and any pending pinch.
 Leaving the paper or calibrated region with the same tracked hand commits the
 current draft and preserves the already selected mode. A fresh open index starts
-a separate draft on return. Toolbar and modal targets cannot activate while the
+a separate draft on return. Toolbar targets cannot activate while the
 mode is suspended outside the paper. Completing a double pinch in erase mode
 returns to hover.
 
@@ -170,10 +170,9 @@ and input changes require normal activation.
   finish current drawing/erasing and require release before another action.
 - Pinch on a control emits one activation ID; UiLatched suppresses repeats until
   release/rearm. Disabled/hidden controls cannot be targeted.
-- Opening Clear dialog pauses canvas gestures and consumes the triggering pinch.
-  Confirmation needs a new release/rearm and stable pinch on Confirm, or mouse/
-  keyboard activation. A held pinch cannot confirm the dialog it just opened.
-- Clear is undoable. Closing the dialog, even by cancel, requires neutral rearm.
+- Clear opens and confirms via mouse or keyboard. Opening it ends the active
+  hand edit and blocks hand input to the board and dialog. Clear is undoable.
+  Closing the dialog, even by cancel, requires fresh neutral rearm.
 - MVP uses explicit toolbar Undo/Redo and keyboard shortcuts; it does not invent
   extra hand poses for these commands. Configurable mappings arrive in Phase 6;
   conflicting or destructive direct mappings must be rejected or confirmation-gated.

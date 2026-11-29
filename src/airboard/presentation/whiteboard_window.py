@@ -279,7 +279,6 @@ class WhiteboardWindow(QMainWindow):
             BoardTarget.ERASER: self.eraser_button,
             BoardTarget.UNDO: self.undo_button,
             BoardTarget.REDO: self.redo_button,
-            BoardTarget.CLEAR: self.clear_button,
             **dict(
                 zip(
                     (BoardTarget.GRAPHITE, BoardTarget.BLUE, BoardTarget.TEAL, BoardTarget.BERRY),
@@ -497,15 +496,9 @@ class WhiteboardWindow(QMainWindow):
             return
         self._dialog_open = True
         box = QMessageBox(self)
-        # Gesture routing requires an active Qt window and visible Qt buttons.
         box.setOption(QMessageBox.Option.DontUseNativeDialog)
         box.setWindowTitle("Clear board?")
         box.setText(f"Remove all {request.stroke_count} strokes? You can undo this.")
-        if self.camera_panel is not None:
-            box.setInformativeText(
-                "Hand controls: point to rearm. Pinch in the lower left to cancel "
-                "or the lower right to clear."
-            )
         box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel)
         box.setDefaultButton(QMessageBox.StandardButton.Cancel)
         box.setEscapeButton(QMessageBox.StandardButton.Cancel)
@@ -548,6 +541,7 @@ class WhiteboardWindow(QMainWindow):
             self._mouse_held = False
             self._interrupt_gestures()
             self.canvas.finish_active()
+            # Keep preview running while the owned Clear dialog takes focus.
             if self.camera_panel is not None and self._clear_dialog is None:
                 self.camera_panel.suspend()
         return super().event(event)
@@ -659,22 +653,8 @@ class WhiteboardWindow(QMainWindow):
                 self._interrupt_gestures()
         return super().eventFilter(watched, event)
 
-    def _control(self, target: BoardTarget) -> QPushButton | None:
-        if self._clear_dialog is not None:
-            key = {
-                BoardTarget.CONFIRM: QMessageBox.StandardButton.Yes,
-                BoardTarget.CANCEL: QMessageBox.StandardButton.Cancel,
-            }.get(target)
-            button = self._clear_dialog.button(key) if key is not None else None
-            return button if isinstance(button, QPushButton) else None
-        return self._gesture_controls.get(target)
-
     def _route(self, point: Point | None) -> tuple[BoardTarget | None, Point | None]:
         if point is None or not (0 <= point.x <= 1 and 0 <= point.y <= 1):
-            return None, None
-        if self._clear_dialog is not None:
-            if point.y >= _CONTROLS_START:
-                return (BoardTarget.CANCEL if point.x < 0.5 else BoardTarget.CONFIRM), None
             return None, None
         if point.y <= _PAPER_END:
             page = self._drawing.document.page
@@ -695,7 +675,7 @@ class WhiteboardWindow(QMainWindow):
         return None, None
 
     def _show_hand_target(self, target: BoardTarget | None) -> None:
-        button = self._control(target) if target is not None else None
+        button = self._gesture_controls.get(target) if target is not None else None
         if button is self._hot_button:
             return
         for element, highlighted in ((self._hot_button, False), (button, True)):
@@ -708,19 +688,9 @@ class WhiteboardWindow(QMainWindow):
 
     def _consume_gestures(self, packets: tuple[Packet, ...]) -> None:
         self.hand_status.show()
-        active = QApplication.activeWindow()
-        dialog = self._clear_dialog
-        if dialog is None:
-            accepts_gestures = active is self and not self._dialog_open
-        else:
-            # Windows can report the owner as active while its modal dialog owns input.
-            accepts_gestures = (
-                (active is dialog or active is self)
-                and QApplication.activeModalWidget() is dialog
-                and dialog.isActiveWindow()
-            )
         if (
-            not accepts_gestures
+            QApplication.activeWindow() is not self
+            or self._dialog_open
             or self._mouse_held
             or self.canvas.active
             or self._gestures_paused
@@ -767,7 +737,7 @@ class WhiteboardWindow(QMainWindow):
                 )
             self._show_hand_target(target)
             if activation is not None:
-                button = self._control(activation)
+                button = self._gesture_controls.get(activation)
                 self._interrupt_gestures()
                 if button is not None and button.isVisible() and button.isEnabled():
                     button.click()

@@ -76,9 +76,10 @@ For a brief detection gap, the worker retains the last trusted hand observation
 for wrist and handedness matching. It publishes `recovering` without a point until neutral
 rearm succeeds. The owner finishes the old stroke immediately and retains only
 the selected pen mode throughout the bounded wait.
-Mouse and local commands retire any gesture epoch before editing. Clear keeps
-the worker alive solely for a new confirm/cancel gesture in its own modal;
-deactivation and camera faults retire input. The canvas measures capture return
+Mouse and local commands retire any gesture epoch before editing. The Clear modal
+accepts mouse and keyboard input and keeps the camera preview running. The board
+discards hand packets during the modal and requires fresh neutral after it closes.
+App deactivation and camera faults retire input. The canvas measures capture return
 to Qt paint completion for accepted samples without keeping an image history.
 
 ## Execution and bounded transport

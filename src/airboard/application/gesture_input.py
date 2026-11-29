@@ -27,9 +27,6 @@ class BoardTarget(StrEnum):
     BERRY = "berry"
     UNDO = "undo"
     REDO = "redo"
-    CLEAR = "clear"
-    CONFIRM = "confirm"
-    CANCEL = "cancel"
 
 
 @dataclass(frozen=True, slots=True)

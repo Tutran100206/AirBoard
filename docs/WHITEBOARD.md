@@ -23,7 +23,10 @@ The next stroke starts with a new pointer press. Escape cancels a draft.
 | Tab / Shift+Tab | Move focus between controls and the canvas |
 | Arrow keys | Move within the pen/eraser or color button groups |
 
-Clear is undoable. Closing a changed in-memory board asks before discarding it.
+Click **Clear** or press **Ctrl+Shift+Delete**, then select **Yes** with the mouse
+or keyboard to erase the whole board. **Cancel** preserves the board, and
+**Ctrl+Z** restores the cleared strokes. Closing a changed in-memory board asks
+before discarding it.
 Settings stores the selected light or dark appearance through the existing local
 settings file. Changing the theme keeps page background and ink colors intact.
 Project save/open is scheduled for Phase 6.
@@ -66,9 +69,11 @@ resume. Pressing the mouse ends the hand draft before the mouse starts its own.
 
 Within the amber preview rectangle, the upper 82% maps to the canvas and the
 lower 14% maps horizontally to toolbar buttons. The strip between the two regions
-accepts no input. Point to highlight an enabled tool and pinch once to activate it.
-In Clear, release and point again before a fresh lower-right pinch confirms.
-A lower-left pinch cancels. The modal can also be operated with mouse/keyboard.
+accepts no input. Point to highlight an enabled gesture control and pinch once to
+activate it. Use the double pinch on the canvas to erase individual strokes.
+Clear is a mouse or keyboard command. While its confirmation is open, hand input
+is paused and the preview can continue. Point with an open index to rearm after
+closing the dialog.
 
 `--vision` opens standalone diagnostics, and `--foundation` opens preferences.
 See [MVP acceptance](MVP_ACCEPTANCE.md) for verified behavior and open manual gates.
