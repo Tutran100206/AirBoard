@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "theme": "light",
+  "camera": {
+    "device_id": 0,
+    "width": 640,
+    "height": 480,
+    "fps": 30,
+    "mirror": true
+  },
+  "logging": {
+    "level": "INFO",
+    "max_bytes": 1048576,
+    "backup_count": 3
+  }
+}

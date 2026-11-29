@@ -1,6 +1,9 @@
 # UI and data design
 
-Status: Phase 0 specification. No UI or persistence implementation exists yet.
+Status: target whiteboard specification from Phase 0. Phase 1 implements a separate
+foundation window with light/dark preference persistence and visible error feedback.
+Canvas, drawing, camera controls, calibration and project persistence below remain
+planned. Settings persistence is implemented; project persistence is not.
 
 ## Main window
 

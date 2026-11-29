@@ -26,6 +26,19 @@ hardware acceptance test or a performance benchmark.
 | Ruff / Mypy commands on PATH | Not found; project tooling will use .venv |
 | Webcam, graphics drivers, SDK imports | Not exercised |
 
+## Phase 1 update
+
+The inventory above is the original Phase 0 audit. Phase 1 created `.venv` with
+Python 3.12.6 and pip 25.3, installed the 45-package development lock, and validated
+MediaPipe 1.2.3, OpenCV contrib 5.1.0.95, NumPy 2.5.5 and Qt/PySide6 6.12.0 imports.
+`pip check` passed. A second fresh environment installed the 21-package runtime
+lock and built AirBoard wheel successfully. All environments/caches stay here.
+
+Native Windows Qt rendering found 294 font families with Segoe UI as the system
+font; the foundation screenshot rendered readable text. Qt offscreen on this host
+rendered missing glyphs, so offscreen tests validate behavior rather than font
+appearance. Real camera/model/graphics-throughput tests remain unrun.
+
 Git author identity and GitHub account differ in spelling; these are independent
 settings. Existing identity was preserved and repository ownership was taken from
 the authenticated API response. Personal email is omitted from this report;

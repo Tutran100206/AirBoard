@@ -1,6 +1,13 @@
 # Architecture
 
-Status: Phase 0 design; components below are not implemented.
+Status: Phase 1 foundation implemented; vision, drawing and full whiteboard UI
+remain planned. The diagrams describe the target product architecture.
+
+Current implementation: immutable settings in `domain/settings.py`; the settings
+port/session in `application/settings.py`; bounded JSON, workspace paths and event
+logging in infrastructure; `FoundationWindow` in presentation; `main.py` as the
+composition root. Only the main thread is needed before vision starts in Phase 2.
+Import-boundary tests enforce the dependency rules over every current layer.
 
 ## Layers and dependency direction
 
@@ -163,6 +170,7 @@ docs/
 pyproject.toml
 ```
 
-Phase 0 intentionally contains documentation only; empty source/test directories
-would not establish implementation. Introduce this structure with real code in
-Phase 1. See [decisions](DECISIONS.md) for tradeoffs and gates.
+Phase 1 creates only directories with working implementation or tests. Hardware,
+model, benchmark and performance fixture directories will appear with their real
+contents in later phases; empty placeholder modules are not treated as progress.
+See [decisions](DECISIONS.md) for tradeoffs and gates.

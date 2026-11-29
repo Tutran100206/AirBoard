@@ -1,7 +1,38 @@
 # Architecture decision record
 
-Baseline: 2026-11-29. Decisions are proposed for user review at the Phase 0 boundary.
-They guide implementation only after the user authorizes Phase 1.
+Baseline: 2026-11-29. The user authorized continuation after Phase 0. Original
+decisions below retain their phase context; Phase 1 implementation updates follow.
+
+## ADR-012 — Phase 1 executable foundation
+
+Implement real settings/preferences and lifecycle behavior without pretending that
+the drawing UI or camera pipeline exists. Use a dedicated FoundationWindow until
+Phase 4. Settings are immutable typed values; application owns changes through a
+SettingsStore protocol. Strict 64 KiB JSON parsing rejects duplicate/unknown keys,
+unsupported versions, booleans-as-integers and nonfinite numbers. Malformed files
+remain untouched and block automatic writes. Atomic same-directory replacement
+and revision checks preserve old data on ordinary failures/external changes.
+Revision checks are optimistic, not a cross-process transactional lock; simultaneous
+writers in the tiny check/replace interval remain a known limitation to resolve
+before a multi-instance settings workflow is supported.
+
+Diagnostics use an explicit event allowlist and exception class names, avoiding
+arbitrary message payloads/traceback values. Rotation is bounded by validated
+configuration; a file-open failure is visible and falls back to stderr. Workspace
+path checks reject links resolving storage outside the selected root.
+
+## ADR-013 — Reproducible Windows checks
+
+Use three complete SHA-256 locks (bootstrap/runtime/dev), CPython 3.12.6 x64,
+setuptools 84.2.1 plus wheel 0.48.0, and `build --no-isolation`. External packages
+are installed with hashes; `--no-deps` is used only for the locally built/editable
+AirBoard artifact after its dependencies have been installed and checked.
+
+A single Windows CI job runs distinct quality/test/native/build steps, rather than
+three repeated cold installs. It still enforces every planned gate, including
+separate core/total coverage and a fresh wheel installation. Official GitHub actions
+are pinned to inspected immutable commit IDs with contents-read permission. No
+camera/model/private data is needed. Hardware/model/performance markers are opt-in.
 
 ## ADR-001 — Modular layers with explicit ports
 

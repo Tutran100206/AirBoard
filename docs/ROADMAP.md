@@ -1,7 +1,8 @@
 # Development roadmap and exit gates
 
-Status as of 2026-11-29: Phase 0 documentation delivery only. Phases 1-8 have not
-started. The initial assignment must stop at Phase 0 for user architecture review.
+Status as of 2026-11-29: Phase 0 complete; the user authorized Phase 1, whose local
+foundation implementation and checks are ready for CI verification. Phases 2-8
+have not started. Stop at the end of Phase 1 for the current assignment.
 
 | Phase | Deliverables | Exit criteria |
 | --- | --- | --- |
@@ -46,5 +47,6 @@ files -> commit/push -> verify remote/CI -> report in Vietnamese.
 Do not advance with a failed important gate. A hardware-dependent gate may need
 user participation; report exactly what is not verified. No time estimate or
 percentage substitutes for acceptance evidence. No blank feature placeholders
-are considered progress. User approval of the Phase 0 architecture is the next
-entry condition; do not ask again about ordinary authorized commits/pushes.
+are considered progress. The Phase 0 continuation condition was satisfied by the
+user's instruction to continue. Do not ask again about ordinary authorized
+commits/pushes. Current delivery status and the next phase are in PROGRESS.

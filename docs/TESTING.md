@@ -1,8 +1,10 @@
 # Testing strategy
 
-Status: Phase 0 checks are documentation/environment/repository checks only.
-Application tests, coverage, Ruff, Mypy and hardware tests have **not run** because
-application source, `.venv`, test suite and CI are introduced in Phase 1.
+Status: Phase 1 has 66 passing unit/integration/Qt E2E tests. Measured coverage is
+98.33% core and 97.13% overall (branch-inclusive). Ruff lint/format and strict Mypy
+pass locally. Native dependency smoke, pip consistency, sdist/wheel build and fresh
+runtime installation were exercised. Current remote CI status is in PROGRESS.
+Hardware, model inference, physical latency and full drawing workflows remain unrun.
 
 ## Test pyramid and traceability
 
@@ -40,32 +42,37 @@ details or coverage for its own sake. Every regression bug gets a meaningful cas
 - Use user-provided prerecorded data only with explicit permission, keep it local
   and ignored, and separate the hardware dataset from public/synthetic fixtures.
 
-## Planned developer and CI gates (Phase 1 onward)
+## Executable developer and CI gates
 
 Use the workspace virtual environment's interpreter. The following is the intended
-quality pipeline; it is not runnable until Phase 1 adds the files and configuration:
+quality pipeline from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/unit tests/integration tests/e2e --cov=airboard --cov-branch --cov-report=term-missing --cov-report=xml
+.\.venv\Scripts\python.exe -m pytest --cov=airboard --cov-branch --cov-report=term-missing --cov-report=xml --cov-report=json:.cache/coverage.json
+.\.venv\Scripts\python.exe scripts/check_coverage.py
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
 .\.venv\Scripts\python.exe -m mypy src/airboard
 .\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe scripts/check_runtime.py
+.\.venv\Scripts\python.exe scripts/verify_build.py
 ```
 
-CI will run on push/PR with Windows x64 + the selected Python 3.12 baseline.
-Configure `QT_API=pyside6` and offscreen Qt for hardware-independent tests. Use
-explicit `hardware`, `model`, and `performance` markers so missing webcam/model
-tests are documented as skipped, never silently converted to passing tests.
+CI runs on push/PR with Windows x64 + CPython 3.12.6. `QT_API=pyside6` and offscreen
+Qt support hardware-independent tests. Hardware/model/performance markers are
+deselected by default; opt in with `-m hardware` (or the appropriate marker) only
+when resources and authorization exist. Report deselection/skip counts accurately.
 Imports of unsupported third-party stubs may have narrowly scoped typing config;
 domain/application code remains checked strictly. Do not disable whole-project
 checks to hide SDK issues.
 
-CI jobs: (1) Ruff lint/format + Mypy; (2) unit/integration/Qt E2E with coverage;
-(3) wheel build and install/import smoke. Add PyInstaller validation once native
+CI uses one job with separate steps for (1) Ruff lint/format + Mypy;
+(2) unit/integration/Qt E2E with coverage; (3) wheel build and install/import smoke.
+This avoids repeated cold dependency installs while preserving every gate.
+Add PyInstaller validation once native
 resources exist, then the full release clean-machine job in Phase 8. Pin reviewed
 action revisions, use read-only permissions unless a job needs more, set timeouts,
-cache by lock hash, and retain sanitized failure logs/coverage artifacts. Ordinary
+use workspace-local dependency caches and retain coverage artifacts. Ordinary
 CI must not open physical cameras, use personal footage, or need paid services.
 
 ## Coverage and reporting
@@ -100,5 +107,17 @@ does not establish hand-recognition accuracy or physical interaction latency.
 7. Phase 8: install/run packaged build on clean supported Windows without Python
    or network; verify local model, capture, all fallback controls and resources.
 
-Record actual hardware/configuration and observed outcomes. Phase 0 does not open
-the webcam, collect frames, or certify any of these manual steps.
+Record actual hardware/configuration and observed outcomes. Phases 0-1 did not open
+the webcam, collect frames, or certify these hardware steps. The Phase 1 native
+Windows foundation screenshot was inspected. Offscreen Qt on this host lacks usable
+font glyphs, so offscreen tests validate behavior rather than typography.
+
+## Phase 1 coverage scope
+
+Measured source includes bootstrap, settings domain/use cases, persistence, paths,
+logging and foundation presentation. Empty package initializers contain no counted
+statements and do not inflate percentages. The sole exclusion is the conventional
+`if __name__ == '__main__'` guard; CLI/wheel execution is separately smoke-tested.
+No camera/gesture/drawing coverage is claimed. First TDD run failed collection
+before package implementation; the 42 initial settings tests then passed. The
+regression suite grew to 66 tests before delivery.

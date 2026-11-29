@@ -1,9 +1,16 @@
 # Dependency candidates and compatibility evidence
 
-As of 2026-11-29, for Windows x64 / CPython 3.12.6. These are **candidate pins**, not
-an installed environment or final lock. Phase 1 must validate them before adoption.
+As of 2026-11-29, for Windows x64 / CPython 3.12.6. The Phase 0 candidates below
+were adopted in Phase 1 after hash-checked installation, `pip check`, native import
+and basic CV/array/Qt smoke checks. Model creation/inference remains Phase 2.
 
-## Proposed direct packages
+Install sources are now `requirements/runtime.lock` (21 packages), `dev.lock`
+(45 packages including runtime), and `bootstrap.lock` (pip 25.3). Every wheel has
+an exact version and SHA-256. Runtime is verified to be an exact subset of dev.
+Build tools added in Phase 1: build 1.6.1, setuptools 84.2.1 and wheel 0.48.0,
+including their resolved transitive dependencies. No global packages were changed.
+
+## Adopted direct packages
 
 | Role | Distribution/version | Evidence for this host |
 | --- | --- | --- |
@@ -21,7 +28,7 @@ an installed environment or final lock. Phase 1 must validate them before adopti
 The [machine-readable evidence](evidence/dependency-resolution.json) records all
 42 resolved packages, including the 10 direct candidates, exact versions, wheel
 URLs, SHA-256 digests, requirement metadata and interpreter/platform environment.
-It is sanitized from pip's dry-run report. No credentials or private index URL are
+It is historical Phase 0 evidence, sanitized from pip's dry-run report. No credentials or private index URL are
 included. The upstream wheel digests identify candidates; Phase 0 did not install
 or independently execute/validate the wheel contents.
 
@@ -49,9 +56,10 @@ dependency constraints for the observed interpreter, not native ABI/behavior.
 - `matplotlib`, `sounddevice`, etc. appear because upstream MediaPipe requires
   them. They do not authorize audio capture or new application features. Do not
   bypass upstream dependency checks to trim them without a supported strategy.
-- Phase 1 creates `.venv`, confirms install/import/Qt smoke and `pip check`, pins
-  the build backend, writes full hashed runtime/development locks, and verifies
-  clean reinstall. Re-resolve only deliberately, review changed transitive pins.
+- Phase 1 created `.venv`, confirmed import/Qt smoke and `pip check`, pinned the
+  build backend, and verified a built wheel with runtime locks in a fresh local
+  environment. `scripts/lock_dependencies.py` is the deliberate regeneration tool;
+  normal bootstrap installs existing locks and never re-resolves versions.
 - Phase 2 records the model URL/version/license/SHA-256, provisions it explicitly,
   and loads it through the actual SDK. No model was downloaded in Phase 0.
 - Verify metrics/telemetry configuration and network-disabled behavior; the
@@ -71,5 +79,5 @@ dependency constraints for the observed interpreter, not native ABI/behavior.
 - [PySide6 Essentials 6.12.0](https://pypi.org/project/PySide6-Essentials/6.12.0/)
 - [One Euro filter authors](https://gery.casiez.net/1euro/)
 
-The PyPI JSON metadata for each tool above was inspected; its resolved
-resolved dependency requirements and hashes are retained in the evidence file.
+The PyPI JSON metadata for each tool above was inspected; historical resolution
+evidence and current executable lock files serve distinct purposes.

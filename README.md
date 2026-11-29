@@ -4,15 +4,16 @@
 
 *Your hand is your pen.*
 
-AirBoard is a planned offline-first Windows desktop whiteboard controlled by hand
+AirBoard is an offline-first Windows desktop whiteboard under development, controlled by hand
 gestures, with full mouse and keyboard fallback. No paid AI API is required.
 
 ## Current status
 
-Phase 0: requirements and architecture documentation. **There is no application,
-virtual environment, executable, or implemented feature yet.** The initial task
-stops here for architecture review before Phase 1. See [progress](docs/PROGRESS.md)
-and [Phase 0 acceptance](docs/PHASE0_ACCEPTANCE.md) for verified results.
+Phase 1: working application bootstrap, validated settings, safe persistence,
+rotating diagnostics, theme preferences, tests and Windows CI. **Drawing, camera
+capture and hand tracking are not implemented yet.** This milestone stops before
+Phase 2. See [progress](docs/PROGRESS.md) and the [foundation guide](docs/FOUNDATION.md)
+for commands, actual validation and limitations. Phase 0 evidence remains historical.
 
 Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
 (private). Stable development branch: `main`. No release/tag has been published.
@@ -46,18 +47,28 @@ Offline handwriting recognition is a feasibility item, not a release promise.
 | [Environment](docs/ENVIRONMENT.md) | Observed machine and tooling |
 | [Dependencies](docs/DEPENDENCIES.md) | Candidate versions and compatibility evidence |
 | [Phase 0 acceptance](docs/PHASE0_ACCEPTANCE.md) | Checks and limitations |
+| [Foundation guide](docs/FOUNDATION.md) | Setup, running, testing and Phase 1 acceptance |
 | [Changelog](CHANGELOG.md) | Delivered changes |
 
 ## Development
 
-Read `AGENTS.md` first. Phase 1 will create `src/airboard`, test directories,
-`pyproject.toml`, pinned dependency locks, `.venv`, application bootstrap, and CI.
-Do not run an imagined `main.py` or treat the Phase 0 candidate versions as a
-runtime-validated installation.
+Read `AGENTS.md` first. From a PowerShell terminal in `E:\AirBoard`, with CPython
+3.12 x64 installed:
 
-The initial host has CPython 3.12.6 x64. The design uses MediaPipe Tasks Hand
+```powershell
+.\scripts\bootstrap.ps1
+.\.venv\Scripts\python.exe -m airboard --workspace E:\AirBoard
+```
+
+The bootstrap script creates a project-local `.venv`, installs hash-checked locks,
+and installs AirBoard in editable mode. The window can save/restore light or dark
+appearance. It explicitly identifies its foundation status and opens no camera.
+Use `--smoke-test` to execute startup/event-loop/shutdown without manual interaction.
+No standalone EXE or v1.0.0 release is claimed.
+
+The verified local host has CPython 3.12.6 x64. The design uses MediaPipe Tasks Hand
 Landmarker, OpenCV, NumPy, PySide6 Essentials, and a pure-Python One Euro filter.
-See the dependency document for the source evidence and remaining validation.
+See the dependency document for installed versions, sources and remaining gates.
 
 ## Privacy and distribution
 

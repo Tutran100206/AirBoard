@@ -2,7 +2,51 @@
 
 Updated: 2026-11-29 (Asia/Saigon).
 
-## Phase and scope
+## Current phase — Phase 1 foundation
+
+The user authorized continuation after Phase 0. Foundation implementation and
+local quality gates are complete; feature push/CI verification is pending at this
+checkpoint. Stop at the end of Phase 1. Phase 2 and later have not started.
+
+Implemented: layered Python package, guarded CLI and Qt lifecycle; immutable
+validated settings and packaged defaults; bounded strict JSON with malformed-file
+preservation and atomic/revision-checked saves; workspace paths; bounded event-only
+diagnostics; light/dark preference save/restore; hash-checked dependency locks and
+setup; tests, lint/types, native smoke, wheel validation and Windows CI workflow.
+There is no camera capture, hand tracking, drawing engine or standalone EXE yet.
+
+| Phase 1 check | Actual local result |
+| --- | --- |
+| Tests | 66 passed, no failures/skips in the Phase 1 suite |
+| Core coverage | 98.33% branch-inclusive; required >=90% |
+| Total coverage | 97.13% branch-inclusive; required >=80% |
+| Ruff lint/format | Passed |
+| Strict Mypy | Passed, 14 source files |
+| Hash-checked installation | 45 dev packages; 21 runtime packages; pip 25.3 bootstrap |
+| pip check | No broken requirements |
+| Native imports/basic operations | MediaPipe 1.2.3, OpenCV contrib 5.1.0.95, NumPy 2.5.5, PySide6/Qt 6.12.0 passed |
+| Build | sdist/wheel built; fresh runtime installation, packaged defaults and Qt event-loop smoke passed |
+| Visual check | Windows-native foundation text renders with Segoe UI; offscreen font limitation documented |
+| Camera/model/benchmarks | Not run; outside Phase 1 |
+| CI | Pending initial feature push |
+
+Repository remains [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard),
+private. Working branch: `feature/phase-1-foundation`; baseline main: `8c0c279`.
+Final commit/push/CI evidence will be recorded after remote execution.
+
+No local foundation blocker remains; CI must pass before integration to main.
+Optimistic settings revision checks do not provide cross-process transaction
+locking; concurrent writers remain unsupported. Full DPI/accessibility acceptance,
+model inference and SDK telemetry validation remain future gates. No physical
+performance result is claimed. See [foundation guide](FOUNDATION.md) for commands.
+
+After Phase 1, wait for the next user instruction. Phase 2 introduces capture/worker
+lifecycle, verified local model loading, coordinate mapping/filtering, gesture
+classification/FSM, synthetic pipeline tests and measured baseline timings.
+
+## Historical Phase 0 record
+
+The sections below retain the verified state at the end of the earlier assignment.
 
 **Phase 0 — requirements and architecture.** Design documents, environment/
 dependency checks, local documentation checks and Git delivery verification are

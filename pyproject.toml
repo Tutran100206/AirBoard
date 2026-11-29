@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "airboard"
+version = "0.1.0.dev0"
+description = "Offline-first touchless whiteboard for Windows (foundation milestone)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "mediapipe==1.2.3",
+  "opencv-contrib-python==5.1.0.95",
+  "numpy==2.5.5",
+  "PySide6-Essentials==6.12.0",
+]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3.12",
+  "Private :: Do Not Upload",
+]
+
+[project.scripts]
+airboard = "airboard.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+airboard = ["py.typed"]
+"airboard.config" = ["defaults.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = '-ra --strict-markers --strict-config --basetemp=.tmp/pytest -m "not hardware and not model and not performance"'
+qt_api = "pyside6"
+markers = [
+  "hardware: needs a physical camera (explicit opt-in)",
+  "model: needs a verified local model (explicit opt-in)",
+  "performance: measured performance workload (explicit opt-in)",
+]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["airboard"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".tmp", ".cache", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/airboard"]
+cache_dir = ".mypy_cache"
+warn_unreachable = true

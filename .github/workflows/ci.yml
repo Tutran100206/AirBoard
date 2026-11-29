@@ -1,0 +1,65 @@
+name: Windows quality gates
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: airboard-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundation:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_API: pyside6
+      TEMP: ${{ github.workspace }}\.tmp
+      TMP: ${{ github.workspace }}\.tmp
+      MPLCONFIGDIR: ${{ github.workspace }}\.cache\matplotlib
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare workspace paths
+        run: New-Item -ItemType Directory -Force -Path .tmp,.cache | Out-Null
+      - name: Set up Python 3.12.6 x64
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12.6'
+          architecture: x64
+      - name: Install hash-checked development environment
+        run: ./scripts/bootstrap.ps1
+      - name: Ruff lint
+        run: ./.venv/Scripts/python.exe -m ruff check .
+      - name: Ruff format
+        run: ./.venv/Scripts/python.exe -m ruff format --check .
+      - name: Strict Mypy
+        run: ./.venv/Scripts/python.exe -m mypy src/airboard
+      - name: Unit, integration and Qt E2E with coverage
+        run: ./.venv/Scripts/python.exe -m pytest --cov=airboard --cov-branch --cov-report=term-missing --cov-report=xml --cov-report=json:.cache/coverage.json
+      - name: Separate core and total coverage gates
+        run: ./.venv/Scripts/python.exe scripts/check_coverage.py
+      - name: Native dependency smoke (no camera)
+        run: ./.venv/Scripts/python.exe scripts/check_runtime.py
+      - name: Build and fresh wheel installation
+        run: ./.venv/Scripts/python.exe scripts/verify_build.py
+      - name: Upload coverage evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-windows-python312
+          path: |
+            coverage.xml
+            .cache/coverage.json
+          if-no-files-found: ignore
+          include-hidden-files: true
+          retention-days: 7

@@ -1,6 +1,7 @@
 # Software requirements specification
 
-Status: specified, not implemented. Baseline: 2026-11-29. Requirement IDs are stable;
+Status: Phase 1 foundation implemented; product features below remain planned unless
+explicitly noted at the end. Baseline: 2026-11-29. Requirement IDs are stable;
 tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
 
 ## Functional requirements and acceptance
@@ -67,5 +68,9 @@ tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 
 - Camera and SDK errors do not block editing. Preserve existing canvas state and
   make restart explicit after repeated device failures.
 
-Every requirement above remains unimplemented in Phase 0; its verification column
-is a planned oracle, not an executed test result.
+Phase 1 evidence: NF-01 import boundaries are tested. NF-05 coverage gates apply
+to implemented source. Configuration, bounded logging, workspace containment and
+hash-checked installs cover the foundation portions of NF-07/NF-09. Windows CI
+implements NF-10 quality automation. None of these establish camera cleanup,
+gesture reliability, project persistence, the full UI or release acceptance.
+See FOUNDATION and PROGRESS for executed results and actual CI status.

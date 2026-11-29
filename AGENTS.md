@@ -9,8 +9,9 @@ modify other repositories or files outside this workspace. Preserve user changes
 
 AirBoard is an offline-first Windows desktop touchless whiteboard, not a demo.
 Use English for code, technical documents, and commit messages; report in Vietnamese.
-The initial assignment ends after Phase 0. Wait for the user's architecture review
-and instruction to begin Phase 1; do not implement the application in Phase 0.
+The initial Phase 0 stop was honored. The user subsequently authorized Phase 1.
+Complete the current authorized phase and stop at its boundary for review; do not
+silently start the next phase. Consult PROGRESS for current implementation status.
 
 ## Architecture and implementation
 
@@ -40,7 +41,8 @@ and instruction to begin Phase 1; do not implement the application in Phase 0.
 
 - Use a workspace `.venv` from Phase 1. Never install project packages globally.
 - Pin direct and transitive dependencies, with hashes for reproducible installs.
-  The Phase 0 candidate list is not an installed or runtime-validated environment.
+  Phase 1 uses requirements/bootstrap.lock, runtime.lock and dev.lock for Windows
+  x64 / CPython 3.12. Historical Phase 0 evidence is not the install source.
 - Use only one OpenCV distribution. Current MediaPipe metadata depends on
   `opencv-contrib-python`; do not co-install another `cv2` distribution.
 - Prefer the PySide6 Essentials distribution for QtCore/QtGui/QtWidgets.
@@ -66,7 +68,8 @@ and instruction to begin Phase 1; do not implement the application in Phase 0.
   it and <100 ms steady-state end-to-end interaction latency. Debounce delay is
   reported separately. Never invent performance results.
 - Manual webcam and clean-machine EXE validation are distinct release gates.
-  Unrun tests are "not run", not passed. Phase 0 has documentation checks only.
+  Unrun tests are "not run", not passed. Hardware/model/performance markers are
+  excluded by default and require explicit opt-in. Keep pytest data under .tmp.
 
 ## Git and GitHub
 
@@ -82,7 +85,7 @@ and instruction to begin Phase 1; do not implement the application in Phase 0.
 - For each completed module/fix/milestone: inspect status/diff; run applicable
   checks; review sensitive data; update docs; stage explicit paths; commit; push;
   verify remote commit and Actions status. Report blockers precisely.
-- Establish Actions in Phase 1 for push/PR tests, Ruff lint and format, Mypy,
+- Maintain Actions for push/PR tests, Ruff lint and format, Mypy,
   coverage, and build validation on Windows without physical camera access.
   Pin actions to reviewed immutable revisions; least-privilege token permissions.
 - GitHub CLI is installed at `C:\Program Files\GitHub CLI\gh.exe` on the initial
@@ -116,5 +119,5 @@ and instruction to begin Phase 1; do not implement the application in Phase 0.
 Do not advance a phase with important unmet acceptance criteria. A feature is done
 only when real code meets its requirements, integrates cleanly, passes relevant
 executed checks, has current documentation, and is committed/pushed (or the exact
-blocker is reported). Phase 0 delivers specifications and evidence, not runnable
-features. Never claim v1.0.0 or a release until all release gates actually pass.
+blocker is reported). The Phase 1 foundation shell is not the drawing MVP. Never
+claim v1.0.0 or a release until all release gates actually pass.
