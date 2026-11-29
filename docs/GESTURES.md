@@ -1,0 +1,140 @@
+# Gesture design and state machine
+
+Status: designed, not implemented or webcam-calibrated. All numeric thresholds
+below are configurable starting values requiring synthetic and hardware validation.
+
+## Geometry and conflict resolution
+
+Inference uses unmirrored camera pixels. Landmark XYZ values are normalized; for
+2D distances, first scale X/Y by image width/height to avoid aspect-ratio bias.
+Pinch ratio = distance(thumb tip 4, index tip 8) / distance(index MCP 5, pinky MCP
+17). Reject degenerate palm width. Finger extension uses joint angles and relative
+tip-to-wrist distance, not a raw `tip.y < joint.y` rule. Test rotation/handedness.
+
+| Pose | Eligibility | Action/context |
+| --- | --- | --- |
+| Index pointing | Index extended; middle/ring/pinky folded; pinch open | Move cursor, no ink |
+| Pinch | Ratio below enter threshold; index not tightly folded into fist; middle/ring/pinky not all extended | Use selected canvas tool (pen/eraser); activate focused AirBoard control once |
+| Two fingers | Index + middle extended; ring/pinky folded; pinch open | Navigate without drawing |
+| Open palm | All four fingers extended; thumb separated; pinch open | Temporary eraser while held on canvas |
+| Fist | Four fingers folded, including index; no valid pinch geometry | Pause interactions; visible paused status |
+| Unknown/ambiguous | Contradictory, invalid, or insufficient geometry | End active mutation; show neutral/unavailable |
+
+Priority: invalid/stale/lost -> external pause/focus/dialog lock -> fist -> valid
+pinch -> open palm -> two fingers -> index -> unknown. Fist and pinch must first
+be disambiguated by index geometry; thumb/index proximity alone never decides.
+An existing pinch remains active within its hysteresis band unless a safety
+condition or incompatible geometry is observed. Palm cannot override an active
+pinch in one frame. Tool changes require an ended interaction and neutral rearm.
+
+One hand controls the MVP. Select the configured preferred hand (auto/right/left)
+using stable handedness plus wrist proximity to the previous observation; a label
+alone is not a persistent identity. Lock during interaction. Ambiguous crossing,
+large discontinuity, or loss ends the interaction; never hand control to the other
+hand mid-stroke. Preview identifies the active hand separately from other detections.
+
+## Initial configuration and units
+
+| Parameter | Initial design value | Meaning |
+| --- | --- | --- |
+| SDK detection/presence/tracking thresholds | 0.6 each | Adapter configuration; not returned landmark confidence |
+| Handedness score for preference assignment | 0.7 | Below this, retain continuity or defer selection |
+| Pinch enter / leave ratio | <=0.25 / >=0.40 | Palm-normalized hysteresis |
+| Pinch entry | >=3 consecutive samples AND >=60 ms | Fresh valid observations, same hand |
+| Palm eraser entry | >=3 samples AND >=180 ms | Longer hold limits accidental erasing |
+| Fist pause entry | >=3 samples AND >=100 ms | Immediately stop ink on incompatible pose while pause settles |
+| Neutral/reacquisition gate | >=3 samples AND >=120 ms | Pinch open, pointer/navigation pose |
+| Discrete-action cooldown | >=300 ms plus neutral rearm | Held gesture never repeats |
+| Stale observation watchdog | 150 ms | First UI tick after timeout ends the operation |
+| One Euro min cutoff / beta / derivative cutoff | 1.0 Hz / 0.02 / 1.0 Hz | Normalized active-region coordinates; tune by measured jitter/lag |
+
+Elapsed time and a minimum observation count are both required; frame count alone
+changes behavior with FPS. Missing/out-of-order samples reset candidate stability.
+Pinch exit at the leave threshold ends drawing immediately on the first valid
+release observation. Safety exit has no debounce; re-entry still needs a new gate.
+Do not continue appending points while an incompatible/unknown pose is pending.
+
+## State machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> Disabled
+    Disabled --> Acquiring: camera enabled
+    Acquiring --> Hover: stable neutral hand
+    Hover --> PinchPending: valid pinch candidate
+    PinchPending --> Drawing: entry gate / canvas pen
+    PinchPending --> Erasing: entry gate / canvas eraser
+    PinchPending --> UiLatched: entry gate / enabled control
+    PinchPending --> Rearming: released or incompatible
+    Hover --> PalmPending: open palm candidate
+    PalmPending --> Erasing: entry gate / canvas target
+    PalmPending --> Rearming: candidate changed
+    Drawing --> Rearming: release / incompatible / target exit
+    Erasing --> Rearming: activating pose released / target exit
+    UiLatched --> Rearming: release
+    Rearming --> Hover: stable neutral and cooldown elapsed
+    Hover --> Paused: stable fist or explicit pause
+    Paused --> Rearming: neutral hand / explicit resume
+    Drawing --> Lost: hand absent / stale / camera error
+    Erasing --> Lost: hand absent / stale / camera error
+    Hover --> Lost: hand absent / stale / camera error
+    Lost --> Acquiring: fresh observations
+    Acquiring --> Disabled: camera stopped
+```
+
+Global guards apply from every state even where diagram arrows are omitted:
+camera stop -> Disabled; invalid/lost/overflow -> Lost; external pause/dialog/focus
+lock -> Paused. They end any active transaction exactly once, reset the filter,
+invalidate its interaction ID, and clear candidates. Fist/unknown pose during a
+mutation ends it before any stable new-state transition. Escape cancels drafts.
+
+Returning with fingers already pinched never starts a stroke: acquire a neutral
+pose first, then pinch again. This also applies after startup, camera/mirror/ROI
+change, dialog closure, hand switch, and mouse/gesture source switch.
+
+Record the pause reason. A fist-induced pause can leave after stable neutral;
+an explicit keyboard/button pause requires explicit resume. Focus/dialog locks
+must be removed by the UI before neutral can rearm. The diagram's resume edge
+does not allow a hand pose to override an explicit or external pause.
+
+## UI target routing and destructive actions
+
+- Hit-test visible enabled controls before canvas. On target boundary crossing,
+  finish current drawing/erasing and require release before another action.
+- Pinch on a control emits one activation ID; UiLatched suppresses repeats until
+  release/rearm. Disabled/hidden controls cannot be targeted.
+- Opening Clear dialog pauses canvas gestures and consumes the triggering pinch.
+  Confirmation needs a new release/rearm and stable pinch on Confirm, or mouse/
+  keyboard activation. A held pinch cannot confirm the dialog it just opened.
+- Clear is undoable. Closing the dialog, even by cancel, requires neutral rearm.
+- MVP uses explicit toolbar Undo/Redo and keyboard shortcuts; it does not invent
+  extra hand poses for these commands. Configurable mappings arrive in Phase 6;
+  conflicting or destructive direct mappings must be rejected or confirmation-gated.
+
+## Mapping, smoothing and recovery
+
+Mirror only once in the logical camera-to-preview/canvas map. Calibrate a validated
+rectangle in normalized camera space; minimum width/height 0.1. Map inside it to
+the aspect-fitted canvas viewport, then invert pan/zoom for document coordinates.
+Letterbox regions and out-of-ROI points cannot mutate content; leaving ends ink.
+
+Filter position after calibration in normalized units and before view transforms.
+One Euro adaptively raises cutoff with estimated speed. Use actual monotonic `dt`,
+reject nonpositive `dt`, and reset after long gaps, hand switches, calibration/
+mirror changes, or tracking loss. Never smooth/interpolate across an interaction
+boundary or fabricate points for skipped frames. Keep raw and filtered diagnostic
+timings distinct; no raw image logging.
+
+## Required evidence before acceptance
+
+Timestamped synthetic sequences cover 15/30/60 FPS, boundary jitter, oblique fists,
+pinch near palm pose, rapid open/close, held controls, focus changes, one missing
+frame, stalled worker, event overflow, identity crossing, reacquisition while
+pinched, and resolution/mirror changes. Assertions check command count, state,
+interaction IDs and exact stroke separation. Manual tests additionally cover
+left/right hands, varying skin tones, backgrounds, lighting, reach and fatigue.
+
+Sources: [Hand Landmarker API](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python)
+for SDK modes/thresholds/output, and [One Euro authors](https://gery.casiez.net/1euro/)
+for adaptive smoothing. All AirBoard gesture thresholds and state choices above
+are project design decisions rather than values guaranteed by these sources.

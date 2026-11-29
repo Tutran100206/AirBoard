@@ -1,0 +1,71 @@
+# Software requirements specification
+
+Status: specified, not implemented. Baseline: 2026-11-29. Requirement IDs are stable;
+tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
+
+## Functional requirements and acceptance
+
+| ID | Delivery | Requirement and acceptance oracle | Verification |
+| --- | --- | --- | --- |
+| CV-01 | M | Explicit start/stop and camera selection; missing/busy device produces actionable error without disabling mouse drawing | Fake-camera integration; manual busy-device test |
+| CV-02 | M | Local Hand Landmarker outputs exactly 21 finite landmarks per accepted hand and handedness metadata; malformed observations cannot mutate canvas | Synthetic unit tests; model/hardware smoke |
+| CV-03 | M | Mirror applied once; camera preview and cursor agree. Calibration maps the selected rectangle to canvas bounds; points outside active region cannot start ink | Corner/center/aspect/DPI unit tests; manual mirror check |
+| CV-04 | M | Lock one active hand by configured preference and continuity; never switch controllers during an active interaction | Two-hand/crossing/loss sequences |
+| CV-05 | M | First observed absent/invalid active hand ends the interaction; recovery requires stable neutral and fresh activation; no connecting segment | Sequence integration assertion on separate stroke IDs |
+| CV-06 | M | Stalled frames/inference older than 150 ms force end at the next UI watchdog tick, target <=25 ms scheduling overhead on responsive host | Injected clock; stalled-worker E2E |
+| CV-07 | M | Device disconnect stops input and shows recovery; retries use bounded backoff (0.5/1/2 s), then explicit retry | Fake camera exception sequence; manual unplug |
+| CV-08 | M | Show capture/inference/render FPS, processing time, and tracking/camera state separately | Timer/metric tests; UI inspection |
+| GE-01 | M | Index points; pinch activates; release ends; two fingers navigate; open palm erases; fist pauses, with conflict rules in GESTURES | Geometry + timestamped FSM sequences |
+| GE-02 | M | Entry requires >=3 consecutive valid observations plus its elapsed-time gate; noisy single-frame activation cannot change content | Variable-FPS and boundary tests |
+| GE-03 | M | Held pinch produces one UI activation; new command needs neutral release and cooldown; dialogs require a new gesture | Hold/release/dialog integration tests |
+| GE-04 | E | Settings allow validated mapping changes; conflicting mappings rejected; reset defaults; changes end active interaction | Config and UI tests |
+| DR-01 | M | Freehand/handwriting ink follows the active pointer; release/loss creates one undoable completed stroke; single-point marks render | Model/renderer and end-to-end drawing tests |
+| DR-02 | M | Palette and width affect new strokes; eraser removes hit objects only; drag erasing is one undoable transaction | Hit-test and command tests |
+| DR-03 | M | Undo/redo restore exact model state; new edit clears redo; clear requires explicit confirmation and remains undoable | Command round-trip tests; dialog E2E |
+| DR-04 | E | Draw line, rectangle, circle/ellipse, arrow; degenerate gestures do not create corrupt geometry | Geometry and renderer tests |
+| DR-05 | E | Select topmost hit object; move/resize via handles; one edit transaction per drag; cancel restores original | Transform and hit-order tests |
+| DR-06 | E | Cursor-anchored zoom and pan preserve document geometry; hit tests use inverse view transform | Round-trip transform and UI tests |
+| DR-07 | E | Add/switch/reorder/delete pages; at least one page remains; destructive deletion confirms; history restores affected page context | Multi-page command tests |
+| ST-01 | E | Versioned JSON project round-trips objects/pages; reject invalid schemas/nonfinite coordinates/oversized inputs; failed load leaves current document untouched | Serialization and hostile/corrupt fixture tests |
+| ST-02 | E | Atomic save preserves prior file on failure; dirty prompt on new/open/close; user explicitly chooses overwrites | Fault-injected storage + E2E |
+| ST-03 | E | PNG/JPEG export matches selected page bounds/scale; JPEG flattened to chosen background; export never includes preview | Pixel/dimension tests and manual inspection |
+| UI-01 | M | Large canvas, floating toolbar, hideable camera preview, gesture/status feedback, palette, size, undo/redo, settings, light/dark | pytest-qt; keyboard/DPI/manual contrast audit |
+| UI-02 | M | Mouse/keyboard can draw, erase, undo/redo, clear, select tools, pause and exit without camera/model; keys follow DESIGN | Camera-off E2E |
+| UI-03 | M | Menus, dialogs, focus loss, calibration and device/settings changes end interactions; moving over controls never inks beneath them | Focus/pointer-route integration tests |
+| AD-01 | E | Shape recognition proposes reversible correction with visible accept/cancel; ambiguous input preserves original ink | Synthetic shape and command tests |
+| AD-02 | E | Two-hand interaction requires distinct stable controllers; loss of either ends transform safely | Crossing/occlusion gesture sequences |
+| AD-03 | E/R | Presentation and overlay can be exited by Escape/visible control; overlay emergency shortcut restores control even without AirBoard focus | Real desktop/PowerPoint/PDF/browser manual checks |
+| AD-04 | Research | Evaluate offline handwriting recognition accuracy, model size, supported languages, and licensing before deciding inclusion | Feasibility report, no present commitment |
+
+## Nonfunctional requirements
+
+| ID | Requirement | Gate |
+| --- | --- | --- |
+| NF-01 | Domain standard-library only; dependency direction enforced; no hardware/GUI import needed for domain tests | Import boundary checks from Phase 1 |
+| NF-02 | Capture/CV off UI thread; bounded channels; stale results rejected; no busy waiting | Worker tests and performance profiling |
+| NF-03 | >=30 inference FPS if hardware permits; steady-state p95 software motion pipeline <100 ms target; measure activation and physical latency separately | PERFORMANCE protocol, never substitute target for result |
+| NF-04 | 60-minute fixed-workload stress run has no sustained unbounded memory/queue growth; investigate >10% post-warmup RSS growth under constant document/history size | Phase 7 benchmark |
+| NF-05 | >=90% domain/core and >=80% overall testable source coverage; justified exclusions only | Separate CI coverage reports |
+| NF-06 | Offline operation after resource setup; no image upload/recording by default; SDK network behavior assessed | Network-disabled hardware/package acceptance |
+| NF-07 | Error logs are bounded/rotating, contain no frames or credentials; clear errors and bounded shutdown | Logging/resource tests; privacy inspection |
+| NF-08 | Windows 11 x64 primary validation platform; Python 3.12 candidate; standalone EXE works without Python installed | Phase 8 clean Windows VM |
+| NF-09 | Development files/resources remain within workspace; dependency versions/digests reproducible | Repository/config checks |
+| NF-10 | Private GitHub; CI push/PR quality gates from Phase 1; no secrets/private data in Git | Diff/security review and Actions verification |
+
+## Interfaces and constraints
+
+- No stable external API in v1. Internal DTOs/contracts are specified in ARCHITECTURE.
+- Camera frames are in-memory BGR buffers with monotonic capture timestamps.
+  Raw unmirrored pixels feed inference; presentation/mapping share one mirror flag.
+- Coordinate space: normalized camera -> calibrated workspace -> document units;
+  UI display uses device-independent pixels with explicit view transform.
+- Initial configurable file limits: 20 MiB JSON, 100 pages, 50,000 objects,
+  1,000,000 points total; validate before replacing any open document. Reassess via
+  benchmarks before release. These are design defaults, not measured capacities.
+- Default interaction thresholds are starting parameters in GESTURES, not proven
+  universal thresholds. Keep them in validated configuration, not magic constants.
+- Camera and SDK errors do not block editing. Preserve existing canvas state and
+  make restart explicit after repeated device failures.
+
+Every requirement above remains unimplemented in Phase 0; its verification column
+is a planned oracle, not an executed test result.

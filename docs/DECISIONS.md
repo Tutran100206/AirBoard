@@ -1,0 +1,121 @@
+# Architecture decision record
+
+Baseline: 2026-11-29. Decisions are proposed for user review at the Phase 0 boundary.
+They guide implementation only after the user authorizes Phase 1.
+
+## ADR-001 — Modular layers with explicit ports
+
+Choose domain/application/infrastructure/presentation layers, typed dataclasses and
+small injected protocols. Domain has no GUI, CV, array or hardware dependencies.
+This enables deterministic tests and isolated SDK upgrades. Avoid a DI framework,
+generic event bus or plugin framework until a concrete requirement justifies one.
+Consequence: composition and ownership must be explicit; enforce dependency imports.
+
+## ADR-002 — CPython 3.12 x64 candidate baseline
+
+The actual host has Python 3.12.6 x64. Official SDK metadata/documentation supports
+this interpreter family, and a binary-only dry-run resolved the proposed dependency
+set on this host. Use 3.12 for the Phase 1 first install and CI. Runtime imports,
+Qt startup, model loading and package compatibility remain unverified. A supported
+newer patch can be adopted after installation approval/setup and rerunning gates;
+do not change the machine's interpreter silently or claim other versions tested.
+
+## ADR-003 — One OpenCV package, minimal Qt distribution
+
+MediaPipe 1.2.3 declares `opencv-contrib-python`; choose it exclusively instead of
+co-installing `opencv-python` or headless variants sharing `cv2`. Choose
+`PySide6-Essentials` (imports still use `PySide6`) for QtCore/QtGui/QtWidgets rather
+than pulling unused WebEngine/PDF/Addons. Upstream required transitive packages
+remain visible in resolver evidence; do not remove them via `--no-deps` tricks.
+Direct version candidates are in DEPENDENCIES. No extra filter package is needed.
+
+## ADR-004 — MediaPipe Tasks, local model, CPU baseline
+
+Use Hand Landmarker Tasks API, not legacy `mp.solutions.hands`. Use ordered `VIDEO`
+inference in a background worker after latest-frame sampling. This gives explicit
+timestamps and deterministic sequencing without stacking another async callback
+queue. `LIVE_STREAM` is a future alternative only if measured benefits justify it.
+Record pinned model origin/version, SHA-256 and license in a manifest in Phase 2;
+model setup is explicit, and runtime must work without downloads. Privacy review
+must investigate the upstream metrics notice; local input processing alone does
+not prove zero networking. Do not claim telemetry disabled before verifying it.
+
+## ADR-005 — Isolated vision process and fail-closed channels
+
+A plain QThread cannot safely recover an indefinitely blocked native camera call.
+Use one vision process, with internal capture/processing threads and bounded
+transport. UI owns document/history and stays responsive. The process can be
+terminated after cooperative cleanup times out. Cost: Windows spawn/IPC/packaging
+complexity and copies. Validate early with fake blocked camera and packaged smoke.
+Do not add shared memory until profiling justifies it. Lost events/overflow/stale
+data invalidate interaction, rather than guessing continuity.
+
+## ADR-006 — Gesture FSM, neutral rearm and contextual pinch
+
+Scale-independent pose geometry plus temporal gates/hysteresis choose gestures.
+Raw thumb-index proximity cannot distinguish a fist. Entry is debounced; loss and
+release end interaction immediately. Fresh neutral is mandatory after recovery.
+Pinch means ink on canvas or one activation on UI, never both. Use bounded ordered
+action packets and generation IDs to preserve these rules across process delays.
+Default MVP mappings are fixed; validated customization follows in Phase 6.
+
+## ADR-007 — Vector document and transactional commands
+
+Use strokes/shapes as objects, not a destructive raster bitmap. One user action
+creates one undoable transaction. Whole-object eraser is the explicit MVP scope;
+partial stroke erasing is deferred unless user testing calls for it. Selection,
+transforms and persistence build on stable IDs/document coordinates. History is
+bounded by count and estimated bytes. Tradeoff: segment hit-testing and rendering
+need profiling for long documents.
+
+## ADR-008 — Qt Widgets UI and safe fallback
+
+Use Qt Widgets/QPainter for desktop-native controls, predictable testing and low
+packaging overhead. Keep all Qt widget access on the GUI thread. Mouse/keyboard
+must work with no camera/model; camera starts explicitly. Input arbitration and
+focus/dialog boundaries prevent accidental drawing. Light/dark is UI preference,
+separate from page background and stored ink colors.
+
+## ADR-009 — Versioned JSON and atomic file operations
+
+Use bounded, validated UTF-8 JSON rather than pickle or executable object graphs.
+Load into a candidate model before replacement; save using same-directory temporary
+file/atomic replace. Keep prior data on error; explicit overwrite/dirty prompts.
+Export renders a model snapshot without preview or cursor. Phase 6 implements
+these features; Phase 0 specifies their contracts only.
+
+## ADR-010 — Phase 0 is documentation, not an application scaffold
+
+Do not add fake implementations, empty tests, `.venv`, packaging metadata or CI
+jobs that claim to test absent code. Create source/tooling/CI in Phase 1 after
+architecture review. Phase 0 validates documents, environment, resolution and
+repository delivery. No application coverage, lint/type pass, benchmark or release
+claim is appropriate yet. GitHub is private; use the authenticated login as owner,
+not the independently configured Git author name.
+
+## ADR-011 — Deferred overlay and recognition
+
+Retain advanced requirements in the roadmap. Overlay needs a verified emergency
+shortcut across app focus and reliable exit before it can ship. It annotates above
+other windows, not their source documents. Two-hand controls and shape correction
+must preserve transactional undo and loss behavior. OCR requires feasibility and
+license/size/accuracy evidence; no speculative AI dependencies are added now.
+
+## Open risks and decision triggers
+
+| Item | Next evidence | Owner/gate |
+| --- | --- | --- |
+| New SDK/native ABI behavior on current pins | Clean .venv install, pip check, imports, Qt smoke | Foundation / Phase 1 |
+| SDK metrics behavior and disable mechanism | Source/config inspection and network-disabled execution | CV/privacy / Phases 2 and 5 |
+| Hand model provenance/license/digest | Official artifact manifest and real task creation | CV / Phase 2 |
+| Driver buffering and blocked release | Fake hang test, real backend trials, shutdown proof | Infrastructure / Phases 2 and 5 |
+| Gesture thresholds and hand-label interpretation | Synthetic rotation/aspect tests plus manual each-hand trials | CV/UX / Phase 5 |
+| Process overhead vs latency budget | Stage/IPC timings, queue/drop counters | Performance / Phases 2, 5, 7 |
+| Qt/model redistribution and frozen runtime | License inventory, collected resources, clean Windows VM | Release / Phase 8 |
+| Overlay across apps and DPI | Shortcut registration failure + multi-monitor manual checklist | Desktop/QA / Phases 6-7 |
+
+References: [MediaPipe Python setup](https://developers.google.com/edge/mediapipe/solutions/setup_python),
+[Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python),
+[OpenCV package guidance](https://pypi.org/project/opencv-python/),
+[Qt Essentials](https://pypi.org/project/PySide6-Essentials/6.12.0/),
+[MediaPipe package/privacy notice](https://pypi.org/project/mediapipe/1.2.3/).
