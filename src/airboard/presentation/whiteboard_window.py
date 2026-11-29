@@ -40,6 +40,7 @@ from airboard.application.settings import SettingsError, SettingsSession
 from airboard.application.vision import Packet, SessionState, VisionSession
 from airboard.domain.canvas import RGBA, DrawingLimitError, InkStyle
 from airboard.domain.geometry import Point
+from airboard.domain.gesture_state import State
 from airboard.domain.settings import Theme
 from airboard.domain.vision import Pose, VisionSettings
 from airboard.presentation.canvas_widget import CanvasWidget, Tool
@@ -496,6 +497,8 @@ class WhiteboardWindow(QMainWindow):
             return
         self._dialog_open = True
         box = QMessageBox(self)
+        # Gesture routing requires an active Qt window and visible Qt buttons.
+        box.setOption(QMessageBox.Option.DontUseNativeDialog)
         box.setWindowTitle("Clear board?")
         box.setText(f"Remove all {request.stroke_count} strokes? You can undo this.")
         if self.camera_panel is not None:
@@ -706,14 +709,22 @@ class WhiteboardWindow(QMainWindow):
     def _consume_gestures(self, packets: tuple[Packet, ...]) -> None:
         self.hand_status.show()
         active = QApplication.activeWindow()
-        allowed_window = self._clear_dialog if self._clear_dialog is not None else self
+        dialog = self._clear_dialog
+        if dialog is None:
+            accepts_gestures = active is self and not self._dialog_open
+        else:
+            # Windows can report the owner as active while its modal dialog owns input.
+            accepts_gestures = (
+                (active is dialog or active is self)
+                and QApplication.activeModalWidget() is dialog
+                and dialog.isActiveWindow()
+            )
         if (
-            active is not allowed_window
+            not accepts_gestures
             or self._mouse_held
             or self.canvas.active
             or self._gestures_paused
             or self._closing
-            or (self._dialog_open and self._clear_dialog is None)
         ):
             self._interrupt_gestures()
             self.hand_status.setText("Hand paused" if self._gestures_paused else "Hand waiting")
@@ -725,7 +736,12 @@ class WhiteboardWindow(QMainWindow):
             self._tool == Tool.ERASER,
         )
         for packet in packets:
-            point = packet.interaction.point if packet.pose != Pose.UNKNOWN else None
+            event = packet.interaction
+            point = (
+                event.point
+                if packet.pose != Pose.UNKNOWN or event.state == State.TRANSITION
+                else None
+            )
             target, document_point = self._route(point)
             try:
                 activation = self._gestures.consume(packet, target, document_point, brush)

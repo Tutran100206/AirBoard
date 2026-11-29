@@ -10,16 +10,21 @@ requires fresh neutral and a stable target after cutovers. The toolbar and Clear
 dialog use allowlisted, one-shot actions. Pause, focus and camera faults end active
 input. `main` stays at the accepted Phase 4 revision while manual gates remain open.
 
+The first operator trial reached **Hand ready**, then failed to start either
+gesture drawing or erasing. The follow-up accepts short tracked-hand transitions,
+handles curved pinch and relaxed palms, and fixes confirmation in the Windows
+Clear modal. Physical retesting remains open.
+
 | Phase 5 check | Executed local result |
 | --- | --- |
-| Default regression | 250 passed, one opt-in model case deselected |
-| Core and total branch-inclusive coverage | 94.48% / 94.21%, both gates passed |
-| Native Qt regression | 18 passed, including gesture drawing, modal activation, pause, camera fault and mouse priority |
+| Default regression | 258 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 94.89% / 94.42%, both gates passed |
+| Native Qt regression | 29 passed, including tracked pose changes, loss, modal confirmation, pause, camera fault and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
-| Replay to Qt paint | 5 independent strokes per run, p95 20.24–20.67 ms across three generated-landmark runs |
-| Manual acceptance | Operator unavailable for live gesture motions. Physical gesture drawing/erasing, real end-to-end latency and network-off trial not run. |
+| Replay to Qt paint | Follow-up generated-landmark run committed 5 strokes, p95 20.34 ms |
+| Manual acceptance | Original webcam drawing and erasing failed. Retest of the fix, real end-to-end latency and network-off trial pending. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

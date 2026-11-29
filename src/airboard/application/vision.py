@@ -129,14 +129,16 @@ class VisionPipeline:
         if self.machine.state in (State.PINCH_PENDING, State.PALM_PENDING):
             # The confirmed first point must not inherit hover/pending filter history.
             self._filter.reset()
-        if point is not None and pose != Pose.UNKNOWN:
-            filtered = self._filter.update(point, frame.captured_ns)
-        else:
-            filtered = None
+        filtered = (
+            self._filter.update(point, frame.captured_ns)
+            if point is not None and pose != Pose.UNKNOWN
+            else point
+        )
         interaction = self.machine.step(pose, ratio, filtered, frame.captured_ns)
         if interaction.action == Action.END or interaction.state in (
             State.LOST,
             State.REARMING,
+            State.TRANSITION,
         ):
             self._filter.reset()
         return pose, interaction

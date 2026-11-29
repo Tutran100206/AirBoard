@@ -12,6 +12,7 @@ class State(StrEnum):
     DISABLED = "disabled"
     ACQUIRING = "acquiring"
     HOVER = "hover"
+    TRANSITION = "transition"
     PINCH_PENDING = "pinch_pending"
     PALM_PENDING = "palm_pending"
     DRAWING = "drawing"
@@ -61,6 +62,7 @@ class GestureMachine:
         self._candidate = Pose.UNKNOWN
         self._since = 0
         self._count = 0
+        self._transition_since: int | None = None
         self._last_time: int | None = None
         self._last_activation = -(10**12)
         self._explicit_pause = False
@@ -74,6 +76,7 @@ class GestureMachine:
         self._active = False
         self.state = state
         self._candidate, self._count = Pose.UNKNOWN, 0
+        self._transition_since = None
         result = self._emit(action)
         self._point = None
         return result
@@ -121,13 +124,32 @@ class GestureMachine:
             and not 0 < timestamp_ns - previous_time <= self._settings.stale_ms * 1_000_000
         ):
             return self.invalidate()
-        if point is None or pose == Pose.UNKNOWN:
+        if point is None:
             return self.invalidate()
         if target == Target.DISABLED or (self._active and target != self._target):
             return self.invalidate(State.REARMING)
-        if self.state in (State.PINCH_PENDING, State.PALM_PENDING) and target != self._target:
+        if (
+            self.state in (State.PINCH_PENDING, State.PALM_PENDING, State.TRANSITION)
+            and target != self._target
+        ):
             return self.invalidate(State.REARMING)
         pinch = pose == Pose.PINCH and ratio < self._settings.pinch_leave
+        ambiguous = pose == Pose.UNKNOWN or (pinch and ratio > self._settings.pinch_enter)
+        if self.state in (State.HOVER, State.PINCH_PENDING, State.PALM_PENDING, State.TRANSITION):
+            since = self._transition_since
+            if (
+                since is not None
+                and timestamp_ns - since > self._settings.transition_ms * 1_000_000
+            ):
+                return self.invalidate(State.REARMING)
+            if ambiguous:
+                self._transition_since = timestamp_ns if since is None else since
+                self.state, self._point, self._target = State.TRANSITION, point, target
+                self._candidate, self._count = Pose.UNKNOWN, 0
+                return self._emit()
+            self._transition_since = None
+        elif pose == Pose.UNKNOWN:
+            return self.invalidate()
         if self._active:
             compatible = pinch if self._activation_pose == Pose.PINCH else pose == Pose.PALM
             if compatible:
@@ -162,6 +184,7 @@ class GestureMachine:
         if pose in (Pose.INDEX, Pose.TWO):
             if self.state in (State.PINCH_PENDING, State.PALM_PENDING):
                 return self.invalidate(State.REARMING)
+            self.state = State.HOVER
             self._candidate, self._count = Pose.UNKNOWN, 0
             return self._emit()
         if pinch and ratio <= self._settings.pinch_enter:

@@ -183,8 +183,13 @@ class MediaPipeTracker:
         self._last_ns, self._last_ms = frame.captured_ns, milliseconds
         if len(result.hand_landmarks) != len(result.handedness) or len(result.hand_landmarks) > 2:
             raise ValueError("Malformed SDK hand result.")
+        world = result.hand_world_landmarks
+        if world and len(world) != len(result.hand_landmarks):
+            raise ValueError("Malformed SDK world landmarks.")
         hands = []
-        for landmarks, categories in zip(result.hand_landmarks, result.handedness, strict=True):
+        for index, (landmarks, categories) in enumerate(
+            zip(result.hand_landmarks, result.handedness, strict=True)
+        ):
             if len(categories) != 1:
                 raise ValueError("Ambiguous SDK handedness.")
             hands.append(
@@ -192,6 +197,7 @@ class MediaPipeTracker:
                     tuple(Landmark(p.x, p.y, p.z) for p in landmarks),
                     categories[0].category_name,
                     categories[0].score,
+                    tuple(Landmark(p.x, p.y, p.z) for p in world[index]) if world else None,
                 )
             )
         return tuple(hands)

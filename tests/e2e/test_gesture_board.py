@@ -1,5 +1,6 @@
 """Exercise live packet routing through Qt with a deterministic camera worker."""
 
+from dataclasses import replace
 from time import perf_counter_ns
 
 import pytest
@@ -8,14 +9,15 @@ from PySide6.QtWidgets import QApplication
 
 from airboard.application.drawing import DrawingSession
 from airboard.application.settings import SettingsSession
-from airboard.application.vision import Packet, SessionState, VisionSession
+from airboard.application.vision import Frame, Packet, SessionState, VisionPipeline, VisionSession
 from airboard.domain.canvas import CanvasDocument
 from airboard.domain.commands import CommandManager
 from airboard.domain.geometry import Point
 from airboard.domain.gesture_state import Action, Interaction, State
-from airboard.domain.vision import Pose, VisionSettings
+from airboard.domain.vision import Hand, Landmark, Pose, VisionSettings
 from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
 from airboard.presentation.whiteboard_window import WhiteboardWindow
+from tests.fixtures.vision import curved_pinch, hand, relaxed_palm
 from tests.unit.test_vision_pipeline import FakeWorker
 
 LEFT = Qt.MouseButton.LeftButton
@@ -99,6 +101,60 @@ def test_pinch_marks_qt_canvas_lost_hand_and_mouse_preemption(qtbot, replay):
     assert first.points[-1].x < last.points[0].x
 
 
+def test_tracked_pose_changes_draw_and_erase_through_real_pipeline(replay):
+    vision = VisionPipeline(VisionSettings(), mirror=False)
+    board, drawing = replay.window, replay.drawing
+    neutral = hand()
+    points = list(neutral.landmarks)
+    points[18] = points[17]
+    ambiguous = replace(neutral, landmarks=tuple(points))
+    pinch = curved_pinch()
+    palm = relaxed_palm()
+
+    def observe(sample: Hand | None, x: float = PAPER.x) -> Pose:
+        hands = ()
+        if sample is not None:
+            tip = sample.landmarks[8]
+            points = tuple(
+                Landmark(x + (p.x - tip.x) * 0.45, PAPER.y + (p.y - tip.y) * 0.45, p.z)
+                for p in sample.landmarks
+            )
+            hands = (replace(sample, landmarks=points),)
+        replay.now += 33_333_333
+        replay.sequence += 1
+        stamp = replay.now - 10_000
+        frame = Frame(replay.sequence, stamp, 8, 8, bytes(192))
+        pose, event = vision.process(frame, hands)
+        replay.worker.items = (
+            Packet(1, frame.sequence, frame.sequence, stamp, stamp + 1, 0, 0, pose, event),
+        )
+        replay.panel._tick()
+        return pose
+
+    for _ in range(5):
+        observe(neutral)
+    assert board.hand_status.text() == "Hand ready"
+    assert observe(ambiguous) == Pose.UNKNOWN
+    assert board.hand_status.text() == "Hand ready"
+    for _ in range(3):
+        observe(pinch)
+    assert board.hand_status.text() == "Hand drawing"
+    observe(pinch, PAPER.x + 0.012)
+    observe(None)
+    assert len(drawing.document.page.strokes) == 1 and drawing.history.undo_count == 1
+    for _ in range(5):
+        observe(pinch)
+    assert drawing.preview.ink is None and board.hand_status.text() == "Point to rearm"
+    for _ in range(5):
+        observe(neutral)
+    assert observe(ambiguous) == Pose.UNKNOWN
+    for _ in range(7):
+        observe(palm)
+    assert board.hand_status.text() == "Hand erasing"
+    observe(None)
+    assert not drawing.document.page.strokes and drawing.history.undo_count == 2
+
+
 def test_actual_toolbar_modal_requires_a_fresh_pinch_clear_then_undo(qtbot, replay):
     board, drawing = replay.window, replay.drawing
     qtbot.mouseClick(board.canvas, LEFT, pos=board.canvas.page_rect().center().toPoint())
@@ -121,6 +177,8 @@ def test_actual_toolbar_modal_requires_a_fresh_pinch_clear_then_undo(qtbot, repl
     assert dialog.isVisible() and drawing.document == original
     replay.lose()
     replay.neutral(confirm)
+    replay.feed(State.TRANSITION, Pose.UNKNOWN, point=confirm)
+    assert dialog.isVisible() and drawing.document == original
     replay.pinch(confirm, identity=2)
     qtbot.waitUntil(lambda: not board._dialog_open)
     assert not drawing.document.page.strokes

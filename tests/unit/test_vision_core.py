@@ -9,7 +9,7 @@ from airboard.domain.gesture_state import Action, GestureMachine, State, Target
 from airboard.domain.gestures import GeometryClassifier, HandSelector
 from airboard.domain.mapping import CoordinateMapper, OneEuroFilter
 from airboard.domain.vision import Hand, Landmark, Point, Pose, VisionSettings
-from tests.fixtures.vision import hand
+from tests.fixtures.vision import curved_pinch, hand, relaxed_palm
 
 
 @pytest.mark.parametrize("pose", [Pose.INDEX, Pose.PINCH, Pose.TWO, Pose.PALM, Pose.FIST])
@@ -44,6 +44,25 @@ def test_aspect_ratio_and_degenerate_geometry():
     )
 
 
+def test_curved_pinch_and_relaxed_palm_do_not_require_straight_fingers():
+    classifier = GeometryClassifier(VisionSettings())
+    assert classifier.classify(curved_pinch(), 640, 480).pose == Pose.PINCH
+    assert classifier.classify(relaxed_palm(), 640, 480).pose == Pose.PALM
+    points = list(hand(Pose.FIST).landmarks)
+    points[4] = points[8]
+    assert classifier.classify(Hand(tuple(points), "Right", 0.95), 640, 480).pose == Pose.FIST
+
+
+def test_pinch_geometry_rejects_thumb_separation_in_depth():
+    classifier = GeometryClassifier(VisionSettings())
+    sample = hand(Pose.PINCH, 0.2)
+    points = list(sample.landmarks)
+    points[4] = replace(points[4], z=0.25)
+    separated = classifier.classify(replace(sample, landmarks=tuple(points)), 640, 480)
+    assert separated.pose != Pose.PINCH
+    assert separated.pinch_ratio > VisionSettings().pinch_leave
+
+
 def test_mapping_mirror_roi_and_view_inverse():
     settings = VisionSettings(roi=(0.1, 0.2, 0.9, 0.8))
     mapper = CoordinateMapper(settings, mirror=True)
@@ -54,6 +73,33 @@ def test_mapping_mirror_roi_and_view_inverse():
     assert mapper.document(Point(0.5, 0.5), (1000, 600), (800, 600), 2, Point(100, 50)) == Point(
         150, 125
     )
+
+
+def test_metric_landmarks_preserve_foreshortened_finger_geometry():
+    sample = relaxed_palm()
+    world = tuple(Landmark((p.x - 0.5) / 5, (p.y - 0.5) / 5, 0) for p in sample.landmarks)
+    image = list(sample.landmarks)
+    image[20] = image[17]
+    classifier = GeometryClassifier(VisionSettings())
+    assert classifier.classify(replace(sample, landmarks=tuple(image)), 640, 480).pose != Pose.PALM
+    assert (
+        classifier.classify(
+            replace(sample, landmarks=tuple(image), world_landmarks=world), 640, 480
+        ).pose
+        == Pose.PALM
+    )
+
+
+def test_oblique_pinch_uses_image_depth_when_metric_estimates_separate_tips():
+    sample = curved_pinch()
+    image = tuple(Landmark(0.5 + (p.x - 0.5) / 10, p.y, p.z) for p in sample.landmarks)
+    world = tuple(Landmark(p.x / 5, p.y / 5, p.z) for p in hand(Pose.FIST).landmarks)
+    points = list(image)
+    points[4] = replace(image[8], z=0.03)
+    result = GeometryClassifier(VisionSettings()).classify(
+        replace(sample, landmarks=tuple(points), world_landmarks=world), 640, 480
+    )
+    assert result.pose == Pose.PINCH and result.pinch_ratio < VisionSettings().pinch_enter
 
 
 def test_filter_jitter_and_resets():
@@ -89,6 +135,33 @@ def test_low_confidence_label_change_does_not_rewrite_identity():
 
 def feed(machine, pose, times, ratio=1.0, target=Target.CANVAS):
     return [machine.step(pose, ratio, Point(0.5, 0.5), t * 1_000_000, target) for t in times]
+
+
+def test_armed_hand_can_pass_through_ambiguous_poses_before_pinching():
+    machine = GestureMachine(VisionSettings())
+    feed(machine, Pose.INDEX, [0, 60, 120])
+    ambiguous = feed(machine, Pose.UNKNOWN, [155])[0]
+    assert ambiguous.action == Action.NONE
+    assert ambiguous.point == Point(0.5, 0.5)
+    assert feed(machine, Pose.PINCH, [185], 0.31)[0].action == Action.NONE
+    events = feed(machine, Pose.PINCH, [220, 250, 280], 0.2)
+    assert [event.action for event in events] == [Action.NONE, Action.NONE, Action.BEGIN]
+    assert feed(machine, Pose.UNKNOWN, [310])[0].action == Action.END
+    assert all(e.action == Action.NONE for e in feed(machine, Pose.PINCH, [340, 370, 400], 0.2))
+
+
+def test_long_ambiguity_and_actual_hand_loss_require_fresh_neutral():
+    for ambiguous in (Point(0.5, 0.5), None):
+        machine = GestureMachine(VisionSettings())
+        feed(machine, Pose.INDEX, [0, 60, 120])
+        machine.step(Pose.UNKNOWN, 1.0, ambiguous, 150_000_000)
+        if ambiguous is not None:
+            feed(machine, Pose.UNKNOWN, [260, 340])
+        start = 360 if ambiguous is not None else 180
+        assert all(
+            event.action == Action.NONE
+            for event in feed(machine, Pose.PINCH, range(start, start + 120, 30), 0.2)
+        )
 
 
 @pytest.mark.parametrize("fps", [15, 30, 60])

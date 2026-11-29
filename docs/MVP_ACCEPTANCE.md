@@ -1,9 +1,9 @@
 # Phase 5 MVP integration and acceptance
 
-Status: integration implemented and verified with deterministic replay. A real
-webcam probe passed capture and SDK inference. The manual gesture and network-off
-gates remain open. The feature branch is suitable for acceptance testing; `main`
-stays at the Phase 4 checkpoint until these gates pass.
+The initial webcam probe passed capture and SDK inference. The first operator
+trial reached **Hand ready** without entering drawing or erasing. The follow-up
+fix passed deterministic replay and Windows Qt checks. Webcam retesting and the
+network-off gate remain open. `main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
 
@@ -15,16 +15,19 @@ fingers folded and the thumb relaxed. Move the pointing tip inside the amber ROI
 | Check | Expected outcome | Observed status |
 | --- | --- | --- |
 | Camera opens, inference runs, worker releases device | Preview path can use real capture and local model; stop reaps the process | Headless probe passed at device 0 with HP True Vision FHD Camera. 175 frames processed and worker reaped. |
-| Pinch, move, release | One continuous stroke and one undo step. A short accepted pinch makes a dot. | Automated worker plus Qt replay passed. Manual hand trial not run. |
-| Open palm, fist, pause | Palm temporarily erases, fist ends ink and requires neutral, explicit Pause ignores gestures until Resume | Automated checks passed. Manual hand trial not run. |
+| Pinch, move, release | One continuous stroke and one undo step. A short accepted pinch makes a dot. | Initial operator trial failed. The follow-up landmark-to-Qt replay passed. Awaiting physical retest. |
+| Open palm, fist, pause | Palm temporarily erases, fist ends ink and requires neutral, explicit Pause ignores gestures until Resume | Initial palm erasing failed. The follow-up landmark-to-Qt replay and pause checks passed. Awaiting physical retest. |
 | Loss, re-entry still pinched, mouse takeover | Accepted samples commit once. Held pinch cannot bridge. Mouse can draw immediately. | Automated focus/loss/mouse/fault sequences passed. Physical trial not run. |
-| Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Automated modal replay passed. Manual tool and dialog trial not run. |
+| Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Modal replay passed in native Windows Qt after the focus fix. Manual tool and dialog trial pending. |
 | Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity evidence exists. Physical repetitions not run. |
 | Disconnect network after model setup | App starts, webcam inference and drawing work from local resources | Not run. No system network settings were changed. |
 
 At the end of a trial stop the camera, close the app and note the outcome, device
 index, lighting and any failure. Keep images and private camera data out of Git.
 No photo or recording is needed to report results.
+
+If ink or erasing fails, report the board's hand status and the camera panel's
+`Gesture` and `State` values while holding the pose.
 
 ## Measured evidence
 
@@ -47,6 +50,17 @@ independent strokes. Capture return to paint p95 was 20.24–20.67 ms. This incl
 cursor/drawing updates and excludes camera/sensor delay, actual inference and
 physical display scanout. Do not combine the two benchmarks into a real end-to-end
 measurement. [Replay evidence](../benchmarks/results/phase5-replay.json)
+
+The follow-up replay committed five strokes with p50/p95 of 13.23/20.34 ms.
+Separately, local CPU VIDEO inference exercised eight repetitions of each public
+still image. It classified all four palms in the MediaPipe left/right samples
+and reached the pinch entry threshold in every frame of two of three OK-gesture
+photos. The third yielded no hand detection. Still images do not exercise live
+pose transitions, lighting, hand movement or webcam latency.
+[MediaPipe hand samples](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/testdata/vision/BUILD),
+[OK Hand Gesture](https://commons.wikimedia.org/wiki/File:OK_Hand_Gesture.jpg),
+[Ok sign](https://commons.wikimedia.org/wiki/File:Ok_sign.jpg),
+[OK Sign](https://commons.wikimedia.org/wiki/File:OK_Sign.jpg).
 
 ## Offline and privacy assessment
 

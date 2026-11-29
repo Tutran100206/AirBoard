@@ -2,54 +2,77 @@
 
 from __future__ import annotations
 
-from math import acos, degrees, hypot
+from math import acos, degrees, dist, hypot
 
-from airboard.domain.vision import Candidate, Hand, Point, Pose, VisionSettings
+from airboard.domain.vision import Candidate, Hand, Pose, VisionSettings
 
-
-def distance(a: Point, b: Point) -> float:
-    """Euclidean distance in the caller's coordinate space."""
-    return hypot(a.x - b.x, a.y - b.y)
+type _Joint = tuple[float, float, float]
 
 
-def angle(a: Point, b: Point, c: Point) -> float:
-    denominator = distance(a, b) * distance(c, b)
+def _angle(a: _Joint, b: _Joint, c: _Joint) -> float:
+    denominator = dist(a, b) * dist(c, b)
     if denominator < 1e-9:
         raise ValueError("Degenerate finger geometry.")
-    cosine = ((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / denominator
+    cosine = sum((x - y) * (z - y) for x, y, z in zip(a, b, c, strict=True)) / denominator
     return degrees(acos(max(-1.0, min(1.0, cosine))))
 
 
 class GeometryClassifier:
-    """Resolve fist/pinch/palm conflicts using pixel-corrected joint geometry."""
+    """Resolve fist/pinch/palm conflicts using three-dimensional joint geometry."""
 
     def __init__(self, settings: VisionSettings) -> None:
         self._settings = settings
 
     def classify(self, hand: Hand, width: int, height: int) -> Candidate:
         """Reject degenerate/ambiguous shapes without inventing a confidence score."""
-        points = tuple(Point(p.x * width, p.y * height) for p in hand.landmarks)
-        palm = distance(points[5], points[17])
-        if palm < max(width, height) * 0.01:
+        image = tuple((p.x * width, p.y * height, p.z * width) for p in hand.landmarks)
+        if max(dist(image[5][:2], image[17][:2]), dist(image[0][:2], image[9][:2])) <= (
+            max(width, height) * 0.01
+        ):
             return Candidate(Pose.UNKNOWN, 1.0)
-        ratio = distance(points[4], points[8]) / palm
-        extended, folded = [], []
+        palm = max(dist(image[5], image[17]), dist(image[0], image[9]))
+        ratio = dist(image[4], image[8]) / palm
+        points = (
+            tuple((p.x, p.y, p.z) for p in hand.world_landmarks)
+            if hand.world_landmarks is not None
+            else image
+        )
+        extended, folded, open_fingers = [], [], []
+        palm_angle = max(115, self._settings.extended_angle - 25)
         try:
             for mcp in (5, 9, 13, 17):
-                pip = angle(points[mcp], points[mcp + 1], points[mcp + 2])
-                dip = angle(points[mcp + 1], points[mcp + 2], points[mcp + 3])
-                reach = distance(points[mcp + 3], points[0]) / max(
-                    distance(points[mcp + 1], points[0]), 1e-9
+                pip = _angle(points[mcp], points[mcp + 1], points[mcp + 2])
+                dip = _angle(points[mcp + 1], points[mcp + 2], points[mcp + 3])
+                reach = dist(points[mcp + 3], points[0]) / max(
+                    dist(points[mcp + 1], points[0]), 1e-9
                 )
-                extended.append(min(pip, dip) >= self._settings.extended_angle and reach > 1.1)
-                folded.append(pip <= self._settings.folded_angle and reach < 1.0)
+                extended.append(
+                    pip >= self._settings.extended_angle
+                    and dip >= self._settings.extended_angle - 15
+                    and reach > 1.1
+                )
+                folded.append(
+                    (pip <= self._settings.folded_angle and reach < 1.0)
+                    or (pip <= self._settings.folded_angle + 15 and reach < 0.9)
+                )
+                open_fingers.append(
+                    dip >= palm_angle
+                    and (
+                        (pip >= palm_angle and reach > 1.05)
+                        or (pip >= self._settings.folded_angle and reach >= 1.35)
+                    )
+                )
         except ValueError:
             return Candidate(Pose.UNKNOWN, ratio)
-        if all(folded):
+        # Metric estimates can separate touching tips in oblique hands. Use image depth
+        # for contact and require the curled index to reach beyond its knuckle.
+        index_reaches = dist(image[8], image[0]) > 1.10 * dist(image[5], image[0])
+        pinch = index_reaches and ratio < self._settings.pinch_leave
+        if all(folded) and not pinch:
             pose = Pose.FIST
-        elif ratio < self._settings.pinch_leave and not folded[0] and not all(extended[1:]):
+        elif pinch and (not extended[0] or not all(open_fingers[1:])):
             pose = Pose.PINCH
-        elif ratio >= self._settings.pinch_leave and all(extended):
+        elif ratio >= self._settings.pinch_leave and all(open_fingers):
             pose = Pose.PALM
         elif ratio >= self._settings.pinch_leave and all(extended[:2]) and all(folded[2:]):
             pose = Pose.TWO

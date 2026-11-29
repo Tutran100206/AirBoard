@@ -1,25 +1,27 @@
 # Gesture design and state machine
 
-Status: Phase 2 geometry, mapping, smoothing and temporal FSM are implemented and
-covered by synthetic tests. Thresholds are configurable starting values. Physical
-webcam calibration and actual canvas/control routing remain later acceptance gates.
+Geometry, mapping, smoothing and the temporal FSM drive the Phase 5 Qt board.
+Thresholds are configurable starting values. Physical webcam calibration and
+acceptance remain open.
 
 ## Geometry and conflict resolution
 
-Inference uses unmirrored camera pixels. Landmark XYZ values are normalized; for
-2D distances, first scale X/Y by image width/height to avoid aspect-ratio bias.
-Pinch ratio = distance(thumb tip 4, index tip 8) / distance(index MCP 5, pinky MCP
-17). Reject degenerate palm width. Finger extension uses joint angles and relative
-tip-to-wrist distance, not a raw `tip.y < joint.y` rule. Test rotation/handedness.
+Inference uses unmirrored camera pixels. Joint articulation uses the SDK's metric
+landmarks when provided. Image-space X/depth are scaled by width and Y by height.
+Pinch contact uses that image-space 3D distance from thumb tip 4 to index tip 8.
+Normalize by the greater of palm span (5–17) and wrist-to-middle-knuckle length
+(0–9) to handle palm foreshortening. Require a usable image-space palm size.
+Finger extension uses joint angles and relative tip-to-wrist reach.
+[MediaPipe Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python)
 
 | Pose | Eligibility | Action/context |
 | --- | --- | --- |
 | Index pointing | Index extended; middle/ring/pinky folded; pinch open | Move cursor, no ink |
-| Pinch | Ratio below enter threshold; index not tightly folded into fist; middle/ring/pinky not all extended | Use selected canvas tool (pen/eraser); activate focused AirBoard control once |
+| Pinch | Ratio reaches the entry threshold; index reaches beyond its knuckle; either the index bends or at least one other finger is partially closed | Use selected canvas tool (pen/eraser); activate focused AirBoard control once |
 | Two fingers | Index + middle extended; ring/pinky folded; pinch open | Navigate without drawing |
-| Open palm | All four fingers extended; thumb separated; pinch open | Temporary eraser while held on canvas |
+| Open palm | Four fingers open with sufficient reach, including relaxed bends; thumb separated | Temporary eraser while held on canvas |
 | Fist | Four fingers folded, including index; no valid pinch geometry | Pause interactions; visible paused status |
-| Unknown/ambiguous | Contradictory, invalid, or insufficient geometry | End active mutation; show neutral/unavailable |
+| Unknown/ambiguous | Contradictory, invalid, or insufficient geometry | End active mutation immediately. An armed, idle, continuously tracked hand can pass briefly through an ambiguous pose. |
 
 Priority: invalid/stale/lost -> external pause/focus/dialog lock -> fist -> valid
 pinch -> open palm -> two fingers -> index -> unknown. Fist and pinch must first
@@ -46,6 +48,7 @@ Preview identifies the active hand separately from other detections.
 | Palm eraser entry | >=3 samples AND >=180 ms | Longer hold limits accidental erasing |
 | Fist pause entry | >=3 samples AND >=100 ms | Immediately stop ink on incompatible pose while pause settles |
 | Neutral/reacquisition gate | >=3 samples AND >=120 ms | Pinch open, pointer/navigation pose |
+| Tracked pose transition | <=200 ms | Only after arming and before an edit. Candidate sample count and dwell restart after ambiguity. |
 | Discrete-action cooldown | >=300 ms plus neutral rearm | Held gesture never repeats |
 | Stale observation watchdog | 150 ms | First UI tick after timeout ends the operation |
 | One Euro min cutoff / beta / derivative cutoff | 1.0 Hz / 0.02 / 1.0 Hz | Normalized active-region coordinates; tune by measured jitter/lag |
@@ -63,6 +66,13 @@ stateDiagram-v2
     [*] --> Disabled
     Disabled --> Acquiring: camera enabled
     Acquiring --> Hover: stable neutral hand
+    Hover --> Transition: tracked ambiguous pose
+    PinchPending --> Transition: tracked ambiguous pose
+    PalmPending --> Transition: tracked ambiguous pose
+    Transition --> Hover: neutral pose returns
+    Transition --> PinchPending: fresh pinch candidate
+    Transition --> PalmPending: fresh palm candidate
+    Transition --> Rearming: timeout or target exit
     Hover --> PinchPending: valid pinch candidate
     PinchPending --> Drawing: entry gate / canvas pen
     PinchPending --> Erasing: entry gate / canvas eraser

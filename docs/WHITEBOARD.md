@@ -40,7 +40,9 @@ remain available if the camera fails.
 ## Hand drawing on the Phase 5 branch
 
 Point with one index finger until **Hand ready**, then pinch thumb to index to
-draw with the selected tool. An open palm temporarily erases. A fist finishes
+draw with the selected tool. Release and point again before showing an open palm
+to temporarily erase. A brief change of pose can show `transition` in the camera
+panel while the tracked hand stays ready. A fist finishes
 the active edit and pauses it until neutral. **Pause gestures** holds the gate
 closed until explicit resume. Pressing the mouse ends the hand draft before the
 mouse starts its own. A new hand draft requires a fresh neutral pose and pinch.

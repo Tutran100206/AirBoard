@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from airboard.domain.settings import CameraSettings
-from airboard.domain.vision import VisionSettings
+from airboard.domain.vision import Landmark, VisionSettings
 from airboard.infrastructure import vision_adapters
 from airboard.infrastructure.vision_adapters import (
     CameraError,
@@ -81,8 +81,10 @@ def test_tracker_native_contract_cpu_local_model_and_output_validation(monkeypat
     monkeypatch.setattr(vision_adapters, "verified_model", lambda _: b"verified-fixture")
     native = Mock()
     sample = hand()
+    metric = tuple(Landmark(p.x / 10, p.y / 10, p.z / 10) for p in sample.landmarks)
     native.detect_for_video.return_value = SimpleNamespace(
         hand_landmarks=[sample.landmarks],
+        hand_world_landmarks=[metric],
         handedness=[[SimpleNamespace(category_name="Right", score=0.95)]],
     )
     options = []
@@ -94,7 +96,8 @@ def test_tracker_native_contract_cpu_local_model_and_output_validation(monkeypat
     tracker = MediaPipeTracker(Path("unused"), VisionSettings(), factory)
     assert options[0].base_options.model_asset_buffer == b"verified-fixture"
     assert options[0].num_hands == 2 and options[0].min_hand_presence_confidence == 0.6
-    assert tracker.detect(frame(timestamp=1)) == (sample,)
+    assert tracker.detect(frame(timestamp=1)) == (replace(sample, world_landmarks=metric),)
+    native.detect_for_video.return_value.hand_world_landmarks = []
     assert tracker.detect(frame(sequence=2, timestamp=2)) == (sample,)
     assert [call.args[1] for call in native.detect_for_video.call_args_list] == [0, 1]
     with pytest.raises(ValueError):
@@ -105,10 +108,17 @@ def test_tracker_native_contract_cpu_local_model_and_output_validation(monkeypat
     with pytest.raises(ValueError):
         tracker.detect(frame(timestamp=3))
     native.detect_for_video.return_value = SimpleNamespace(
-        hand_landmarks=[sample.landmarks], handedness=[[]]
+        hand_landmarks=[sample.landmarks], hand_world_landmarks=[], handedness=[[]]
     )
     with pytest.raises(ValueError):
         tracker.detect(frame(timestamp=4))
+    native.detect_for_video.return_value = SimpleNamespace(
+        hand_landmarks=[sample.landmarks],
+        hand_world_landmarks=[metric, metric],
+        handedness=[[SimpleNamespace(category_name="Right", score=0.95)]],
+    )
+    with pytest.raises(ValueError, match="Malformed SDK world landmarks"):
+        tracker.detect(frame(timestamp=5))
     tracker.close()
     native.close.assert_called_once()
 

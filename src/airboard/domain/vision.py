@@ -11,7 +11,7 @@ from airboard.domain.geometry import finite as finite
 
 @dataclass(frozen=True, slots=True)
 class Landmark:
-    """Normalized camera coordinates; points may extend beyond the image border."""
+    """A bounded 3D point in image coordinates or metric hand coordinates."""
 
     x: float
     y: float
@@ -24,23 +24,30 @@ class Landmark:
 
 @dataclass(frozen=True, slots=True)
 class Hand:
-    """Exactly 21 landmarks; score is handedness confidence, never joint confidence."""
+    """Image landmarks, optional metric landmarks, and handedness confidence."""
 
     landmarks: tuple[Landmark, ...]
     handedness: str
     score: float
+    world_landmarks: tuple[Landmark, ...] | None = None
 
     def __post_init__(self) -> None:
-        if not isinstance(self.landmarks, tuple) or len(self.landmarks) != 21:
-            raise ValueError("A hand requires an immutable set of 21 landmarks.")
-        if not all(isinstance(p, Landmark) for p in self.landmarks):
-            raise ValueError("Invalid landmark type.")
+        self._validate_landmarks(self.landmarks)
+        if self.world_landmarks is not None:
+            self._validate_landmarks(self.world_landmarks)
         if (
             self.handedness not in ("Left", "Right")
             or not finite(self.score)
             or not 0 <= self.score <= 1
         ):
             raise ValueError("Invalid handedness metadata.")
+
+    @staticmethod
+    def _validate_landmarks(points: tuple[Landmark, ...]) -> None:
+        if not isinstance(points, tuple) or len(points) != 21:
+            raise ValueError("A hand requires an immutable set of 21 landmarks.")
+        if not all(isinstance(p, Landmark) for p in points):
+            raise ValueError("Invalid landmark type.")
 
 
 class Pose(StrEnum):
@@ -83,6 +90,7 @@ class VisionSettings:
     palm_ms: int = 180
     fist_ms: int = 100
     neutral_ms: int = 120
+    transition_ms: int = 200
     cooldown_ms: int = 300
     stale_ms: int = 150
     min_cutoff: float = 1.0

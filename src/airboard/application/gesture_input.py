@@ -180,10 +180,21 @@ class GestureInput:
         ):
             self.interrupt(stamp)
             return None
+        if event.state == State.TRANSITION:
+            if self._candidate is not None:
+                if self._candidate.target != target:
+                    self.interrupt(stamp)
+                else:
+                    self._candidate.count = 0
+            return None
         if event.state in (State.PINCH_PENDING, State.PALM_PENDING):
             if self._candidate is None:
                 self._candidate = _Candidate(target, packet.pose, stamp)
-            elif (self._candidate.target, self._candidate.pose) != (target, packet.pose):
+            elif self._candidate.target != target:
+                self.interrupt(stamp)
+            elif self._candidate.count == 0:
+                self._candidate = _Candidate(target, packet.pose, stamp)
+            elif self._candidate.pose != packet.pose:
                 self.interrupt(stamp)
             else:
                 self._candidate.count += 1

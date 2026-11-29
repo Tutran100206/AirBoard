@@ -110,6 +110,21 @@ def test_button_target_must_be_stable_and_activation_cannot_repeat():
     assert not drawing.document.page.strokes
 
 
+def test_ambiguous_transition_resets_candidate_and_preserves_target_guard():
+    _, router = setup_router()
+    arm(router, target=BoardTarget.CLEAR)
+    move(router, message(160, State.PINCH_PENDING, Pose.PINCH), BoardTarget.CLEAR)
+    move(router, message(190, State.TRANSITION, Pose.UNKNOWN), BoardTarget.CLEAR)
+    assert router.armed
+    move(router, message(220, State.TRANSITION, Pose.UNKNOWN), BoardTarget.UNDO)
+    assert not router.armed
+    assert pinch(router, 250, target=BoardTarget.UNDO) is None
+    arm(router, 400, target=BoardTarget.CLEAR)
+    move(router, message(550, State.PINCH_PENDING, Pose.PINCH), BoardTarget.CLEAR)
+    move(router, message(580, State.TRANSITION, Pose.UNKNOWN), BoardTarget.CLEAR)
+    assert pinch(router, 610, target=BoardTarget.CLEAR) == BoardTarget.CLEAR
+
+
 def test_palm_cannot_activate_button_and_generation_cannot_bridge():
     drawing, router = setup_router()
     arm(router)

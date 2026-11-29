@@ -230,6 +230,16 @@ probe stores aggregate counters and one socket snapshot. The benchmark with
 generated hands exercises real worker IPC, Qt and canvas commands. Neither is
 evidence of correct human gestures or a disconnected-network trial.
 
+Use metric landmarks for finger articulation and image-space depth for pinch
+contact. In public model samples metric pinch estimates separated touching
+fingertips, and projected palm span was too narrow on oblique hands. Permit up to
+200 ms of uncertain pose during a tracked hand's idle transition, while restarting
+the entry gate. Hand loss, invalid targets and incompatible active poses still
+end input immediately. Clear uses a Qt widget modal and checks that it is the
+active modal. On Windows the application's active window can be the dialog's
+owner while the modal owns input.
+[QMessageBox options](https://doc.qt.io/qt-6/qmessagebox.html#Option-enum)
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

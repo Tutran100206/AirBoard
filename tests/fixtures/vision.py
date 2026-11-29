@@ -24,3 +24,18 @@ def hand(pose: Pose = Pose.INDEX, ratio: float = 1.0) -> Hand:
     if pose == Pose.PINCH:
         points[4] = Landmark(points[8].x + 0.3 * ratio, points[8].y, 0)
     return Hand(tuple(points), "Right", 0.95)
+
+
+def curved_pinch() -> Hand:
+    """Thumb tips meet a hooked index that still reaches beyond its knuckle."""
+    points = list(hand(Pose.FIST).landmarks)
+    points[6:9] = [Landmark(0.29, 0.43, 0), Landmark(0.33, 0.54, 0), Landmark(0.29, 0.52, 0)]
+    points[4] = Landmark(0.30, 0.52, 0)
+    return Hand(tuple(points), "Right", 0.95)
+
+
+def relaxed_palm() -> Hand:
+    """All four fingers are open, with the pinky naturally bent."""
+    points = list(hand(Pose.PALM).landmarks)
+    points[19:21] = [Landmark(0.675, 0.32, 0), Landmark(0.76, 0.23, 0)]
+    return Hand(tuple(points), "Right", 0.95)
