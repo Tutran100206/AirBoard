@@ -5,8 +5,8 @@ Updated: 2026-11-29 (Asia/Saigon).
 ## Phase and scope
 
 **Phase 0 — requirements and architecture.** Design documents, environment/
-dependency checks and local documentation checks are complete. Git delivery
-verification is pending at this checkpoint. Phases 1-8 have not started.
+dependency checks, local documentation checks and Git delivery verification are
+complete. **Stopped for user architecture review.** Phases 1-8 have not started.
 
 The initial task explicitly stops after Phase 0 for user architecture review.
 No application code, fake features, `.venv`, project dependency installation,
@@ -27,7 +27,19 @@ webcam operation, CI workflow, build artifact or release tag has been created.
 - Resolved all 10 pinned candidates (42 total packages) in binary-only dry-run;
   recorded versions, metadata, wheel URLs and hashes. No installation occurred.
 
-## Verification status at design checkpoint
+## Verified delivery
+
+- Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard).
+- Visibility: private; default/current branch: `main`; upstream: `origin/main`.
+- Design baseline commit: `34c5c45d923950a8cdbf93ed33108262e3a39b0a`
+  (`docs: define AirBoard Phase 0 architecture and requirements`).
+- Push succeeded; `git ls-remote --heads origin main` matched the baseline local
+  HEAD exactly; working tree was clean immediately after that push.
+- This acceptance-record update follows the verified baseline. Its final commit
+  hash is reported in the handoff and available through `git rev-parse HEAD`;
+  a commit cannot embed its own final hash in its contents.
+
+## Verification status
 
 | Check | Result |
 | --- | --- |
@@ -35,16 +47,17 @@ webcam operation, CI workflow, build artifact or release tag has been created.
 | GitHub auth and private repository creation | Verified |
 | Dependency metadata/resolver | Pass, exit 0; 42-package evidence retained |
 | Documentation/links/sensitive-data review | Pass: 19 files, 24 local links, balanced fences; no selected credential patterns found |
+| Git whitespace check | Pass after removing two Markdown trailing-space line breaks |
 | Application unit/integration/E2E | Not run; no implementation in this phase |
 | Coverage | Not measured; no testable source |
 | Ruff lint/format and Mypy | Not run; tooling begins in Phase 1 |
 | Benchmark / webcam acceptance | Not run |
-| Commit/push and remote-main verification | Pending final delivery |
+| Commit/push and remote-main verification | Pass: baseline local/remote hashes identical; private/default main verified |
 | GitHub Actions | API confirms 0 workflows and 0 runs; scheduled for Phase 1 |
 
 ## Remaining risks and next step
 
-No environment blocker prevents Phase 0 delivery. Runtime dependency/SDK imports,
+No Phase 0 blocker remains. Runtime dependency/SDK imports,
 model provenance/telemetry, gesture thresholds, real webcam behavior, process
 latency and Windows packaging remain unverified future gates, as recorded in
 [decisions](DECISIONS.md). They are not silently marked complete.
