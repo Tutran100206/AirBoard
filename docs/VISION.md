@@ -2,8 +2,9 @@
 
 The diagnostics window exposes the local tracking pipeline and its gesture intents.
 It opens with the camera off and can run without an installed model until Start is used.
-The Foundation shell remains the default entry point. Canvas and command integration
-follow in Phases 3–5.
+The Foundation shell remains the default entry point. The [drawing engine](DRAWING.md)
+is available to application code. Canvas presentation and live integration follow in
+Phases 4–5.
 
 ## Setup and use
 

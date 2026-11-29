@@ -3,8 +3,8 @@
 Status: target whiteboard specification from Phase 0. The Foundation shell saves
 light/dark preferences. [Phase 2 diagnostics](VISION.md) exposes camera controls,
 preview, configured calibration and gesture states in a separate window. Canvas,
-drawing, integrated controls, interactive calibration and project persistence are
-planned for later phases.
+drawing controls, interactive calibration and project persistence are planned for
+later phases. The [Phase 3 engine](DRAWING.md) implements vector ink and commands.
 
 ## Main window
 
@@ -105,12 +105,14 @@ including stroke width, removes complete intersecting objects, and groups one
 drag into a single undo transaction. Store removed objects with their original
 page/index for exact restoration. Clear stores only the affected page contents.
 
-CommandManager supports Add/Remove/Clear and later Transform/Page commands.
+CommandManager supports Add/Remove/Clear on one page. Transform/Page commands
+follow in Phase 6.
 Commands carry before/after data only where necessary, avoid copying the entire
 document per point, clear redo after new edits, and track a saved-revision token
 independently from stack length. Initial configurable history limits: 200
-transactions or 64 MiB estimated payload, whichever occurs first; evict complete
-oldest transactions and display limited-history status. Benchmark these estimates.
+transactions or 64 MiB estimated payload, whichever occurs first. It evicts complete
+oldest transactions and exposes limited-history status for the UI. See the
+[headless benchmark](PERFORMANCE.md#phase-3-drawing-baseline) for observed costs.
 
 Selection uses reverse paint order and zoom-adjusted hit tolerance. Move/resize
 previews do not create commands until release; cancel restores the original.

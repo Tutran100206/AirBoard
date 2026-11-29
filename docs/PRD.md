@@ -1,8 +1,8 @@
 # Product requirements
 
-Status: product design baseline, 2026-11-29 (Asia/Saigon). Foundation and vision
-diagnostics are implemented. Gesture-controlled drawing and MVP acceptance remain
-pending. See [PROGRESS](PROGRESS.md).
+Status: product design baseline, 2026-11-29 (Asia/Saigon). Foundation, vision
+diagnostics, and the drawing core are implemented. Integrated gesture drawing
+and MVP acceptance remain pending. See [PROGRESS](PROGRESS.md).
 
 ## Product and users
 

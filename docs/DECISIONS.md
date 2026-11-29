@@ -162,6 +162,28 @@ creating the MediaPipe CPU VIDEO graph. Setup is explicit. The binary is exclude
 from Git and the current wheel. Offline egress auditing and final license packaging
 remain later gates. See [VISION](VISION.md) and [PERFORMANCE](PERFORMANCE.md).
 
+## ADR-014 — Phase 3 drawing transactions and limits
+
+Keep a single active page as an immutable vector snapshot. `DrawingSession` owns
+the mutable draft and issues a fresh epoch on each begin. Input loss commits the
+last accepted samples through `finish`; cancellation discards the draft. Page
+edges end input rather than clamping or adding unobserved geometry. A phase-specific
+Qt controller or live gesture router can use this application contract later.
+
+Eraser hit testing uses squared distance between the swept pointer segment and
+the stroke path, including endpoint caps, dots and the ink radius. Precompute the
+sweep bounds and cache stroke bounds to avoid unnecessary segment checks. Erasing
+and confirmed clear share a removal command that records original indices and
+stroke references. Undo reconstructs paint order in one pass. Phase 3 stores
+point and style values in document units independently of preview/Qt transforms.
+
+Count undo and redo together using the 200-edit and 64 MiB estimated payload
+budgets. A command too large to retain is rejected before changing committed
+state. The additional 350,000-point single-page cap keeps a worst-case full-page
+clear within the default estimate even with 50,000 strokes. Both revision-based
+dirty state and limited-history status are exposed for UI use. The drawing engine
+does not need an external library. See [DRAWING](DRAWING.md) for the API and bounds.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |
@@ -172,6 +194,7 @@ remain later gates. See [VISION](VISION.md) and [PERFORMANCE](PERFORMANCE.md).
 | Driver buffering and blocked release | Spawned hang test passed. Real backend trials remain pending | Infrastructure / Phase 5 |
 | Gesture thresholds and hand-label interpretation | Synthetic rotation/aspect tests plus manual each-hand trials | CV/UX / Phase 5 |
 | Process overhead vs latency budget | Phase 2 synthetic baseline recorded. Physical stage timings and stress remain | Performance / Phases 5, 7 |
+| Canvas rendering and eraser scaling | Phase 3 headless baseline recorded. Dense canvas paint and long-run scenarios remain | UI / QA Phases 4, 7 |
 | Qt/model redistribution and frozen runtime | License inventory, collected resources, clean Windows VM | Release / Phase 8 |
 | Overlay across apps and DPI | Shortcut registration failure + multi-monitor manual checklist | Desktop/QA / Phases 6-7 |
 

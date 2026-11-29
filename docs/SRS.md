@@ -1,7 +1,7 @@
 # Software requirements specification
 
-Status: Phases 1 and 2 implement foundation and vision diagnostics. Product acceptance
-remains as scheduled below. Baseline: 2026-11-29. Requirement IDs are stable;
+Status: Phases 1–3 implement foundation, vision diagnostics, and the drawing core.
+Product acceptance remains as scheduled below. Baseline: 2026-11-29. Requirement IDs are stable;
 tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
 
 ## Functional requirements and acceptance
@@ -79,3 +79,8 @@ Phase 2 evidence covers CV camera controls, local Hand Landmarker loading, norma
 ROI/mirror mapping, conservative hand selection, neutral rearm, preview, bounded
 transport and worker recovery. Coverage, generated-input timings and remaining
 hardware/privacy gates are listed in [PROGRESS](PROGRESS.md) and [VISION](VISION.md).
+
+Phase 3 provides model-level evidence for DR-01–03. Tests cover styles and dots,
+swept erasing, confirmed clear, exact Undo/Redo, and edit bounds. A synthetic
+vision replay exercises loss and separates strokes. Rendering and user input
+acceptance remain in Phases 4–5. See [DRAWING](DRAWING.md).

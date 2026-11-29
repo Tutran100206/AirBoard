@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added — 2026-11-29, Phase 3
+
+- Immutable vector document and page model with stable IDs, freehand strokes,
+  dots, RGBA styles and document-unit widths.
+- Transactional pen and swept whole-stroke eraser, cancel, and one-time clear
+  confirmations. Undo/Redo restore exact paint order and revision state.
+- Bounded history and sample limits, synthetic vision-to-drawing contract tests,
+  and a headless benchmark with a 5,000-stroke page.
+
 ### Added — 2026-11-29, Phase 2
 
 - Local verified MediaPipe Hand Landmarker and OpenCV DirectShow capture in a

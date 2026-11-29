@@ -1,14 +1,17 @@
 # Architecture
 
-Status: Phase 2 vision and diagnostics are implemented. Drawing and the full
-whiteboard UI remain planned. Product diagrams include future consumers.
+Status: Phase 3 drawing core and Phase 2 vision diagnostics are implemented.
+Whiteboard UI and live vision-to-drawing integration remain planned. Product
+diagrams include future consumers.
 
 Current implementation: immutable settings in `domain/settings.py`; the settings
 port/session in `application/settings.py`; bounded JSON, workspace paths and event
 logging in infrastructure; `FoundationWindow` and `VisionWindow` in presentation;
 `main.py` as the composition root. Vision has SDK-independent hand/interaction
 contracts, a `VisionPipeline`, a GUI-side `VisionSession`, and native adapters
-inside a spawned `ProcessWorker`. Import-boundary tests enforce layer rules.
+inside a spawned `ProcessWorker`. The drawing core has immutable `CanvasDocument`,
+`CanvasPage` and `Stroke` values, `CommandManager` and an application `DrawingSession`.
+Import-boundary tests enforce layer rules.
 
 ## Layers and dependency direction
 
@@ -31,7 +34,8 @@ camera, inference, or storage SDKs directly. `main.py` assembles dependencies.
 
 | Component | Layer | Responsibility |
 | --- | --- | --- |
-| CanvasModel / DrawingEngine | Domain | Pages, typed geometry, stroke lifecycle, hit testing |
+| CanvasDocument / CanvasPage / Stroke | Domain | Immutable single-page vector content, geometry and hit testing |
+| DrawingSession | Application | Epochs, pen/eraser drafts, clear confirmation and drawing commands |
 | CommandManager | Domain | Execute/undo/redo transactions and bounded history |
 | GestureRecognitionEngine | Domain | Landmark geometry -> candidates, explicit rejection reasons |
 | GestureStateMachine | Domain | Temporal confirmation, hysteresis, pause/rearm, action boundaries |
@@ -108,7 +112,7 @@ before display. Its visibility does not change tracking. See [ADR-012](DECISIONS
 | HandObservation | 21 finite normalized XYZ tuples, handedness label/score, frame time/ID; no NumPy/SDK object |
 | GestureCandidate | Pose, normalized pinch ratio, geometry-valid flag; heuristic score explicitly distinct from SDK confidence |
 | InteractionPacket | Ordered action phases, pointer, interaction/session IDs, capture/inference completion timestamps and drop counters |
-| CanvasDocument (planned) | Schema version, page/object IDs, document-space geometry/styles; no Qt types |
+| CanvasDocument | Document/page/stroke UUIDs, paint order, document-space samples and styles; file schema is planned |
 | StoragePort / Clock / CameraPort | Injected implementations supporting fake clock/device and fault-injected storage |
 
 SDK hand-presence/detection thresholds are configured in the adapter. A handedness

@@ -1,9 +1,9 @@
 # Testing strategy
 
-Status: Phase 2 runs 182 default tests plus one opt-in CPU VIDEO model smoke.
-Default CI uses generated frames and landmarks, injected devices/clocks, real spawn
-and Qt. Branch-inclusive coverage and delivery results are in [PROGRESS](PROGRESS.md).
-Physical webcam, network-disabled acceptance and drawing workflows are later gates.
+Status: Phase 3 exercises vector geometry, drawing transactions, history and a
+synthetic vision-to-drawing contract. It retains the camera-independent vision
+suite and the opt-in CPU VIDEO smoke. Counts, coverage and delivery results are in
+[PROGRESS](PROGRESS.md). Live camera, canvas input and rendering have later gates.
 
 ## Test pyramid and traceability
 
@@ -11,7 +11,8 @@ Physical webcam, network-disabled acceptance and drawing workflows are later gat
 | --- | --- | --- |
 | Unit: gesture/FSM | Fist/pinch ambiguity, rotation, ratio hysteresis, debounce at variable FPS, held controls, fresh neutral after loss | GE-01..04, CV-04..06 |
 | Unit: mapping/filter | Corner/center, mirrored/aspect mapping, invalid ROI, dt<=0, jitter/step response, filter reset | CV-03, NF-03 |
-| Unit: model/commands | Dots/strokes, eraser hit boundaries, z-order, clear, undo/redo, redo invalidation, transforms, history limit | DR-01..07 |
+| Unit: model/commands | Dots/strokes, swept hits, paint order, clear, undo/redo, redo invalidation, history and page limits | DR-01..03 in Phase 3 |
+| Integration: vision/drawing | Generated observations, loss, separated stroke geometry, retired epoch, exact undo/redo | CV-05 and DR-01 model contracts |
 | Unit: serialization/config | Round-trip, unknown versions, invalid numeric values, oversized files, threshold constraints | ST-01..02, GE-04 |
 | Integration | Fake capture -> tracker adapter -> classifier/FSM -> controller -> model; loss/reconnect splits strokes; queue overflow/fault latch; timestamps | CV-01..08, NF-01..02 |
 | Integration: infrastructure | Atomic-save faults, denied path, missing/corrupt model, capture shutdown, config migration | ST-01..03, NF-06..07 |

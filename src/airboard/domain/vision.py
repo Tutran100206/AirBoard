@@ -4,29 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, fields
 from enum import StrEnum
-from math import isfinite
 
-
-def finite(value: float) -> bool:
-    """Reject booleans, nonnumeric and nonfinite boundary values."""
-    if type(value) not in (int, float):
-        return False
-    try:
-        return isfinite(value)
-    except OverflowError:
-        return False
-
-
-@dataclass(frozen=True, slots=True)
-class Point:
-    """A finite position, with coordinate space specified by its owning contract."""
-
-    x: float
-    y: float
-
-    def __post_init__(self) -> None:
-        if not finite(self.x) or not finite(self.y):
-            raise ValueError("Point coordinates must be finite numbers.")
+from airboard.domain.geometry import Point as Point
+from airboard.domain.geometry import finite as finite
 
 
 @dataclass(frozen=True, slots=True)

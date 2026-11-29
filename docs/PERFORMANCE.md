@@ -21,6 +21,32 @@ short baseline gives no result for hardware camera FPS, physical latency, mappin
 accuracy with real hands, or long-run growth. Native SDK stderr reported LiteRT
 input alignment copying and a projection warning. Both workloads completed.
 
+## Phase 3 drawing baseline
+
+Run `python -m benchmarks.drawing_baseline` from the workspace. The source digest,
+three measured runs after one warmup, and a separate allocation probe are in
+[phase3-drawing.json](../benchmarks/results/phase3-drawing.json). The input is a
+generated 5,000-stroke page with 120,000 samples. Each run adds a pen draft, erases
+five sweeps, and exercises Clear/Undo/Redo, checking complete snapshot round trips.
+
+| Operation | Observed p95 across three runs |
+| --- | --- |
+| Pen sample acceptance (2,000 samples/run) | 0.0006–0.0007 ms |
+| Swept eraser sample (1,000 samples/run) | 1.83–1.99 ms |
+| Commit pen stroke (one/run) | 2.67–3.25 ms |
+| Commit eraser drag (five/run) | 2.81–3.80 ms |
+| Clear (five/run) | 2.78–15.94 ms |
+| Undo clear (five/run) | 1.76–2.38 ms |
+
+The eraser sample p95 before caching the sample's sweep bounds was 2.35–2.57 ms
+on the same fixture. Samples for operations with one or five observations use the
+nearest-rank p95, which returns the maximum. The 15.94 ms clear sample is retained.
+CPU was 97.99–100.25% of one logical core during the unpaced workload. An independent
+20-cycle Clear/Undo probe measured a 1,265,140-byte incremental traced allocation
+peak while reporting 17,120,128 estimated history payload bytes. The fixture was
+already allocated. This is a short Python allocation measurement, with process RSS,
+long-run growth, rendering, device timing and physical latency unmeasured.
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |

@@ -9,10 +9,10 @@ gestures, with full mouse and keyboard fallback. No paid AI API is required.
 
 ## Current status
 
-Phase 2 adds local hand tracking, camera controls, gesture classification and a
-diagnostics window. The Phase 1 Foundation shell provides settings and theme
-preferences. Drawing is scheduled for Phase 3. See [progress](docs/PROGRESS.md)
-and the [vision guide](docs/VISION.md) for setup, executed checks and remaining gates.
+Phase 3 adds the drawing core: vector ink, whole-stroke erasing, confirmed clear,
+and bounded undo/redo. Phase 2 provides camera controls, local tracking and a
+diagnostics window. Phase 4 will connect the core to a drawing canvas and controls.
+See [progress](docs/PROGRESS.md), [drawing](docs/DRAWING.md) and [vision](docs/VISION.md).
 
 Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
 (private). Stable development branch: `main`. No release/tag has been published.
@@ -48,6 +48,7 @@ Offline handwriting recognition is a feasibility item, not a release promise.
 | [Phase 0 acceptance](docs/PHASE0_ACCEPTANCE.md) | Checks and limitations |
 | [Foundation guide](docs/FOUNDATION.md) | Setup, running, testing and Phase 1 acceptance |
 | [Vision guide](docs/VISION.md) | Model setup, diagnostics workflow, tuning and validation |
+| [Drawing engine](docs/DRAWING.md) | Vector model, drawing use cases and undo/redo |
 | [Changelog](CHANGELOG.md) | Delivered changes |
 
 ## Development

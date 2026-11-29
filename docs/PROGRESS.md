@@ -2,15 +2,39 @@
 
 Updated: 2026-11-29 (Asia/Saigon).
 
-## Current phase — Phase 2 vision
+## Current phase — Phase 3 drawing
+
+Phase 3 implements the [drawing engine](DRAWING.md) with a single-page vector
+model, immutable strokes and RGBA styles, pen/eraser drafts, one-time clear
+confirmation, Undo/Redo, and separately tracked saved-revision and history limits.
+Page-exit handling and retired epochs prevent accidental bridges. All mutations
+of the committed document use reversible commands. The synthetic vision replay
+exercises two separate strokes after loss and neutral rearm.
+
+| Phase 3 check | Executed local result |
+| --- | --- |
+| Default regression | 223 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 95.26% / 95.76%, thresholds 90% / 80% |
+| New drawing modules | 93.66% branch-inclusive coverage |
+| Opt-in model regression | 1 passed, CPU VIDEO on generated blank 640×480 frames |
+| Quality and build | Ruff lint/format, strict Mypy, pip check, native smoke, fresh wheel validation and installed-wheel drawing round trip passed |
+| Benchmark | 5,000 strokes / 120,000 samples, three runs. Swept eraser p95 1.83–1.99 ms. [Measurements](../benchmarks/results/phase3-drawing.json) |
+| Later gates | Qt canvas rendering and user input, webcam, physical latency, long-run RSS and release EXE remain unmeasured |
+
+The Phase 3 branch is `feature/phase-3-drawing` in the [private repository](https://github.com/Tutran100206/AirBoard).
+Final commit and Actions results are confirmed against their actual runs in the
+delivery handoff. Stop at the Phase 3 boundary. The next phase adds Qt canvas
+presentation, tool controls, and mouse/keyboard input.
+
+## Historical Phase 2 vision record
 
 Phase 2 implements OpenCV DirectShow capture and a verified local MediaPipe CPU
 VIDEO tracker, with a spawned worker, bounded channels, stale-data watchdog,
 camera retries, and deterministic stop. The pipeline provides immutable vision
 messages, hand continuity, gesture candidates and a temporal FSM, ROI/mirror
 mapping, and One Euro smoothing. `--vision` exposes camera start/stop, preview,
-gesture intents and stage timings. Drawing is the next phase and remains gated on
-the user's continuation after this handoff.
+gesture intents and stage timings. Phase 2 stopped at that boundary and the user
+subsequently authorized Phase 3.
 
 | Phase 2 check | Executed local result |
 | --- | --- |
@@ -26,8 +50,11 @@ the user's continuation after this handoff.
 The [vision guide](VISION.md) describes model setup and diagnostics operation.
 [Performance](PERFORMANCE.md) separates simulated capture from CPU inference and
 physical acceptance. The [private repository](https://github.com/Tutran100206/AirBoard)
-uses `feature/phase-2-vision` for Phase 2 delivery. Final feature/main commits and
-workflow status are recorded against their actual GitHub runs in the handoff.
+received Phase 2 via `feature/phase-2-vision` and a fast-forward to `main` at
+`86cdc3018cfca2f8c44c8e8fe68c7962bd7fa78f`. The
+[feature run](https://github.com/Tutran100206/AirBoard/actions/runs/46252766604)
+and [main run](https://github.com/Tutran100206/AirBoard/actions/runs/46253014848)
+both passed.
 
 ## Historical Phase 1 foundation record
 

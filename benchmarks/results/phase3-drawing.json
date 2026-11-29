@@ -1,0 +1,202 @@
+{
+  "captured_utc": "2026-11-29T10:44:00.385568+00:00",
+  "system": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+  "python": "3.12.6",
+  "tested_source_sha256": "d561e964aaa5e055b4816ee684204df3a0e50a7da5dc6e25d7dedd930a122c02",
+  "fixture_strokes": 5000,
+  "fixture_samples": 120000,
+  "runs": [
+    {
+      "timing": {
+        "pen_sample": {
+          "count": 2000,
+          "p50_ms": 0.0005,
+          "p95_ms": 0.0007,
+          "max_ms": 0.0059
+        },
+        "pen_commit": {
+          "count": 1,
+          "p50_ms": 2.8592,
+          "p95_ms": 2.8592,
+          "max_ms": 2.8592
+        },
+        "eraser_sample": {
+          "count": 1000,
+          "p50_ms": 1.3835,
+          "p95_ms": 1.9863,
+          "max_ms": 3.2691
+        },
+        "erase_commit": {
+          "count": 5,
+          "p50_ms": 2.6341,
+          "p95_ms": 3.7968,
+          "max_ms": 3.7968
+        },
+        "erase_undo": {
+          "count": 5,
+          "p50_ms": 2.1316,
+          "p95_ms": 2.8392,
+          "max_ms": 2.8392
+        },
+        "erase_redo": {
+          "count": 5,
+          "p50_ms": 1.9093,
+          "p95_ms": 2.6469,
+          "max_ms": 2.6469
+        },
+        "clear_commit": {
+          "count": 5,
+          "p50_ms": 2.8077,
+          "p95_ms": 15.9391,
+          "max_ms": 15.9391
+        },
+        "clear_undo": {
+          "count": 5,
+          "p50_ms": 2.1109,
+          "p95_ms": 2.3837,
+          "max_ms": 2.3837
+        },
+        "clear_redo": {
+          "count": 5,
+          "p50_ms": 0.9921,
+          "p95_ms": 1.307,
+          "max_ms": 1.307
+        }
+      },
+      "wall_seconds": 1.5944759,
+      "cpu_percent_one_core": 97.99458242046806
+    },
+    {
+      "timing": {
+        "pen_sample": {
+          "count": 2000,
+          "p50_ms": 0.0005,
+          "p95_ms": 0.0007,
+          "max_ms": 0.0198
+        },
+        "pen_commit": {
+          "count": 1,
+          "p50_ms": 3.2525,
+          "p95_ms": 3.2525,
+          "max_ms": 3.2525
+        },
+        "eraser_sample": {
+          "count": 1000,
+          "p50_ms": 1.3527,
+          "p95_ms": 1.898,
+          "max_ms": 5.3147
+        },
+        "erase_commit": {
+          "count": 5,
+          "p50_ms": 2.5834,
+          "p95_ms": 3.3155,
+          "max_ms": 3.3155
+        },
+        "erase_undo": {
+          "count": 5,
+          "p50_ms": 1.9751,
+          "p95_ms": 2.3196,
+          "max_ms": 2.3196
+        },
+        "erase_redo": {
+          "count": 5,
+          "p50_ms": 1.8837,
+          "p95_ms": 2.3811,
+          "max_ms": 2.3811
+        },
+        "clear_commit": {
+          "count": 5,
+          "p50_ms": 2.4864,
+          "p95_ms": 2.7797,
+          "max_ms": 2.7797
+        },
+        "clear_undo": {
+          "count": 5,
+          "p50_ms": 2.061,
+          "p95_ms": 2.1589,
+          "max_ms": 2.1589
+        },
+        "clear_redo": {
+          "count": 5,
+          "p50_ms": 0.9822,
+          "p95_ms": 1.4261,
+          "max_ms": 1.4261
+        }
+      },
+      "wall_seconds": 1.5459092,
+      "cpu_percent_one_core": 99.05174249561358
+    },
+    {
+      "timing": {
+        "pen_sample": {
+          "count": 2000,
+          "p50_ms": 0.0005,
+          "p95_ms": 0.0006,
+          "max_ms": 0.0134
+        },
+        "pen_commit": {
+          "count": 1,
+          "p50_ms": 2.6705,
+          "p95_ms": 2.6705,
+          "max_ms": 2.6705
+        },
+        "eraser_sample": {
+          "count": 1000,
+          "p50_ms": 1.3465,
+          "p95_ms": 1.8279,
+          "max_ms": 2.7317
+        },
+        "erase_commit": {
+          "count": 5,
+          "p50_ms": 2.6024,
+          "p95_ms": 2.8051,
+          "max_ms": 2.8051
+        },
+        "erase_undo": {
+          "count": 5,
+          "p50_ms": 1.8791,
+          "p95_ms": 2.226,
+          "max_ms": 2.226
+        },
+        "erase_redo": {
+          "count": 5,
+          "p50_ms": 1.7953,
+          "p95_ms": 2.2503,
+          "max_ms": 2.2503
+        },
+        "clear_commit": {
+          "count": 5,
+          "p50_ms": 2.5559,
+          "p95_ms": 2.806,
+          "max_ms": 2.806
+        },
+        "clear_undo": {
+          "count": 5,
+          "p50_ms": 1.7552,
+          "p95_ms": 1.7587,
+          "max_ms": 1.7587
+        },
+        "clear_redo": {
+          "count": 5,
+          "p50_ms": 0.9555,
+          "p95_ms": 1.0109,
+          "max_ms": 1.0109
+        }
+      },
+      "wall_seconds": 1.5117977,
+      "cpu_percent_one_core": 100.25316217904023
+    }
+  ],
+  "separate_allocation_probe": {
+    "clear_undo_cycles": 20,
+    "python_traced_current_bytes": 609420,
+    "python_traced_peak_bytes": 1265140,
+    "history_estimated_bytes": 17120128
+  },
+  "limitations": [
+    "Headless vector operations only",
+    "No renderer, vision, Qt, device or display timing",
+    "Traced incremental allocations, not process RSS or a long-run growth test"
+  ]
+}

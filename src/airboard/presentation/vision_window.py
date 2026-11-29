@@ -51,7 +51,7 @@ class VisionWindow(QMainWindow):
         title.setStyleSheet("font-size: 24px; font-weight: 600")
         layout.addWidget(title)
         explanation = QLabel(
-            "Local hand tracking and gesture safety checks. Drawing arrives in Phase 3.\n"
+            "Local hand tracking and gesture safety checks. The canvas UI follows in Phase 4.\n"
             "Start with one hand: point your index finger to arm, then pinch. Esc stops."
         )
         explanation.setWordWrap(True)
