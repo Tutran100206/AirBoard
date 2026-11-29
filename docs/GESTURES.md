@@ -157,14 +157,20 @@ a separate draft on return. Toolbar targets cannot activate while the
 mode is suspended outside the paper. Completing a double pinch in erase mode
 returns to hover.
 
-On the first missing-hand frame, commit the accepted draft and clear the
-pointer and filter. If the pen mode was already selected, `recovering` can
-preserve that mode for one second while fresh camera frames continue. The worker
-checks a single confident hand with matching handedness and a wrist position
-within the ordinary continuity limit. Recovery requires a fresh stable open
-index. The board then starts a new undoable stroke if that index is over the
-paper. Eraser mode, pending gesture commands, expired recovery, focus loss
-and input changes require normal activation.
+Commit the accepted draft and clear the pointer and filter on the first
+missing-hand frame. Do the same if the sole, confidently matched wrist jumps
+beyond the fast-motion limit. A rejected jump contributes no ink. If the pen mode
+was already selected, `recovering` can preserve it for one second while fresh
+camera frames continue. The worker checks a single confident hand with matching
+handedness and a wrist position within the ordinary continuity limit. Recovery
+requires a fresh stable open index. The board then starts a new undoable stroke
+if that index is over the paper. Eraser mode, pending gesture commands, expired
+recovery, focus loss and input changes require normal activation.
+
+Hand pen strokes round the previous join as each new accepted sample arrives.
+The newest point stays at the tip. Straight runs and reversals keep their sampled
+geometry. Smoothing operates within one draft, preserving the separation at
+page exit and tracking loss.
 
 - Hit-test visible enabled controls before canvas. On target boundary crossing,
   finish current drawing/erasing and require release before another action.

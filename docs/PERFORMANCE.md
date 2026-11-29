@@ -109,6 +109,15 @@ A separate generated worker-to-Qt run committed three strokes with
 capture-return to paint p95 of 19.42 ms. Physical capture and display latency
 remain open.
 
+### Hand pen join and wrist recovery revision
+
+Three generated 30 Hz worker-to-Qt runs each committed three strokes. They
+measured 232 timed paints per run with no coalesced samples. Capture return to
+completed paint was 7.91–8.51 ms at p50 and 13.02–13.39 ms at p95. This replay
+primarily exercises straight motion. Separate deterministic Qt tests exercise
+join rounding, tip placement on the current sample, and recovery after an
+outlying wrist sample. Physical hand-to-display latency remains unmeasured.
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |

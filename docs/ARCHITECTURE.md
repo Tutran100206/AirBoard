@@ -72,10 +72,13 @@ with adaptive position filtering applied to fresh open-index observations.
 The worker distinguishes a tracked index outside the ROI from lost tracking.
 Crossing the paper edge retires the draft. If the hand remains tracked, the owner
 keeps the selected mode and waits for an open index to start an independent draft.
-For a brief detection gap, the worker retains the last trusted hand observation
-for wrist and handedness matching. It publishes `recovering` without a point until neutral
+For a brief detection gap or a rejected wrist jump from a sole confidently
+matched hand, the worker retains the last trusted observation for wrist and
+handedness matching. It publishes `recovering` without a point until neutral
 rearm succeeds. The owner finishes the old stroke immediately and retains only
-the selected pen mode throughout the bounded wait.
+the selected pen mode throughout the bounded wait. The drawing session can round
+joins within a hand pen draft. The renderer, eraser and history consume the same
+bounded stroke path.
 Mouse and local commands retire any gesture epoch before editing. The Clear modal
 accepts mouse and keyboard input and keeps the camera preview running. The board
 discards hand packets during the modal and requires fresh neutral after it closes.

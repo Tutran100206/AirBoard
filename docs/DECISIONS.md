@@ -278,6 +278,22 @@ dialog buttons from the gesture allowlist. Opening the dialog commits accepted
 samples and blocks hand input. The preview can continue in the foreground, and
 closing the dialog invalidates queued packets before fresh neutral rearm.
 
+The next webcam trial confirmed pen recovery after leaving the camera frame
+briefly. The operator still reported rare dropouts during fast in-frame turns
+and visible corners in some paths. Replay reproduced a possible dropout source:
+a single same-label wrist jump beyond the accepted distance retired the pen
+mode. Reject that position and reuse bounded pen recovery with the last trusted
+wrist. Fresh neutral, ordinary recovery distance, handedness, ambiguity and
+capture cutovers still apply.
+
+Round shallow and right-angle joins in hand pen drafts with a short quadratic
+approximation. The next valid sample only revises the preceding join, so the tip
+advances on the current sample. The trim is limited by both adjacent segments
+and 1.5% of the shorter page dimension. Straight joins, reversals and samples
+near the point budget retain their sampled geometry. Storing the rounded points
+in the draft keeps the visible and erasable paths consistent through commit,
+Undo and Redo.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

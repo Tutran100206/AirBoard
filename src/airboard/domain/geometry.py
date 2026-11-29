@@ -1,7 +1,7 @@
 """Finite points and distance operations shared by vision and drawing."""
 
 from dataclasses import dataclass
-from math import isfinite
+from math import hypot, isfinite
 
 
 def finite(value: float) -> bool:
@@ -24,6 +24,26 @@ class Point:
     def __post_init__(self) -> None:
         if not finite(self.x) or not finite(self.y):
             raise ValueError("Point coordinates must be finite numbers.")
+
+
+def round_corner(
+    before: Point, vertex: Point, after: Point, trim_limit: float
+) -> tuple[Point, ...]:
+    """Approximate a quadratic join inside its three points, preserving reversals."""
+    in_x, in_y = vertex.x - before.x, vertex.y - before.y
+    out_x, out_y = after.x - vertex.x, after.y - vertex.y
+    incoming, outgoing = hypot(in_x, in_y), hypot(out_x, out_y)
+    cross = abs(in_x * out_y - in_y * out_x)
+    if in_x * out_x + in_y * out_y < 0 or cross <= 0.08 * incoming * outgoing:
+        return ()
+    trim = min(trim_limit, incoming / 3, outgoing / 3)
+    start = Point(vertex.x - in_x * (trim / incoming), vertex.y - in_y * (trim / incoming))
+    end = Point(vertex.x + out_x * (trim / outgoing), vertex.y + out_y * (trim / outgoing))
+    middle = Point(
+        (start.x + 2 * vertex.x + end.x) / 4,
+        (start.y + 2 * vertex.y + end.y) / 4,
+    )
+    return start, middle, end
 
 
 def point_segment_distance_squared(point: Point, start: Point, end: Point) -> float:

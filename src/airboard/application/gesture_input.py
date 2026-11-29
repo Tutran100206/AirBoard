@@ -320,7 +320,7 @@ class GestureInput:
             self._epoch = (
                 self._drawing.begin_eraser(point, brush.eraser_radius)
                 if mode == CanvasMode.ERASE
-                else self._drawing.begin_pen(point, brush.ink)
+                else self._drawing.begin_pen(point, brush.ink, round_joins=True)
             )
         elif not self._drawing.update(self._epoch, point):
             self.interrupt(stamp)

@@ -15,7 +15,7 @@ from airboard.domain.canvas import (
     Stroke,
 )
 from airboard.domain.commands import AddStroke, CommandManager, HistoryStatus, RemoveStrokes
-from airboard.domain.geometry import Point
+from airboard.domain.geometry import Point, round_corner
 
 
 class DrawingBusyError(RuntimeError):
@@ -54,6 +54,15 @@ class _PenDraft:
     style: InkStyle
     points: list[Point]
     limit: int
+    corner_trim: float
+
+    def append(self, point: Point) -> None:
+        # Soften only the previous join. The latest accepted point is always the tip.
+        if self.corner_trim and 2 <= len(self.points) <= self.limit - 3:
+            join = round_corner(self.points[-2], self.points[-1], point, self.corner_trim)
+            if join:
+                self.points[-1:] = join
+        self.points.append(point)
 
 
 @dataclass(slots=True)
@@ -108,8 +117,8 @@ class DrawingSession:
         self._epoch += 1
         return self._epoch
 
-    def begin_pen(self, point: Point, style: InkStyle) -> int:
-        """Capture a style and first point. A release with no movement commits a dot."""
+    def begin_pen(self, point: Point, style: InkStyle, *, round_joins: bool = False) -> int:
+        """Capture a style and first point, optionally rounding joins for sampled input."""
         if not isinstance(style, InkStyle):
             raise ValueError("A pen requires a validated ink style.")
         self._require_start(point)
@@ -121,8 +130,9 @@ class DrawingSession:
         if not isinstance(identifier, UUID):
             raise ValueError("The stroke ID provider must return a UUID.")
         epoch = self._begin()
+        corner_trim = 0.015 * min(page.width, page.height) if round_joins else 0.0
         self._draft = _PenDraft(
-            epoch, identifier, style, [point], min(MAX_STROKE_POINTS, available)
+            epoch, identifier, style, [point], min(MAX_STROKE_POINTS, available), corner_trim
         )
         return epoch
 
@@ -156,7 +166,7 @@ class DrawingSession:
             if len(draft.points) >= draft.limit:
                 self.finish(epoch)
                 raise DrawingLimitError("The stroke or page sample limit was reached.")
-            draft.points.append(point)
+            draft.append(point)
         elif point != draft.previous:
             self._sweep(draft, EraserSweep(draft.previous, point, draft.radius))
         return True

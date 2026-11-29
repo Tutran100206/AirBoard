@@ -21,19 +21,24 @@ pen now waits up to one second for the same hand to rearm with an open index.
 The operator confirmed Undo and reported difficulty reaching Clear near the webcam
 boundary. Whole-board Clear now uses the button or shortcut with explicit
 confirmation. Double pinch still selects the eraser for individual strokes.
+The operator reported that the revised manual checks passed overall, including
+pen recovery after briefly leaving the camera frame. Rare in-frame loss during
+fast turns and visible corners prompted a follow-up. A rejected wrist jump from
+the sole confidently matched hand can now enter bounded pen recovery. The pen
+rounds the previous join without delaying the latest accepted sample.
 
 | Phase 5 check | Executed local result |
 | --- | --- |
-| Default regression | 290 passed, one opt-in model case deselected |
-| Core and total branch-inclusive coverage | 95.22% / 94.72%, both gates passed |
-| Native Qt regression | 32 passed, including pen recovery after 25 missing observations at 30 Hz, gesture suppression during Clear, mouse/keyboard confirmation flow, camera fault and mouse priority |
+| Default regression | 294 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 95.31% / 94.77%, both gates passed |
+| Native Qt regression | 34 passed, including brief loss, a rejected wrist jump, rounded ink joins, gesture suppression during Clear, camera faults and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
-| Replay to Qt paint | Generated motion run committed 3 strokes, p95 18.69 ms |
+| Replay to Qt paint | Three generated runs each committed 3 strokes. Capture return to Qt paint p95 13.02–13.39 ms |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
-| Operator webcam trial | Drawing and erasing worked. The operator described motion as fairly smooth and reported working input with Wi-Fi switched off. |
-| Open manual checks | Revised mouse/keyboard Clear flow, specific tracking recovery and camera fault cases, physical end-to-end latency, and startup with all network links disconnected remain open. |
+| Operator webcam trial | Drawing, erasing, Wi-Fi-off operation and pen recovery after briefly leaving the frame worked. Other checks were reported collectively as OK, with occasional dropout and corner artifacts during drawing. |
+| Open manual checks | Webcam retest of rapid in-frame turns and curved handwriting. Physical hand-to-display latency remains unmeasured. The broader SDK network assessment remains open. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

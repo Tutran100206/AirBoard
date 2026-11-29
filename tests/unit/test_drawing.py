@@ -69,6 +69,36 @@ def test_pen_dot_styles_and_one_command_per_stroke() -> None:
     assert drawing.redo() and drawing.document == complete
 
 
+def test_rounded_pen_uses_the_committed_path_for_eraser_and_respects_sample_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    drawing = DrawingSession(CommandManager(CanvasDocument.blank()))
+    start, corner, end = Point(20, 60), Point(80, 60), Point(80, 120)
+    epoch = drawing.begin_pen(start, DARK, round_joins=True)
+    assert drawing.update(epoch, corner) and drawing.update(epoch, end)
+    preview = drawing.preview.ink
+    assert preview is not None and preview.points[-1] == end
+    assert drawing.finish(epoch)
+    eraser = drawing.begin_eraser(preview.points[2], 0.5)
+    assert drawing.finish(eraser) and not drawing.document.page.strokes
+    assert drawing.undo() and drawing.document.page.strokes[0].points == preview.points
+
+    monkeypatch.setattr(drawing_module, "MAX_STROKE_POINTS", 3)
+    epoch = drawing.begin_pen(start, DARK, round_joins=True)
+    assert drawing.update(epoch, corner) and drawing.update(epoch, end)
+    assert drawing.finish(epoch)
+    assert drawing.document.page.strokes[-1].points == (start, corner, end)
+
+
+def test_rounded_pen_keeps_a_deliberate_reversal() -> None:
+    drawing = session()
+    start, turn, end = Point(20, 60), Point(80, 60), Point(20, 62)
+    epoch = drawing.begin_pen(start, DARK, round_joins=True)
+    assert drawing.update(epoch, turn) and drawing.update(epoch, end)
+    assert drawing.finish(epoch)
+    assert drawing.document.page.strokes[0].points == (start, turn, end)
+
+
 def test_cancel_and_retired_epoch_never_bridge_two_strokes() -> None:
     drawing = session()
     old = drawing.begin_pen(Point(3, 4), DARK)

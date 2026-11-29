@@ -113,24 +113,31 @@ class VisionPipeline:
 
     def _select_hand(self, frame: Frame, hands: tuple[Hand, ...]) -> tuple[Hand | None, bool]:
         stamp = frame.captured_ns
-        if (
+        started = self._recovery_started
+        if started is not None:
+            if stamp - started > self._settings.hand_recovery_ms * 1_000_000:
+                return None, False
+            if not hands:
+                return None, True
+            selected = self._selector.select(hands, frame.width, frame.height, recovering=True)
+            return selected, selected is not None
+
+        can_start_recovery = (
             self._pointer_only
-            and self._recovery_started is None
-            and not hands
             and self.machine.state
             in (State.HOVER, State.OUTSIDE, State.TRANSITION, State.PINCH_PENDING)
             and self._selector.can_recover
-        ):
+        )
+        if can_start_recovery and not hands:
             self._recovery_started = stamp
-        started = self._recovery_started
-        if started is None:
-            return self._selector.select(hands, frame.width, frame.height), False
-        if stamp - started > self._settings.hand_recovery_ms * 1_000_000:
-            return None, False
-        if not hands:
             return None, True
-        selected = self._selector.select(hands, frame.width, frame.height, recovering=True)
-        return selected, selected is not None
+        selected = self._selector.select(
+            hands, frame.width, frame.height, retain_on_jump=can_start_recovery
+        )
+        if selected is None and can_start_recovery and self._selector.can_recover:
+            self._recovery_started = stamp
+            return None, True
+        return selected, False
 
     def process(self, frame: Frame, hands: tuple[Hand, ...]) -> tuple[Pose, Interaction]:
         """Reject gaps/resize/identity changes before they can contribute ink points."""

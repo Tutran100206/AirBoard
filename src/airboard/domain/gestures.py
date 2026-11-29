@@ -144,7 +144,13 @@ class HandSelector:
         )
 
     def select(
-        self, hands: tuple[Hand, ...], width: int = 1, height: int = 1, *, recovering: bool = False
+        self,
+        hands: tuple[Hand, ...],
+        width: int = 1,
+        height: int = 1,
+        *,
+        recovering: bool = False,
+        retain_on_jump: bool = False,
     ) -> Hand | None:
         """Select at most one hand; never switch identity within the same call."""
         if recovering and (
@@ -183,16 +189,20 @@ class HandSelector:
             ranked = sorted(hands, key=wrist_distance)
             selected = ranked[0]
             limit = self._settings.wrist_jump
-            if (
+            fast_match = (
                 self._fast_motion
                 and not recovering
                 and exclusive
                 and self._exclusive
                 and previous.handedness == selected.handedness == self._label
                 and min(previous.score, selected.score) >= self._settings.handedness_score
-            ):
+            )
+            if fast_match:
                 limit = max(limit, min(0.4, 1.5 * limit))
             if wrist_distance(selected) > limit:
+                if fast_match and retain_on_jump:
+                    # Reject the observation while keeping the last trusted recovery anchor.
+                    self._previous = previous
                 return None
             if (
                 len(ranked) == 2

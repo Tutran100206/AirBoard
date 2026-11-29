@@ -234,6 +234,56 @@ def test_brief_detection_gap_resumes_pen_with_a_separate_stroke(replay):
     assert drawing.history.undo_count == 2
 
 
+def test_single_rejected_wrist_jump_rearms_pen_without_a_stray_segment(replay):
+    board, drawing = replay.window, replay.drawing
+    neutral, pinch = relaxed_palm(), curved_pinch()
+    for _ in range(5):
+        replay.observe(neutral)
+    for _ in range(3):
+        replay.observe(pinch)
+    for _ in range(18):
+        replay.observe(neutral)
+    replay.observe(neutral, 0.37)
+    replay.observe(neutral, 0.75)  # A detected wrist jumps beyond the accepted motion limit.
+    assert board.hand_status.text() == "Waiting for hand"
+    (first,) = drawing.document.page.strokes
+    assert len(first.points) == 2
+    for _ in range(4):
+        replay.observe(neutral, 0.44)
+        assert drawing.preview.ink is None
+    replay.observe(neutral, 0.44)
+    assert board.hand_status.text() == "Hand drawing"
+    assert len(drawing.preview.ink.points) == 1
+    assert drawing.preview.ink.points[0].x == pytest.approx(0.44 * drawing.document.page.width)
+    replay.observe(neutral, 0.46)
+    replay.observe(None)
+    _, second = drawing.document.page.strokes
+    assert first.points[-1].x < second.points[0].x and len(second.points) == 2
+    assert drawing.history.undo_count == 2
+
+
+def test_hand_ink_rounds_a_sampled_turn_without_delaying_the_tip(replay):
+    drawing = replay.drawing
+    page = drawing.document.page
+    replay.neutral()
+    replay.start_pen()
+    corner = Point(0.45, PAPER.y)
+    last = Point(corner.x, 0.47)
+    doc_corner = Point(corner.x * page.width, corner.y / 0.82 * page.height)
+    doc_last = Point(last.x * page.width, last.y / 0.82 * page.height)
+    replay.feed(State.HOVER, Pose.INDEX, point=corner)
+    assert drawing.preview.ink.points[-1] == doc_corner
+    replay.feed(State.HOVER, Pose.INDEX, point=last)
+    rounded = drawing.preview.ink.points
+    assert len(rounded) == 5 and rounded[-1] == doc_last
+    assert rounded[1].x < doc_corner.x and rounded[1].y == doc_corner.y
+    assert rounded[2].x < doc_corner.x and rounded[2].y > doc_corner.y
+    assert rounded[3].x == doc_corner.x and rounded[3].y > doc_corner.y
+    replay.lose()
+    assert drawing.document.page.strokes[0].points == rounded
+    assert drawing.undo() and not drawing.document.page.strokes
+
+
 def test_clear_toolbar_button_does_not_accept_hand_activation(qtbot, replay):
     board, drawing = replay.window, replay.drawing
     qtbot.mouseClick(board.canvas, LEFT, pos=board.canvas.page_rect().center().toPoint())

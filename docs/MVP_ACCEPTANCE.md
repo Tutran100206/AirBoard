@@ -11,7 +11,11 @@ fairly smooth motion, and operation with Wi-Fi switched off. The feedback
 covers the basic live workflow. In the next trial the operator confirmed Undo
 and reported that reaching the Clear target near the camera boundary was
 difficult and often moved the hand out of frame. Clear now uses mouse or
-keyboard input. The remaining manual checks are listed below.
+keyboard input. In the subsequent pass, the operator reported that the revised
+checks passed overall and confirmed automatic drawing after leaving and returning
+to the camera frame within one second. They still observed occasional in-frame
+tracking loss on quick turns and visible corners in board strokes. Both cases have
+targeted regression coverage and await a webcam retest on the revised build.
 `main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
@@ -28,15 +32,15 @@ amber ROI.
 | Single pinch and release, point and move, pinch to stop | One continuous stroke and one undo step. No ink while the first pinch remains closed or while the second pinch is being considered. | Operator confirmed webcam drawing. Landmark-to-Qt replay covered timing and Undo. |
 | Double pinch and release, point to erase, double pinch again | The eraser stays selected while pointing. A second double pinch commits accepted erasing and exits the mode. No transient pen stroke. | Operator confirmed webcam erasing. Landmark-to-Qt replay covered the toggle sequence and timing. |
 | Relax and move the unused fingers during a stroke | The open index follows motion and an aborted pinch cannot break the stroke or pull the cursor off course. | Operator reported smooth motion overall. Landmark-to-Qt replay covered the specific finger transitions. |
-| Quickly reverse direction, rotate the hand and cross the paper edge | A visible index can continue regardless of angle. The mode survives a tracked edge crossing and begins a separate stroke on return. | Worker and Qt regression passed. Awaiting webcam retest. |
-| Explicit pause | Pause ends the current edit and ignores gestures until Resume. The standalone diagnostics retain the fist pose. | Automated checks passed. Physical repetitions pending. |
-| Brief loss with the same hand and fresh open index | The current pen stroke commits once. Within the one-second recovery window the pen can open a separate stroke after rearm. | Landmark-to-Qt replay with a 25-frame gap at 30 Hz passed. Physical trial pending. |
-| Long loss, wrong hand, held pinch, mouse takeover | No connecting segment. A held pinch waits for neutral and never draws by itself. Expired recovery and source changes clear the mode. | Automated identity, deadline, focus and mouse sequences passed. Physical trial pending. |
+| Quickly reverse direction, rotate the hand and cross the paper edge | The tracked index can continue through a fast turn. A rejected wrist jump ends the stroke and can recover into a separate stroke. Rounded joins soften corners in sampled curves while preserving reversals. | The operator reported rare in-frame loss and visible corners. Qt tests cover a rejected jump, fresh neutral and the resulting separate stroke, plus rounded joins with the tip on the latest point. Webcam retest pending. |
+| Explicit pause | Pause ends the current edit and ignores gestures until Resume. The standalone diagnostics retain the fist pose. | Automated checks passed. The operator reported the pause, source-switch and camera checks collectively as OK. |
+| Brief loss with the same hand and fresh open index | The current pen stroke commits once. Within the one-second recovery window the pen can open a separate stroke after rearm. | The operator confirmed automatic drawing after leaving and reentering the camera frame within one second. Landmark-to-Qt replay with a 25-frame gap at 30 Hz passed. |
+| Long loss, wrong hand, held pinch, mouse takeover | No connecting segment. A held pinch waits for neutral and never draws by itself. Expired recovery and source changes clear the mode. | Automated identity, deadline, focus and mouse sequences passed. The operator reported the rest of the manual checklist passed without a per-case breakdown. |
 | Lower toolbar band | Point to highlight an enabled gesture control and pinch for one command. Clear does not highlight or open by gesture. | Qt replay verified the Clear exclusion and Undo activation. The operator reported difficulty reaching Clear before it was removed from the gesture targets. |
-| Clear and Undo | Open Clear by mouse or Ctrl+Shift+Delete. Escape preserves the strokes, Yes clears the board, and Ctrl+Z restores it. Preview can continue, with hand input blocked until fresh neutral after closing. | Qt replay passed with both the Windows and offscreen plugins. The operator confirmed Undo in the previous build. Manual retest of the revised flow is pending. |
-| Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity evidence exists. Physical repetitions not run. |
+| Clear and Undo | Open Clear by mouse or Ctrl+Shift+Delete. Escape preserves the strokes, Yes clears the board, and Ctrl+Z restores it. Preview can continue, with hand input blocked until fresh neutral after closing. | Qt replay passed with both the Windows and offscreen plugins. The operator included revised Clear in the overall manual pass. |
+| Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity checks passed. The operator reported the remaining manual checklist passed without recording separate hardware outcomes. |
 | Run with Wi-Fi switched off | Webcam operation works with Wi-Fi disabled | Operator reported that AirBoard worked with Wi-Fi off. |
-| Start with all network links disconnected after model setup | App starts, webcam inference and drawing work from local resources | Disconnected startup and the state of other network links were not reported. |
+| Start with all network links disconnected after model setup | App starts, webcam inference and drawing work from local resources | The operator included the disconnected startup check in the overall manual pass. Individual interface states were not reported. |
 
 At the end of a trial stop the camera, close the app and note the outcome, device
 index, lighting and any failure. Keep images and private camera data out of Git.
@@ -44,6 +48,12 @@ No photo or recording is needed to report results.
 
 If ink or erasing fails, report the board's hand status and the camera panel's
 `Gesture` and `State` values while holding the pose.
+
+For the motion retest, draw several circles and figure eights with the hand
+inside the frame. Then make several fast direction changes. Check whether the
+curves have fewer visible corners and whether drawing resumes in a new stroke
+when a brief loss recovers. Report a remaining break or corner separately and
+include the board status if it is visible.
 
 ## Measured evidence
 
@@ -98,5 +108,5 @@ A Windows socket snapshot while the SDK worker was running found zero TCP and
 zero UDP endpoints for that process. A snapshot cannot exclude short-lived SDK
 connections. The [MediaPipe privacy notice](https://pypi.org/project/mediapipe/1.2.3/#privacy-notice)
 describes performance and usage metrics. The operator reported working input
-with Wi-Fi off. A fully disconnected startup and broader SDK network behavior
-remain open.
+with Wi-Fi off and subsequently included disconnected startup in the overall
+manual pass. Broader SDK network behavior remains unverified.
