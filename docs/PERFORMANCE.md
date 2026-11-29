@@ -100,6 +100,15 @@ The 4 ms comparison measured 18.94–19.72 ms in two runs, so the board uses 8 m
 These trials exclude the physical camera, SDK inference and display scanout.
 Filter motion lag, software delivery and pinch confirmation remain distinct.
 
+### Sharp turns
+
+A 30 Hz position fixture reversed by 0.08 ROI units between each of 150
+observations. Absolute horizontal following error after warmup fell from
+3.31% to 0.32% of the ROI at p95. This is spatial error on a generated track.
+A separate generated worker-to-Qt run committed three strokes with
+capture-return to paint p95 of 19.42 ms. Physical capture and display latency
+remain open.
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |

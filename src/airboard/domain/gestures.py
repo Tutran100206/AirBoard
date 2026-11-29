@@ -100,31 +100,42 @@ class ThumbIndexClassifier:
         )
         bones = (dist(knuckle, pip), dist(pip, dip), dist(dip, tip))
         projected_size = max(dist(wrist[:2], knuckle[:2]), dist(knuckle[:2], tip[:2]))
-        if min(bones) <= 1e-6 or projected_size <= max(width, height) * 0.01:
+        if projected_size <= max(width, height) * 0.01:
             return Candidate(Pose.UNKNOWN, 1.0)
-        ratio = dist(thumb, tip) / sum(bones)
-        if dist(tip, wrist) <= 1.05 * dist(knuckle, wrist):
-            return Candidate(Pose.FIST, ratio)
-        pose = Pose.PINCH if ratio < self._settings.pinch_leave else Pose.INDEX
+        reach = dist(tip, knuckle)
+        if min(bones) <= 1e-6:
+            # A usable tip can keep pointing, but a corrupted joint cannot qualify a tap.
+            if reach >= 0.25 * projected_size:
+                return Candidate(Pose.INDEX, 0.0)
+            return Candidate(Pose.UNKNOWN, 1.0)
+        length = sum(bones)
+        ratio = dist(thumb, tip) / length
+        # A foreshortened pointer stays usable. Curl only disqualifies a close-contact command.
+        tucked = reach < 0.55 * length and dist(tip, wrist) <= 1.05 * dist(knuckle, wrist)
+        pose = Pose.PINCH if ratio < self._settings.pinch_leave and not tucked else Pose.INDEX
         return Candidate(pose, ratio)
 
 
 class HandSelector:
     """Lock by wrist proximity and label consistency; ambiguity fails closed."""
 
-    def __init__(self, settings: VisionSettings) -> None:
+    def __init__(self, settings: VisionSettings, *, fast_motion: bool = False) -> None:
         self._settings = settings
+        self._fast_motion = fast_motion
         self._previous: Hand | None = None
         self._label: str | None = None
+        self._exclusive = False
 
     def reset(self) -> None:
         """Invalidate continuity on loss, time discontinuity or frame resize."""
         self._previous = None
         self._label = None
+        self._exclusive = False
 
     def select(self, hands: tuple[Hand, ...], width: int = 1, height: int = 1) -> Hand | None:
         """Select at most one hand; never switch identity within the same call."""
         previous = self._previous
+        exclusive, self._exclusive = self._exclusive, len(hands) == 1
         self._previous = None
         if not hands or len(hands) > 2:
             return None
@@ -150,7 +161,16 @@ class HandSelector:
 
             ranked = sorted(hands, key=wrist_distance)
             selected = ranked[0]
-            if wrist_distance(selected) > self._settings.wrist_jump:
+            limit = self._settings.wrist_jump
+            if (
+                self._fast_motion
+                and exclusive
+                and self._exclusive
+                and previous.handedness == selected.handedness == self._label
+                and min(previous.score, selected.score) >= self._settings.handedness_score
+            ):
+                limit = max(limit, min(0.4, 1.5 * limit))
+            if wrist_distance(selected) > limit:
                 return None
             if (
                 len(ranked) == 2

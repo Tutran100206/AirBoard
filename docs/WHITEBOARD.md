@@ -52,10 +52,14 @@ canvas region for both the closed and open parts of each pinch.
   to the camera. The second pinch must begin within 450 ms of the first confirmed
   release. The same window distinguishes a single pinch from a double.
 
-A fist or tracking loss ends the active edit and clears the selected hand mode.
-**Pause gestures** holds the gate closed until explicit resume. Pressing the
-mouse ends the hand draft before the mouse starts its own. Starting another
-hand edit after a boundary requires a new pinch sequence.
+Changing direction or rotating the hand keeps the mode active while the same
+hand and index position are tracked. If the pointer crosses the edge, the current
+stroke ends at the last valid point. Move the open index back onto the board to
+start a separate stroke without another pinch. **Return to canvas** appears
+while the mode waits.
+Tracking loss clears the mode. **Pause gestures** holds the gate closed until
+explicit resume. Pressing the mouse ends the hand draft before the mouse starts
+its own.
 
 Within the amber preview rectangle, the upper 82% maps to the canvas and the
 lower 14% maps horizontally to toolbar buttons. The strip between the two regions

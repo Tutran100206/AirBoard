@@ -256,6 +256,14 @@ def test_leaving_canvas_never_updates_at_previous_point_or_turns_into_command():
     started = start_pen(router)
     assert move(router, message(started + 30, State.HOVER, Pose.INDEX), BoardTarget.CLEAR) is None
     assert not router.active and len(drawing.document.page.strokes[0].points) == 1
+    assert pinch(router, started + 60, identity=2, target=BoardTarget.CLEAR) is None
+    move(router, message(started + 150, State.DRAWING, Pose.PINCH, Action.UPDATE, identity=2))
+    assert not router.active
+    open_index(router, started + 180, started + 210, identity=2)
+    assert router.active and drawing.history.undo_count == 1
+    move(router, message(started + 240, State.LOST, Pose.UNKNOWN))
+    open_index(router, started + 270, started + 810)
+    assert not router.active and drawing.history.undo_count == 2
 
 
 def test_even_a_fresh_target_pinch_cannot_skip_cooldown():

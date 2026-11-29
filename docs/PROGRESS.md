@@ -11,23 +11,22 @@ cutovers. The toolbar and Clear dialog use allowlisted, one-shot actions.
 Pause, focus and camera faults end active
 input. `main` stays at the accepted Phase 4 revision while manual gates remain open.
 
-The operator confirmed the single- and double-pinch modes worked and reported
-motion lag and sensitivity to the other fingers. The board now uses thumb-index
-control, preserves the active draft across brief false pinch candidates, and
-uses faster adaptive filtering and an 8 ms Qt poll. The revised motion still
-needs a physical trial.
+The operator confirmed smoother thumb-index motion and reported dropout on quick
+turns. The board now keeps pointing independent of pinch geometry and handles
+large position reversals with less filter lag. A tracked exit from the paper
+ends the current draft and preserves the mode for a separate stroke on return.
 
 | Phase 5 check | Executed local result |
 | --- | --- |
-| Default regression | 270 passed, one opt-in model case deselected |
-| Core and total branch-inclusive coverage | 95.15% / 94.54%, both gates passed |
-| Native Qt regression | 29 passed, including single/double pinch, loss, modal confirmation, pause, camera fault and mouse priority |
+| Default regression | 275 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 94.94% / 94.51%, both gates passed |
+| Native Qt regression | 30 passed, including paper exit and return, loss, modal confirmation, pause, camera fault and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
-| Replay to Qt paint | Two generated motion runs committed 3 strokes each, p95 18.59–19.19 ms |
-| Filter motion | Generated tracking lag p95 fell from 156 ms to 7 ms at 0.80 ROI/s. See PERFORMANCE for slower motion and stationary jitter. |
-| Manual acceptance | Operator confirmed mode toggles and reported motion lag. Revised smoothness, physical latency and network-off trial pending. |
+| Replay to Qt paint | Generated motion run committed 3 strokes, p95 19.42 ms |
+| Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
+| Manual acceptance | Operator confirmed better motion before the sharp-turn fix and reported dropout. Webcam retest of quick turns, physical latency and network-off trial pending. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

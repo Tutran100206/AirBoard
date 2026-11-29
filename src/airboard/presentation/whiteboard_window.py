@@ -748,7 +748,7 @@ class WhiteboardWindow(QMainWindow):
                 self._notice(str(error))
                 self._interrupt_gestures()
                 break
-            if not self._gestures.can_display(packet):
+            if not self._gestures.can_display(packet) or self._gestures.outside_canvas:
                 target, document_point = None, None
             if (
                 document_point is None
@@ -770,7 +770,9 @@ class WhiteboardWindow(QMainWindow):
                 break
         if self._drawing.history.revision != before:
             self._refresh_document()
-        if self._gestures.waiting_for_release:
+        if self._gestures.outside_canvas:
+            status = "Return to canvas"
+        elif self._gestures.waiting_for_release:
             status = "Release pinch"
         elif self._gestures.choosing_mode:
             status = (

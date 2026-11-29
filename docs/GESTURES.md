@@ -8,9 +8,11 @@ acceptance remain open.
 
 The Qt board uses thumb-index contact and the index fingertip position. The
 middle, ring and little fingers can stay relaxed or open. Index length calibrates
-the three-dimensional contact distance. The wrist anchors hand identity and
-rejects a tucked or degenerate index. The standalone diagnostics keep the
-full pose classifier described below.
+the three-dimensional contact distance. The wrist anchors hand identity.
+Foreshortening or curling the index leaves the board pointer active when its
+tip is usable. Tucked contact is rejected as a pinch and a damaged joint cannot
+qualify a pinch or its release. The standalone diagnostics keep the full pose
+classifier described below.
 
 Inference uses unmirrored camera pixels. Joint articulation uses the SDK's metric
 landmarks when provided. Image-space X/depth are scaled by width and Y by height.
@@ -41,7 +43,10 @@ using stable handedness plus wrist proximity to the previous observation; a labe
 alone is not a persistent identity. Lock during interaction. Ambiguous crossing,
 large discontinuity, or loss ends the interaction; never hand control to the other
 hand mid-stroke. Initial selection waits when multiple eligible hands are present.
-Preview identifies the active hand separately from other detections.
+The board allows up to 1.5 times the wrist-movement limit, capped at 0.40 of the
+longest image dimension for the extra allowance, only for consecutive single-hand
+observations with confident, matching handedness. Preview identifies the active
+hand separately from other detections.
 
 ## Initial configuration and units
 
@@ -95,6 +100,9 @@ stateDiagram-v2
     Releasing --> Hover: stable open fingers
     Releasing --> Rearming: timeout or incompatible pose
     Releasing --> Lost: hand absent / stale / camera error
+    Hover --> Outside: tracked index leaves camera ROI
+    Outside --> Hover: same hand returns with open index
+    Outside --> Lost: selected hand disappears
     Erasing --> Rearming: activating pose released / target exit
     UiLatched --> Rearming: release
     Rearming --> Hover: stable neutral and cooldown elapsed
@@ -137,8 +145,12 @@ in that window, the mode waits for its release and toggles erasing. Otherwise,
 the next fresh open sample at or after the deadline toggles drawing. A single
 pinch while the eraser is selected leaves that mode in place. Nothing is applied
 while either sequence is pending. Only the open index follows the selected mode.
-Loss, focus changes, camera faults and exit from the canvas retire the mode and
-any pending pinch. Completing a double pinch in erase mode returns to hover.
+Loss, focus changes and camera faults retire the mode and any pending pinch.
+Leaving the paper or calibrated region with the same tracked hand commits the
+current draft and preserves the already selected mode. A fresh open index starts
+a separate draft on return. Toolbar and modal targets cannot activate while the
+mode is suspended outside the paper. Completing a double pinch in erase mode
+returns to hover.
 
 - Hit-test visible enabled controls before canvas. On target boundary crossing,
   finish current drawing/erasing and require release before another action.
@@ -162,6 +174,8 @@ Letterbox regions and out-of-ROI points cannot mutate content; leaving ends ink.
 Filter position after calibration in normalized units and before view transforms.
 One Euro adapts its cutoff to the 2D speed estimated over two sample intervals.
 The speed floor of 0.025 ROI units/s limits the influence of stationary noise.
+For a measured step of at least 0.035 ROI units, a fraction of the instantaneous
+speed raises the cutoff even when the signed velocity cancels at a sharp turn.
 The board filters open pointer observations; pending pinch positions are excluded
 from the stroke and the drawing cursor. Use actual monotonic `dt`,
 reject nonpositive `dt`, and reset after long gaps, hand switches, calibration/
@@ -172,7 +186,7 @@ timings distinct; no raw image logging.
 ## Required evidence before acceptance
 
 Timestamped synthetic sequences cover 15/30/60 FPS, boundary jitter, oblique fists,
-pinch near palm pose, rapid open/close, held controls, focus changes, one missing
+foreshortened index motion, sharp reversals, rapid open/close, held controls, one missing
 frame, stalled worker, event overflow, identity crossing, reacquisition while
 pinched, and resolution/mirror changes. Assertions check command count, state,
 interaction IDs and exact stroke separation. Manual tests additionally cover

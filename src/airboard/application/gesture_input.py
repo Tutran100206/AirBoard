@@ -60,6 +60,7 @@ class GestureInput:
         self._epoch: int | None = None
         self._pinch_id: int | None = None
         self._candidate: _Candidate | None = None
+        self._off_canvas = False
         self._floor = self._last = -1
         self._generation: int | None = None
         self._last_activation = -(10**13)
@@ -86,6 +87,11 @@ class GestureInput:
         """A validated pinch needs a fresh open hand in the same canvas region."""
         return self._pinch_id is not None
 
+    @property
+    def outside_canvas(self) -> bool:
+        """The selected mode is waiting for the open pointer to return to the page."""
+        return self._off_canvas
+
     def can_display(self, packet: Packet) -> bool:
         """Only the current, accepted generation may display a hand cursor."""
         return (
@@ -99,6 +105,7 @@ class GestureInput:
         self._candidate = None
         self._pinch_id = None
         self._canvas.reset()
+        self._off_canvas = False
         self.armed = False
         self._neutral_count = 0
         epoch, self._epoch = self._epoch, None
@@ -159,23 +166,39 @@ class GestureInput:
         if self._last >= 0 and stamp - self._last > self._settings.stale_ms * 1_000_000:
             self.interrupt(stamp - 1)
         self._last = stamp
-        if (
-            target is None
-            or (target == BoardTarget.CANVAS and point is None)
-            or event.state in (State.LOST, State.PAUSED, State.DISABLED)
-            or packet.pose == Pose.FIST
-        ):
-            self.interrupt(stamp)
-            return None
-        if not self.armed:
-            self._observe_neutral(packet, target)
-            return None
-        if target != BoardTarget.CANVAS and (
-            self._canvas.pending or self._canvas.mode != CanvasMode.HOVER
-        ):
+        if event.state in (State.LOST, State.PAUSED, State.DISABLED) or packet.pose == Pose.FIST:
             self.interrupt(stamp)
             return None
         try:
+            if self._canvas.mode != CanvasMode.HOVER and not self._canvas.pending:
+                if event.state == State.OUTSIDE or (
+                    target != BoardTarget.CANVAS and event.point is not None
+                ):
+                    self._candidate = None
+                    self._finish_epoch()
+                    self._off_canvas = True
+                    return None
+                if self._off_canvas:
+                    if (
+                        target != BoardTarget.CANVAS
+                        or point is None
+                        or packet.pose != Pose.INDEX
+                        or event.state != State.HOVER
+                        or event.action != Action.NONE
+                    ):
+                        return None
+                    self._off_canvas = False
+            if (
+                target is None
+                or (target == BoardTarget.CANVAS and point is None)
+                or event.state == State.OUTSIDE
+                or (target != BoardTarget.CANVAS and self._canvas.pending)
+            ):
+                self.interrupt(stamp)
+                return None
+            if not self.armed:
+                self._observe_neutral(packet, target)
+                return None
             return self._consume_armed(packet, target, point, brush)
         except DrawingLimitError:
             self._invalidate(stamp)

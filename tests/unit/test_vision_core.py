@@ -68,13 +68,26 @@ def test_thumb_index_classifier_requires_contact_in_depth_and_a_reachable_index(
     fist = hand(Pose.FIST)
     points = list(fist.landmarks)
     points[4] = points[8]
-    assert classifier.classify(replace(fist, landmarks=tuple(points)), 640, 480).pose == Pose.FIST
+    assert classifier.classify(replace(fist, landmarks=tuple(points)), 640, 480).pose == Pose.INDEX
     sample = curved_pinch()
     points = list(sample.landmarks)
     points[4] = replace(points[8], z=0.25)
     assert (
         classifier.classify(replace(sample, landmarks=tuple(points)), 640, 480).pose == Pose.INDEX
     )
+
+
+def test_thumb_index_pointer_does_not_depend_on_the_finger_aiming_away_from_the_wrist():
+    classifier = ThumbIndexClassifier(VisionSettings())
+    sample = hand()
+    joints = list(sample.landmarks)
+    joints[6:9] = [Landmark(0.35, 0.60 + 0.03 * i, -0.04 * i) for i in range(1, 4)]
+    assert (
+        classifier.classify(replace(sample, landmarks=tuple(joints)), 640, 480).pose == Pose.INDEX
+    )
+    joints[6] = joints[5]
+    candidate = classifier.classify(replace(sample, landmarks=tuple(joints)), 640, 480)
+    assert candidate.pose == Pose.INDEX and candidate.pinch_ratio == 0.0
 
 
 def test_mapping_mirror_roi_and_view_inverse():
@@ -136,6 +149,15 @@ def test_filter_follows_a_moving_index_without_rounding_its_direction():
             assert position.y - filtered.y == pytest.approx((position.x - filtered.x) / 2)
 
 
+def test_filter_tracks_fast_reversals_between_camera_frames():
+    f = OneEuroFilter(VisionSettings())
+    for i in range(35):
+        position = Point(0.5 + (-1) ** i * 0.04, 0.4)
+        filtered = f.update(position, round(i * 1e9 / 30))
+        if i >= 5:
+            assert abs(position.x - filtered.x) < 0.012
+
+
 def test_selector_never_hands_over_on_discontinuity_or_crossing():
     selector = HandSelector(VisionSettings())
     first = hand()
@@ -145,6 +167,27 @@ def test_selector_never_hands_over_on_discontinuity_or_crossing():
     assert selector.select((first,)) == first
     assert selector.select((first, replace(first, score=0.9))) is None
     assert selector.select((replace(first, score=0.2),)) is None
+
+
+def test_fast_motion_tolerance_requires_an_exclusive_confident_hand():
+    settings = VisionSettings()
+    first = hand()
+    fast = replace(
+        first, landmarks=tuple(replace(joint, x=joint.x + 0.27) for joint in first.landmarks)
+    )
+    distant = replace(
+        first,
+        landmarks=tuple(replace(joint, x=joint.x + 0.55) for joint in first.landmarks),
+        handedness="Left",
+    )
+    selector = HandSelector(settings, fast_motion=True)
+    for candidates in ((fast, distant), (replace(fast, score=0.6),), (distant,)):
+        selector.reset()
+        assert selector.select((first,)) == first
+        assert selector.select(candidates) is None
+    selector.reset()
+    assert selector.select((first,)) == first
+    assert selector.select((fast,)) == fast
 
 
 def test_low_confidence_label_change_does_not_rewrite_identity():

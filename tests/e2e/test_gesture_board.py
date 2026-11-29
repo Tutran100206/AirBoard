@@ -112,7 +112,7 @@ def test_thumb_index_control_draws_and_erases_with_other_fingers_open(replay):
     board, drawing = replay.window, replay.drawing
     neutral = relaxed_palm()
     points = list(neutral.landmarks)
-    points[6] = points[5]
+    points[6:9] = [points[5]] * 3
     ambiguous = replace(neutral, landmarks=tuple(points))
     curled = curved_pinch()
     pinch = replace(curled, landmarks=(*curled.landmarks[:9], *neutral.landmarks[9:]))
@@ -178,6 +178,26 @@ def test_thumb_index_control_draws_and_erases_with_other_fingers_open(replay):
     assert board.hand_status.text() == "Hand ready"
     assert drawing.preview.ink is None and not drawing.preview.erased_ids
     assert not drawing.document.page.strokes and drawing.history.undo_count == 2
+
+
+def test_leaving_and_returning_to_paper_preserves_mode_without_bridging(replay):
+    board, drawing = replay.window, replay.drawing
+    replay.neutral()
+    replay.start_pen(Point(0.25, 0.73))
+    replay.feed(State.HOVER, Pose.INDEX, point=Point(0.27, 0.81))
+    replay.feed(State.HOVER, Pose.INDEX, point=Point(0.30, 0.84))
+    assert board.hand_status.text() == "Return to canvas" and board._hot_button is None
+    replay.feed(State.OUTSIDE, Pose.INDEX, point=None)
+    assert len(drawing.document.page.strokes) == 1 and drawing.preview.ink is None
+    replay.feed(State.HOVER, Pose.INDEX, point=Point(0.76, 0.77))
+    replay.feed(State.HOVER, Pose.INDEX, point=Point(0.77, 0.73))
+    assert board.hand_status.text() == "Hand drawing"
+    replay.lose()
+    first, second = drawing.document.page.strokes
+    assert len(first.points) == len(second.points) == 2
+    assert max(p.x for p in first.points) < min(p.x for p in second.points)
+    replay.neutral()
+    assert drawing.preview.ink is None and board.hand_status.text() == "Hand ready"
 
 
 def test_actual_toolbar_modal_requires_a_fresh_pinch_clear_then_undo(qtbot, replay):

@@ -7,6 +7,7 @@ from math import hypot, pi
 from airboard.domain.vision import Point, VisionSettings, finite
 
 _MOTION_NOISE_SPEED = 0.025
+_FAST_STEP = 0.035
 
 
 class CoordinateMapper:
@@ -76,7 +77,12 @@ class OneEuroFilter:
             da = self._alpha(self._settings.derivative_cutoff, dt)
             vx = da * (point.x - origin.x) / span + (1 - da) * self._derivative.x
             vy = da * (point.y - origin.y) / span + (1 - da) * self._derivative.y
-            speed = max(0.0, hypot(vx, vy) - _MOTION_NOISE_SPEED)
+            speed = hypot(vx, vy)
+            travel = hypot(point.x - self._raw.x, point.y - self._raw.y)
+            if travel >= _FAST_STEP:
+                # A large real step can reverse the two-interval velocity at a sharp turn.
+                speed = max(speed, 0.75 * travel / dt)
+            speed = max(0.0, speed - _MOTION_NOISE_SPEED)
             alpha = self._alpha(self._settings.min_cutoff + self._settings.beta * speed, dt)
             self._derivative = Point(vx, vy)
             self._filtered = Point(

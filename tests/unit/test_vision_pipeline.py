@@ -100,6 +100,29 @@ def test_whiteboard_pointer_ignores_unused_fingers_and_aborts_a_false_pinch():
     assert pipeline.process(frame(390, 390_000_000), ())[1].state == State.LOST
 
 
+def test_whiteboard_pointer_tracks_fast_same_hand_turn_and_reports_roi_exit():
+    pipeline = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
+    original = hand()
+    shifted = replace(
+        original, landmarks=tuple(replace(joint, x=joint.x + 0.27) for joint in original.landmarks)
+    )
+    outside = replace(
+        shifted,
+        landmarks=(
+            *shifted.landmarks[:8],
+            replace(shifted.landmarks[8], y=-0.02),
+            *shifted.landmarks[9:],
+        ),
+    )
+    for i, stamp in enumerate((0, 60, 120)):
+        pipeline.process(frame(i, stamp * 1_000_000), (original,))
+    assert pipeline.process(frame(3, 153_000_000), (shifted,))[1].state == State.HOVER
+    assert pipeline.process(frame(4, 186_000_000), (outside,))[1].state == State.OUTSIDE
+    assert pipeline.process(frame(5, 219_000_000), (shifted,))[1].state == State.HOVER
+    opposite = replace(shifted, handedness="Left")
+    assert pipeline.process(frame(6, 252_000_000), (opposite,))[1].state == State.LOST
+
+
 class FakeWorker:
     def __init__(self):
         self.alive = True

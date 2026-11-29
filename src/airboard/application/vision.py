@@ -101,7 +101,7 @@ class VisionPipeline:
         self.machine = GestureMachine(settings, pointer_only=pointer_only)
         self._pointer_only = pointer_only
         self._settings = settings
-        self._selector = HandSelector(settings)
+        self._selector = HandSelector(settings, fast_motion=pointer_only)
         self._mapper = CoordinateMapper(settings, mirror)
         self._classifier = classifier or (
             ThumbIndexClassifier(settings) if pointer_only else GeometryClassifier(settings)
@@ -133,7 +133,7 @@ class VisionPipeline:
             point = self._mapper.normalize(Point(selected.landmarks[8].x, selected.landmarks[8].y))
         stamp = frame.captured_ns
         if self._pointer_only:
-            interaction = self.machine.step(pose, ratio, point, stamp)
+            interaction = self.machine.step(pose, ratio, point, stamp, tracked=selected is not None)
             if interaction.state == State.HOVER and pose in (Pose.INDEX, Pose.PINCH):
                 pose = Pose.INDEX
                 if interaction.point is not None:
@@ -149,6 +149,7 @@ class VisionPipeline:
             interaction = self.machine.step(pose, ratio, point, stamp)
         if interaction.action == Action.END or interaction.state in (
             State.LOST,
+            State.OUTSIDE,
             State.REARMING,
             State.TRANSITION,
         ):

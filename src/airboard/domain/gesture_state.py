@@ -22,6 +22,7 @@ class State(StrEnum):
     REARMING = "rearming"
     PAUSED = "paused"
     LOST = "lost"
+    OUTSIDE = "outside"
 
 
 class Action(StrEnum):
@@ -133,6 +134,8 @@ class GestureMachine:
         point: Point | None,
         timestamp_ns: int,
         target: Target = Target.CANVAS,
+        *,
+        tracked: bool = False,
     ) -> Interaction:
         """Consume one fresh observation; incompatible geometry exits immediately."""
         if self.state == State.DISABLED:
@@ -146,9 +149,17 @@ class GestureMachine:
         ):
             return self.invalidate()
         if point is None:
+            if self._pointer_only and tracked:
+                ended = self.invalidate(State.OUTSIDE)
+                return self._emit(ended.action)
             return self.invalidate()
         if target == Target.DISABLED or (self._active and target != self._target):
             return self.invalidate(State.REARMING)
+        if self.state == State.OUTSIDE:
+            if pose == Pose.INDEX and ratio >= self._settings.pinch_leave:
+                self.state = State.HOVER
+            else:
+                return self._emit()
         if (
             self.state
             in (State.PINCH_PENDING, State.PALM_PENDING, State.TRANSITION, State.RELEASING)

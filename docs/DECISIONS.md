@@ -257,6 +257,14 @@ Generated motion replay showed no p95 benefit from polling at 4 ms.
 [One Euro paper](https://direction.bordeaux.inria.fr/~roussel/publications/2012-CHI-one-euro-filter.pdf)
 and [Qt timer behavior](https://doc.qt.io/qt-6/qtimer.html#accuracy-and-timer-resolution).
 
+The next operator trial found that quick turns could drop the mode. Keep
+pointing separate from pinch validity so foreshortening cannot look like a pause
+command. Apply the larger wrist travel allowance only to consecutive exclusive
+and confidently matched hands. A camera ROI exit and an actual tracking loss now
+produce distinct states. Returning to the paper with the same tracked hand
+opens a separate edit in the selected mode. For large measured steps, retain
+filter responsiveness through signed velocity reversals.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

@@ -69,6 +69,9 @@ checks generation, capture-cutover time, local neutral and target stability. A
 domain mode FSM interprets debounced pinch/release cycles captured within the
 canvas. The board uses a thumb-index classifier independent of other fingers,
 with adaptive position filtering applied to fresh open-index observations.
+The worker distinguishes a tracked index outside the ROI from lost tracking.
+Crossing the paper edge retires the draft. If the hand remains tracked, the owner
+keeps the selected mode and waits for an open index to start an independent draft.
 Mouse and local commands retire any gesture epoch before editing. Clear keeps
 the worker alive solely for a new confirm/cancel gesture in its own modal;
 deactivation and camera faults retire input. The canvas measures capture return

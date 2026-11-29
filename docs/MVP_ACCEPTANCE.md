@@ -3,8 +3,10 @@
 The initial webcam probe passed capture and SDK inference. The operator confirmed
 recognition after the tracking and geometry correction, then confirmed the
 single- and double-pinch modes worked but reported lag and sensitivity to the
-other fingers. The follow-up uses thumb-index control and lower-lag smoothing.
-The motion and network-off gates still need a manual webcam trial.
+other fingers. The operator confirmed smoother motion after thumb-index
+retuning and reported that quick reversals could still end the drawing mode.
+The follow-up passed a generated reversal, hand-turn and edge-return regression.
+The revised motion and network-off gates still need a manual webcam trial.
 `main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
@@ -21,7 +23,8 @@ amber ROI.
 | Single pinch and release, point and move, pinch to stop | One continuous stroke and one undo step. No ink while the first pinch remains closed or while the second pinch is being considered. | Landmark-to-Qt replay and stop/input tests passed. Awaiting physical trial. |
 | Double pinch and release, point to erase, double pinch again | The eraser stays selected while pointing. A second double pinch commits accepted erasing and exits the mode. No transient pen stroke. | Landmark-to-Qt replay and timing tests passed. Awaiting physical trial. |
 | Relax and move the unused fingers during a stroke | The open index follows motion and an aborted pinch cannot break the stroke or pull the cursor off course. | Follow-up landmark-to-Qt replay passed. Awaiting physical smoothness and response feedback. |
-| Fist and explicit pause | Fist ends the current edit and clears the mode. Explicit Pause ignores gestures until Resume. | Automated checks passed. Physical repetitions pending. |
+| Quickly reverse direction, rotate the hand and cross the paper edge | A visible index can continue regardless of angle. The mode survives a tracked edge crossing and begins a separate stroke on return. | Worker and Qt regression passed. Awaiting webcam retest. |
+| Explicit pause | Pause ends the current edit and ignores gestures until Resume. The standalone diagnostics retain the fist pose. | Automated checks passed. Physical repetitions pending. |
 | Loss, re-entry still pinched, mouse takeover | Accepted samples commit once. Held pinch cannot bridge. Mouse can draw immediately. | Automated focus/loss/mouse/fault sequences passed. Physical trial not run. |
 | Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Modal replay passed in native Windows Qt after the focus fix. Manual tool and dialog trial pending. |
 | Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity evidence exists. Physical repetitions not run. |
@@ -65,6 +68,9 @@ For the thumb-index motion revision, generated worker-to-Qt replay measured
 capture-return to paint p95 of 18.59–19.19 ms. A separate generated track
 estimated filter lag p95 of 7–42 ms across three speeds. See the measurement
 protocol and the stationary-jitter trade-off. [Performance](PERFORMANCE.md)
+
+The sharp-turn follow-up reduced generated following error p95 from 3.31% to
+0.32% of the ROI. The separate capture-return to paint p95 was 19.42 ms.
 
 Earlier local CPU VIDEO inference exercised eight repetitions of each public
 still image. It classified all four palms in the MediaPipe left/right samples
