@@ -57,9 +57,12 @@ hand and index position are tracked. If the pointer crosses the edge, the curren
 stroke ends at the last valid point. Move the open index back onto the board to
 start a separate stroke without another pinch. **Return to canvas** appears
 while the mode waits.
-Tracking loss clears the mode. **Pause gestures** holds the gate closed until
-explicit resume. Pressing the mouse ends the hand draft before the mouse starts
-its own.
+Brief tracking loss ends the stroke and shows **Waiting for hand**. When the
+same hand returns with an open index over the paper within the recovery window,
+the pen starts a new stroke automatically. The previous stroke can be undone
+separately. A long loss or another hand clears the mode. Erasing needs a new
+double pinch after loss. **Pause gestures** holds the gate closed until explicit
+resume. Pressing the mouse ends the hand draft before the mouse starts its own.
 
 Within the amber preview rectangle, the upper 82% maps to the canvas and the
 lower 14% maps horizontally to toolbar buttons. The strip between the two regions

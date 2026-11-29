@@ -17,7 +17,7 @@ automated replay from real webcam probe and pending manual trials.
 | Integration | Fake capture -> tracker adapter -> classifier/FSM -> controller -> model; loss/reconnect splits strokes; queue overflow/fault latch; timestamps | CV-01..08, NF-01..02 |
 | Integration: infrastructure | Atomic-save faults, denied path, missing/corrupt model, capture shutdown, config migration | ST-01..03, NF-06..07 |
 | E2E: Qt | Camera-off drawing, mouse/keyboard, clear and dirty-close dialogs, preview hide/fault, settings and focus | UI-01..03 in Phase 4 |
-| E2E: gesture Qt | Single-pinch drawing, double-pinch erasing, independent thumb-index motion, aborted pinch without a cursor jump, loss and no bridge, mouse priority, pause, fresh modal confirmation, fault fallback | CV-05..07, GE-01..03, DR-01..03, UI-03 |
+| E2E: gesture Qt | Single-pinch drawing, double-pinch erasing, independent thumb-index motion, brief loss resumes in a separate stroke, long loss clears the mode, mouse priority, pause, fresh modal confirmation, fault fallback | CV-05..07, GE-01..03, DR-01..03, UI-03 |
 | Native Qt: Windows | Effective scale 100%, 150%, 200%, rendered pixels, docked layout, accessible names, target sizes, Tab and arrow navigation | UI-01..03 in Phase 4 |
 | Performance | Throughput/latency, bounded buffers/history, shutdown deadline, 60-minute stress | NF-02..04 |
 | Manual hardware/package | Lighting, both hands, occlusion/crossing, camera busy/unplug, real DPI, overlay escape, clean offline Windows | CV, AD-03, NF-06..08 |
@@ -102,8 +102,10 @@ does not establish hand-recognition accuracy or physical interaction latency.
    model and busy/nonexistent device; verify actionable errors and unchanged ink.
 2. Draw short/long strokes, dots, erase and undo with each hand. Test two visible
    hands, crossing, dark/bright light, occlusion, rapid poses and the separation between single and double pinches.
-3. Lose the hand mid-stroke; return still pinching; verify no ink until neutral and
-   fresh pinch. Unplug camera, reconnect, switch camera/mirror/ROI during drawing.
+3. Lose the hand briefly mid-stroke and return with an open index. Verify two
+   separate strokes. Repeat with a long loss, a different hand, a held pinch and
+   mouse takeover. Verify normal activation after expiration or a source change.
+   Unplug camera, reconnect, switch camera/mirror/ROI during drawing.
 4. Hold pinch on Clear: only dialog opens; fresh confirmation required. Cancel,
    focus another app, move over toolbar, and resume; no hidden/background ink.
 5. Close during camera read/inference/error; verify bounded worker cleanup and

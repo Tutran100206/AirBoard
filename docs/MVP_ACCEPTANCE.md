@@ -5,8 +5,9 @@ recognition after the tracking and geometry correction, then confirmed the
 single- and double-pinch modes worked but reported lag and sensitivity to the
 other fingers. The operator confirmed smoother motion after thumb-index
 retuning and reported that quick reversals could still end the drawing mode.
-The follow-up passed a generated reversal, hand-turn and edge-return regression.
-The revised motion and network-off gates still need a manual webcam trial.
+The follow-up passed generated reversal, hand-turn and edge-return regression.
+The pen can now resume after a brief detection gap. The revised motion,
+webcam recovery and network-off gates still need a manual trial.
 `main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
@@ -25,7 +26,8 @@ amber ROI.
 | Relax and move the unused fingers during a stroke | The open index follows motion and an aborted pinch cannot break the stroke or pull the cursor off course. | Follow-up landmark-to-Qt replay passed. Awaiting physical smoothness and response feedback. |
 | Quickly reverse direction, rotate the hand and cross the paper edge | A visible index can continue regardless of angle. The mode survives a tracked edge crossing and begins a separate stroke on return. | Worker and Qt regression passed. Awaiting webcam retest. |
 | Explicit pause | Pause ends the current edit and ignores gestures until Resume. The standalone diagnostics retain the fist pose. | Automated checks passed. Physical repetitions pending. |
-| Loss, re-entry still pinched, mouse takeover | Accepted samples commit once. Held pinch cannot bridge. Mouse can draw immediately. | Automated focus/loss/mouse/fault sequences passed. Physical trial not run. |
+| Brief loss with the same hand and fresh open index | The current pen stroke commits once. Within the 450 ms recovery window the pen can open a separate stroke after rearm. | Landmark-to-Qt replay with a two-frame gap passed. Physical trial pending. |
+| Long loss, wrong hand, held pinch, mouse takeover | No connecting segment. A held pinch waits for neutral and never draws by itself. Expired recovery and source changes clear the mode. | Automated identity, deadline, focus and mouse sequences passed. Physical trial pending. |
 | Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Modal replay passed in native Windows Qt after the focus fix. Manual tool and dialog trial pending. |
 | Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity evidence exists. Physical repetitions not run. |
 | Disconnect network after model setup | App starts, webcam inference and drawing work from local resources | Not run. No system network settings were changed. |

@@ -72,6 +72,10 @@ with adaptive position filtering applied to fresh open-index observations.
 The worker distinguishes a tracked index outside the ROI from lost tracking.
 Crossing the paper edge retires the draft. If the hand remains tracked, the owner
 keeps the selected mode and waits for an open index to start an independent draft.
+For a brief detection gap, the worker retains the last trusted hand observation
+for wrist and handedness matching. It publishes `recovering` without a point until neutral
+rearm succeeds. The owner finishes the old stroke immediately and retains only
+the selected pen mode throughout the bounded wait.
 Mouse and local commands retire any gesture epoch before editing. Clear keeps
 the worker alive solely for a new confirm/cancel gesture in its own modal;
 deactivation and camera faults retire input. The canvas measures capture return
@@ -156,12 +160,17 @@ sequenceDiagram
     U->>D: Start draft stroke at the index
     W->>U: Hover(id=17, index point)
     U->>D: Append valid point
-    W->>U: Lost (observed hand loss)
+    W->>U: Recovering without a pointer
     U->>H: Commit nonempty stroke once
     U->>D: Clear draft and pointer
     W->>W: Reset filter; acquire neutral
-    W->>U: Fresh neutral and a new pinch/release sequence
-    U->>D: Start independent draft when the mode is selected
+    alt Same hand returns with stable neutral within the window
+        W->>U: Hover with the fresh index position
+        U->>D: Start an independent draft on the paper
+    else Expiry, identity change, or camera fault
+        W->>U: Lost or session fault
+        U->>U: Clear the pen mode
+    end
 ```
 
 If no new packet arrives, the GUI watchdog performs the same end/reset operation.

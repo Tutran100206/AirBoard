@@ -126,6 +126,64 @@ def test_pinch_commit_end_and_neutral_reacquisition():
     assert drawing.history.undo_count == 2 and len(drawing.document.page.strokes) == 2
 
 
+def test_brief_loss_commits_pen_then_open_hover_starts_fresh_epoch_without_a_pinch():
+    drawing, router = setup_router()
+    arm(router)
+    started = start_pen(router)
+    move(router, message(started + 30, State.RECOVERING, Pose.UNKNOWN, point=None), None)
+    assert not router.active and drawing.history.undo_count == 1
+    move(router, message(started + 90, State.RECOVERING, Pose.PINCH, point=None), None)
+    assert not router.active
+    resumed = message(started + 240, State.HOVER, Pose.INDEX)
+    assert router.consume(resumed, BoardTarget.CANVAS, Point(75, 50), BRUSH) is None
+    assert drawing.preview.ink is not None and drawing.preview.ink.points == (Point(75, 50),)
+    assert drawing.document.page.strokes[0].points == (Point(50, 50),)
+    router.interrupt((started + 270) * 1_000_000)
+    assert drawing.history.undo_count == 2
+
+
+@pytest.mark.parametrize("boundary", ["mouse", "expired", "toolbar", "generation"])
+def test_pen_recovery_cannot_cross_a_boundary(boundary):
+    drawing, router = setup_router()
+    arm(router)
+    started = start_pen(router)
+    move(router, message(started + 30, State.RECOVERING, Pose.UNKNOWN, point=None), None)
+    generation, stamp = 1, started + 90
+    if boundary == "mouse":
+        router.interrupt((started + 60) * 1_000_000)
+    elif boundary == "toolbar":
+        move(router, message(started + 60, State.HOVER, Pose.INDEX), BoardTarget.CLEAR)
+    elif boundary == "generation":
+        generation = 2
+    else:
+        for offset in (130, 230, 330, 430):
+            move(
+                router, message(started + offset, State.RECOVERING, Pose.UNKNOWN, point=None), None
+            )
+        stamp = started + 490
+    open_index(router, stamp, stamp + 180, generation=generation)
+    assert not router.active and not router.recovering and drawing.history.undo_count == 1
+
+
+def test_brief_loss_does_not_reselect_eraser():
+    drawing, router = setup_router()
+    stroke = drawing.begin_pen(Point(20, 20), BRUSH.ink)
+    drawing.finish(stroke)
+    arm(router)
+    pinch(router)
+    open_index(router, 250, 280)
+    pinch(router, 310, identity=2)
+    open_index(router, 400, 430, identity=2)
+    assert router.erasing
+    move(router, message(460, State.RECOVERING, Pose.UNKNOWN, point=None), None)
+    for stamp in (490, 550, 610, 670):
+        router.consume(
+            message(stamp, State.HOVER, Pose.INDEX), BoardTarget.CANVAS, Point(20, 20), BRUSH
+        )
+    assert not router.active and not router.erasing and not router.recovering
+    assert len(drawing.document.page.strokes) == 1
+
+
 def test_mouse_boundary_discards_already_captured_neutral_and_held_pinch():
     drawing, router = setup_router()
     arm(router)
@@ -202,7 +260,7 @@ def test_open_palm_does_not_select_the_eraser():
     assert len(drawing.document.page.strokes) == 1 and drawing.history.undo_count == 1
 
 
-@pytest.mark.parametrize("loss", [State.LOST, State.PAUSED, State.REARMING])
+@pytest.mark.parametrize("loss", [State.LOST, State.PAUSED, State.REARMING, State.RECOVERING])
 def test_interruption_discards_first_tap_without_later_ink(loss):
     drawing, router = setup_router()
     arm(router)

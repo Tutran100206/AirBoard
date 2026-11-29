@@ -61,6 +61,7 @@ hand separately from other detections.
 | Diagnostic palm entry | >=3 samples AND >=180 ms | Used for worker diagnostics |
 | Fist pause entry | >=3 samples AND >=100 ms | Immediately stop ink on incompatible pose while pause settles |
 | Neutral/reacquisition gate | >=3 samples AND >=120 ms | Pinch open, pointer/navigation pose |
+| Brief pen recovery | <=450 ms from the first missing-hand observation | Includes an exclusive confident wrist match and the neutral gate |
 | Tracked pose transition | <=200 ms | Candidate dwell restarts after ambiguity. No board points are applied during this transition. |
 | Discrete-action cooldown | >=300 ms plus neutral rearm | Held gesture never repeats |
 | Stale observation watchdog | 150 ms | First UI tick after timeout ends the operation |
@@ -102,7 +103,7 @@ stateDiagram-v2
     Releasing --> Lost: hand absent / stale / camera error
     Hover --> Outside: tracked index leaves camera ROI
     Outside --> Hover: same hand returns with open index
-    Outside --> Lost: selected hand disappears
+    Outside --> Recovering: trusted hand briefly absent
     Erasing --> Rearming: activating pose released / target exit
     UiLatched --> Rearming: release
     Rearming --> Hover: stable neutral and cooldown elapsed
@@ -110,7 +111,10 @@ stateDiagram-v2
     Paused --> Rearming: neutral hand / explicit resume
     Drawing --> Lost: hand absent / stale / camera error
     Erasing --> Lost: hand absent / stale / camera error
-    Hover --> Lost: hand absent / stale / camera error
+    Hover --> Recovering: trusted hand briefly absent
+    Recovering --> Hover: matched hand with a fresh stable open index
+    Recovering --> Lost: expiry, untrusted hand or invalid observation
+    Hover --> Lost: untrusted hand / stale / camera error
     Lost --> Acquiring: fresh observations
     Acquiring --> Disabled: camera stopped
 ```
@@ -120,9 +124,9 @@ camera stop -> Disabled; invalid/lost/overflow -> Lost; external pause/dialog/fo
 lock -> Paused. They end any active transaction exactly once, reset the filter,
 invalidate its interaction ID, and clear candidates. Escape cancels drafts.
 
-Returning with fingers already pinched never starts a stroke: acquire a neutral
-pose first, then pinch again. This also applies after startup, camera/mirror/ROI
-change, dialog closure, hand switch, and mouse/gesture source switch.
+Returning with fingers already pinched never starts a stroke. After startup,
+camera/mirror/ROI changes, dialog closure, hand switches and mouse/gesture
+source changes, the board requires stable neutral and a fresh pinch.
 
 Record the pause reason. A fist-induced pause can leave after stable neutral;
 an explicit keyboard/button pause requires explicit resume. Focus/dialog locks
@@ -145,12 +149,22 @@ in that window, the mode waits for its release and toggles erasing. Otherwise,
 the next fresh open sample at or after the deadline toggles drawing. A single
 pinch while the eraser is selected leaves that mode in place. Nothing is applied
 while either sequence is pending. Only the open index follows the selected mode.
-Loss, focus changes and camera faults retire the mode and any pending pinch.
+Focus changes, camera faults and lost tracking outside the recovery window
+retire the mode and any pending pinch.
 Leaving the paper or calibrated region with the same tracked hand commits the
 current draft and preserves the already selected mode. A fresh open index starts
 a separate draft on return. Toolbar and modal targets cannot activate while the
 mode is suspended outside the paper. Completing a double pinch in erase mode
 returns to hover.
+
+On the first missing-hand frame, commit the accepted draft and clear the
+pointer and filter. If the pen mode was already selected, `recovering` can
+preserve that mode for 450 ms while fresh camera frames continue. The worker
+checks a single confident hand with matching handedness and a wrist position
+within the ordinary continuity limit. Recovery requires a fresh stable open
+index. The board then starts a new undoable stroke if that index is over the
+paper. Eraser mode, pending gesture commands, expired recovery, focus loss
+and input changes require normal activation.
 
 - Hit-test visible enabled controls before canvas. On target boundary crossing,
   finish current drawing/erasing and require release before another action.

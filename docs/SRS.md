@@ -12,7 +12,7 @@ tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 
 | CV-02 | M | Local Hand Landmarker outputs exactly 21 finite landmarks per accepted hand and handedness metadata; malformed observations cannot mutate canvas | Synthetic unit tests; model/hardware smoke |
 | CV-03 | M | Mirror applied once; camera preview and cursor agree. Calibration maps the selected rectangle to canvas bounds; points outside active region cannot start ink | Corner/center/aspect/DPI unit tests; manual mirror check |
 | CV-04 | M | Lock one active hand by configured preference and continuity; never switch controllers during an active interaction | Two-hand/crossing/loss sequences |
-| CV-05 | M | First observed absent/invalid active hand ends the interaction; recovery requires stable neutral and fresh activation; no connecting segment | Sequence integration assertion on separate stroke IDs |
+| CV-05 | M | First observed absent/invalid active hand ends the stroke. An active pen can resume in a separate stroke after a brief matched-hand recovery and stable neutral. Other losses require fresh activation. | Integration sequences with separate stroke IDs, recovery expiry and identity changes |
 | CV-06 | M | Stalled frames/inference older than 150 ms force end at the next UI watchdog tick, target <=25 ms scheduling overhead on responsive host | Injected clock; stalled-worker E2E |
 | CV-07 | M | Device disconnect stops input and shows recovery; retries use bounded backoff (0.5/1/2 s), then explicit retry | Fake camera exception sequence; manual unplug |
 | CV-08 | M | Show capture/inference/render FPS, processing time, and tracking/camera state separately | Timer/metric tests; UI inspection |

@@ -61,6 +61,7 @@ class GestureInput:
         self._pinch_id: int | None = None
         self._candidate: _Candidate | None = None
         self._off_canvas = False
+        self._recovery_started: int | None = None
         self._floor = self._last = -1
         self._generation: int | None = None
         self._last_activation = -(10**13)
@@ -92,6 +93,11 @@ class GestureInput:
         """The selected mode is waiting for the open pointer to return to the page."""
         return self._off_canvas
 
+    @property
+    def recovering(self) -> bool:
+        """A selected pen mode is waiting for the worker's neutral rearm."""
+        return self._recovery_started is not None
+
     def can_display(self, packet: Packet) -> bool:
         """Only the current, accepted generation may display a hand cursor."""
         return (
@@ -106,6 +112,7 @@ class GestureInput:
         self._pinch_id = None
         self._canvas.reset()
         self._off_canvas = False
+        self._recovery_started = None
         self.armed = False
         self._neutral_count = 0
         epoch, self._epoch = self._epoch, None
@@ -166,10 +173,41 @@ class GestureInput:
         if self._last >= 0 and stamp - self._last > self._settings.stale_ms * 1_000_000:
             self.interrupt(stamp - 1)
         self._last = stamp
-        if event.state in (State.LOST, State.PAUSED, State.DISABLED) or packet.pose == Pose.FIST:
+        started = self._recovery_started
+        if (
+            event.state in (State.LOST, State.PAUSED, State.DISABLED)
+            or packet.pose == Pose.FIST
+            or (
+                started is not None
+                and stamp - started > self._settings.hand_recovery_ms * 1_000_000
+            )
+        ):
             self.interrupt(stamp)
             return None
         try:
+            if event.state == State.RECOVERING:
+                if self._canvas.mode != CanvasMode.DRAW or self._canvas.pending:
+                    self.interrupt(stamp)
+                elif started is None:
+                    self._finish_epoch()
+                    self._recovery_started = stamp
+                    self._candidate = None
+                    self._off_canvas = False
+                    self.armed = False
+                    self._neutral_count = 0
+                return None
+            if started is not None:
+                if (
+                    target != BoardTarget.CANVAS
+                    or point is None
+                    or packet.pose != Pose.INDEX
+                    or event.state != State.HOVER
+                    or event.action != Action.NONE
+                ):
+                    self.interrupt(stamp)
+                    return None
+                self._recovery_started = None
+                self.armed = True
             if self._canvas.mode != CanvasMode.HOVER and not self._canvas.pending:
                 if event.state == State.OUTSIDE or (
                     target != BoardTarget.CANVAS and event.point is not None

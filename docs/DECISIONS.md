@@ -265,6 +265,14 @@ produce distinct states. Returning to the paper with the same tracked hand
 opens a separate edit in the selected mode. For large measured steps, retain
 filter responsiveness through signed velocity reversals.
 
+Operator feedback also requested automatic pen recovery after a brief detection
+gap. Commit the old edit on the first missing frame. An exclusive, confidently
+matched hand can rearm on fresh neutral within 450 ms. The Qt consumer keeps the
+selected pen mode, clears pending input, and creates a new drawing epoch when
+the pointer is back on the paper. The eraser and incomplete commands retire
+immediately. Stale capture, identity changes, expired recovery and source
+boundaries retain the normal rearm and activation requirement.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

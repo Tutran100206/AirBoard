@@ -92,6 +92,7 @@ class VisionSettings:
     palm_ms: int = 180
     fist_ms: int = 100
     neutral_ms: int = 120
+    hand_recovery_ms: int = 450
     transition_ms: int = 200
     cooldown_ms: int = 300
     stale_ms: int = 150

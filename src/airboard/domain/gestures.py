@@ -132,8 +132,29 @@ class HandSelector:
         self._label = None
         self._exclusive = False
 
-    def select(self, hands: tuple[Hand, ...], width: int = 1, height: int = 1) -> Hand | None:
+    @property
+    def can_recover(self) -> bool:
+        """A brief gap can only preserve an exclusive, confidently labeled wrist anchor."""
+        previous = self._previous
+        return (
+            self._exclusive
+            and previous is not None
+            and previous.handedness == self._label
+            and previous.score >= self._settings.handedness_score
+        )
+
+    def select(
+        self, hands: tuple[Hand, ...], width: int = 1, height: int = 1, *, recovering: bool = False
+    ) -> Hand | None:
         """Select at most one hand; never switch identity within the same call."""
+        if recovering and (
+            not self.can_recover
+            or len(hands) != 1
+            or hands[0].handedness != self._label
+            or hands[0].score < self._settings.handedness_score
+        ):
+            self.reset()
+            return None
         previous = self._previous
         exclusive, self._exclusive = self._exclusive, len(hands) == 1
         self._previous = None
@@ -164,6 +185,7 @@ class HandSelector:
             limit = self._settings.wrist_jump
             if (
                 self._fast_motion
+                and not recovering
                 and exclusive
                 and self._exclusive
                 and previous.handedness == selected.handedness == self._label

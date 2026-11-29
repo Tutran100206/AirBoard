@@ -123,6 +123,57 @@ def test_whiteboard_pointer_tracks_fast_same_hand_turn_and_reports_roi_exit():
     assert pipeline.process(frame(6, 252_000_000), (opposite,))[1].state == State.LOST
 
 
+def test_whiteboard_reacquires_fresh_open_index_after_brief_loss():
+    pipeline = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
+    sample = hand()
+    moved = replace(
+        sample, landmarks=tuple(replace(joint, x=joint.x + 0.12) for joint in sample.landmarks)
+    )
+    for stamp in (0, 60, 120):
+        pipeline.process(frame(stamp, stamp * 1_000_000), (sample,))
+    _, missing = pipeline.process(frame(150, 150_000_000), ())
+    assert missing.state == State.RECOVERING and missing.point is None
+    for stamp in (180, 210):
+        _, held = pipeline.process(frame(stamp, stamp * 1_000_000), (hand(Pose.PINCH, 0.2),))
+        assert held.state == State.RECOVERING and held.point is None
+    for stamp in (240, 270, 300, 330):
+        _, waiting = pipeline.process(frame(stamp, stamp * 1_000_000), (moved,))
+        assert waiting.state == State.RECOVERING
+    _, returned = pipeline.process(frame(360, 360_000_000), (moved,))
+    assert returned.state == State.HOVER
+    assert returned.point == Point(moved.landmarks[8].x, moved.landmarks[8].y)
+
+
+@pytest.mark.parametrize("interruption", ["other", "multiple", "uncertain", "distant", "expired"])
+def test_whiteboard_recovery_rejects_untrusted_hand_or_expired_window(interruption):
+    pipeline = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
+    sample = hand()
+    for stamp in (0, 60, 120):
+        pipeline.process(frame(stamp, stamp * 1_000_000), (sample,))
+    assert pipeline.process(frame(150, 150_000_000), ())[1].state == State.RECOVERING
+    candidates = {
+        "other": (replace(sample, handedness="Left"),),
+        "multiple": (sample, replace(sample, handedness="Left")),
+        "uncertain": (replace(sample, score=0.55),),
+        "distant": (
+            replace(
+                sample,
+                landmarks=tuple(replace(joint, x=joint.x + 0.26) for joint in sample.landmarks),
+            ),
+        ),
+        "expired": (sample,),
+    }
+    stamp = 180
+    if interruption == "expired":
+        for empty in (250, 350, 450, 550):
+            assert (
+                pipeline.process(frame(empty, empty * 1_000_000), ())[1].state == State.RECOVERING
+            )
+        stamp = 610
+    _, failed = pipeline.process(frame(stamp, stamp * 1_000_000), candidates[interruption])
+    assert failed.state == State.LOST and failed.point is None
+
+
 class FakeWorker:
     def __init__(self):
         self.alive = True

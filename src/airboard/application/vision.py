@@ -108,7 +108,29 @@ class VisionPipeline:
         )
         self._filter = smoothing or OneEuroFilter(settings)
         self._previous: tuple[int, int, int, int] | None = None
+        self._recovery_started: int | None = None
         self.active_hand: Hand | None = None
+
+    def _select_hand(self, frame: Frame, hands: tuple[Hand, ...]) -> tuple[Hand | None, bool]:
+        stamp = frame.captured_ns
+        if (
+            self._pointer_only
+            and self._recovery_started is None
+            and not hands
+            and self.machine.state
+            in (State.HOVER, State.OUTSIDE, State.TRANSITION, State.PINCH_PENDING)
+            and self._selector.can_recover
+        ):
+            self._recovery_started = stamp
+        started = self._recovery_started
+        if started is None:
+            return self._selector.select(hands, frame.width, frame.height), False
+        if stamp - started > self._settings.hand_recovery_ms * 1_000_000:
+            return None, False
+        if not hands:
+            return None, True
+        selected = self._selector.select(hands, frame.width, frame.height, recovering=True)
+        return selected, selected is not None
 
     def process(self, frame: Frame, hands: tuple[Hand, ...]) -> tuple[Pose, Interaction]:
         """Reject gaps/resize/identity changes before they can contribute ink points."""
@@ -121,9 +143,10 @@ class VisionPipeline:
         ):
             self._selector.reset()
             self._filter.reset()
+            self._recovery_started = None
             self.active_hand = None
             return Pose.UNKNOWN, self.machine.invalidate()
-        selected = self._selector.select(hands, frame.width, frame.height)
+        selected, recovering = self._select_hand(frame, hands)
         self.active_hand = selected
         if selected is None:
             pose, ratio, point = Pose.UNKNOWN, 1.0, None
@@ -133,7 +156,9 @@ class VisionPipeline:
             point = self._mapper.normalize(Point(selected.landmarks[8].x, selected.landmarks[8].y))
         stamp = frame.captured_ns
         if self._pointer_only:
-            interaction = self.machine.step(pose, ratio, point, stamp, tracked=selected is not None)
+            interaction = self.machine.step(
+                pose, ratio, point, stamp, tracked=selected is not None, recovering=recovering
+            )
             if interaction.state == State.HOVER and pose in (Pose.INDEX, Pose.PINCH):
                 pose = Pose.INDEX
                 if interaction.point is not None:
@@ -150,10 +175,15 @@ class VisionPipeline:
         if interaction.action == Action.END or interaction.state in (
             State.LOST,
             State.OUTSIDE,
+            State.RECOVERING,
             State.REARMING,
             State.TRANSITION,
         ):
             self._filter.reset()
+        if self._recovery_started is not None and interaction.state != State.RECOVERING:
+            self._recovery_started = None
+            if interaction.state != State.HOVER:
+                self._selector.reset()
         return pose, interaction
 
 

@@ -28,6 +28,7 @@ class Replay:
     def __init__(self, qtbot, tmp_path):
         self.now = perf_counter_ns() - 5_000_000_000
         self.sequence = 0
+        self.vision = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
         self.drawing = DrawingSession(CommandManager(CanvasDocument.blank()))
         self.worker = FakeWorker()
         self.session = VisionSession(lambda _: self.worker, lambda: self.now, VisionSettings())
@@ -74,6 +75,26 @@ class Replay:
     def lose(self, identity=1):
         self.feed(State.LOST, Pose.UNKNOWN, Action.END, None, identity)
 
+    def observe(self, sample: Hand | None, x: float = PAPER.x) -> Pose:
+        hands = ()
+        if sample is not None:
+            tip = sample.landmarks[8]
+            points = tuple(
+                Landmark(x + (p.x - tip.x) * 0.45, PAPER.y + (p.y - tip.y) * 0.45, p.z)
+                for p in sample.landmarks
+            )
+            hands = (replace(sample, landmarks=points),)
+        self.now += 33_333_333
+        self.sequence += 1
+        stamp = self.now - 10_000
+        frame = Frame(self.sequence, stamp, 8, 8, bytes(192))
+        pose, event = self.vision.process(frame, hands)
+        self.worker.items = (
+            Packet(1, frame.sequence, frame.sequence, stamp, stamp + 1, 0, 0, pose, event),
+        )
+        self.panel._tick()
+        return pose
+
 
 @pytest.fixture
 def replay(qtbot, tmp_path):
@@ -108,34 +129,14 @@ def test_pinch_marks_qt_canvas_lost_hand_and_mouse_preemption(qtbot, replay):
 
 
 def test_thumb_index_control_draws_and_erases_with_other_fingers_open(replay):
-    vision = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
     board, drawing = replay.window, replay.drawing
+    observe = replay.observe
     neutral = relaxed_palm()
     points = list(neutral.landmarks)
     points[6:9] = [points[5]] * 3
     ambiguous = replace(neutral, landmarks=tuple(points))
     curled = curved_pinch()
     pinch = replace(curled, landmarks=(*curled.landmarks[:9], *neutral.landmarks[9:]))
-
-    def observe(sample: Hand | None, x: float = PAPER.x) -> Pose:
-        hands = ()
-        if sample is not None:
-            tip = sample.landmarks[8]
-            points = tuple(
-                Landmark(x + (p.x - tip.x) * 0.45, PAPER.y + (p.y - tip.y) * 0.45, p.z)
-                for p in sample.landmarks
-            )
-            hands = (replace(sample, landmarks=points),)
-        replay.now += 33_333_333
-        replay.sequence += 1
-        stamp = replay.now - 10_000
-        frame = Frame(replay.sequence, stamp, 8, 8, bytes(192))
-        pose, event = vision.process(frame, hands)
-        replay.worker.items = (
-            Packet(1, frame.sequence, frame.sequence, stamp, stamp + 1, 0, 0, pose, event),
-        )
-        replay.panel._tick()
-        return pose
 
     for _ in range(5):
         observe(neutral)
@@ -158,6 +159,8 @@ def test_thumb_index_control_draws_and_erases_with_other_fingers_open(replay):
     assert board.hand_status.text() == "Hand drawing" and drawing.history.undo_count == 0
     observe(None)
     assert len(drawing.document.page.strokes) == 1 and drawing.history.undo_count == 1
+    for _ in range(14):
+        observe(None)
     for _ in range(5):
         observe(pinch)
     assert drawing.preview.ink is None and board.hand_status.text() == "Point to rearm"
@@ -198,6 +201,37 @@ def test_leaving_and_returning_to_paper_preserves_mode_without_bridging(replay):
     assert max(p.x for p in first.points) < min(p.x for p in second.points)
     replay.neutral()
     assert drawing.preview.ink is None and board.hand_status.text() == "Hand ready"
+
+
+def test_brief_detection_gap_resumes_pen_with_a_separate_stroke(replay):
+    board, drawing = replay.window, replay.drawing
+    neutral = relaxed_palm()
+    pinch = curved_pinch()
+    for _ in range(5):
+        replay.observe(neutral)
+    for _ in range(3):
+        replay.observe(pinch)
+    for _ in range(18):
+        replay.observe(neutral)
+    replay.observe(neutral, PAPER.x + 0.02)
+    replay.observe(None)
+    replay.observe(None)
+    assert board.hand_status.text() == "Waiting for hand"
+    assert drawing.preview.ink is None and board.canvas._gesture is None
+    (first,) = drawing.document.page.strokes
+    assert len(first.points) == 2 and drawing.history.undo_count == 1
+    for _ in range(4):
+        replay.observe(neutral, PAPER.x + 0.12)
+        assert drawing.preview.ink is None
+    replay.observe(neutral, PAPER.x + 0.12)
+    assert board.hand_status.text() == "Hand drawing"
+    replay.observe(neutral, PAPER.x + 0.14)
+    replay.observe(None)
+    _, second = drawing.document.page.strokes
+    assert len(second.points) == 2 and max(p.x for p in first.points) < min(
+        p.x for p in second.points
+    )
+    assert drawing.history.undo_count == 2
 
 
 def test_actual_toolbar_modal_requires_a_fresh_pinch_clear_then_undo(qtbot, replay):
