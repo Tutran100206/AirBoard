@@ -16,8 +16,9 @@ standing near a display without a stylus. Mouse and keyboard offer equal access
 when tracking is unavailable, tiring, or inconvenient.
 
 Typical journey: launch in mouse mode -> explicitly start/select camera -> see
-tracking and calibration feedback -> point and pinch to draw -> release to move
--> open palm to erase -> undo a mistake -> pause with fist or keyboard. Export
+tracking and calibration feedback -> pinch and release to draw with the index
+-> pinch to stop -> double pinch to enter or leave erasing -> undo a mistake
+-> pause with fist or keyboard. Export
 and reopening saved boards join this journey after the MVP is stable.
 
 ## Scope and milestones
@@ -59,7 +60,7 @@ See [SRS](SRS.md) for measurable checks and [roadmap](ROADMAP.md) for exit gates
 | Low light/occlusion, hand identity swaps | Fail closed, immediate end on observed loss, new interaction epoch; CV + hardware QA |
 | Camera driver blocks on read/release | Isolated vision process, bounded shutdown and restart; infrastructure + QA |
 | Jitter versus filtering/debounce lag | Adjustable normalized-space filter; report steady-state and activation latency separately |
-| Accidental palm erasing or confirmation | Longer palm entry, visible tool state, undo; contextual pinch and release-to-rearm |
+| Accidental erasing or confirmation | Two debounced pinch-release cycles for eraser mode, visible tool state, undo and fresh clear confirmation |
 | API/ABI changes and duplicate cv2 wheels | Exact candidate versions, resolver evidence, Phase 1 import/pip checks |
 | SDK telemetry or missing model resource | Verify/disable metrics as needed, no runtime fetch, network-disabled acceptance |
 | Packaging/licensing and model redistribution | License inventory and model digest before packaging; clean-machine gate |

@@ -733,13 +733,12 @@ class WhiteboardWindow(QMainWindow):
         brush = Brush(
             InkStyle(_COLORS[self._color_index][2], self._ink_width),
             self._eraser_radius,
-            self._tool == Tool.ERASER,
         )
         for packet in packets:
             event = packet.interaction
             point = (
                 event.point
-                if packet.pose != Pose.UNKNOWN or event.state == State.TRANSITION
+                if packet.pose != Pose.UNKNOWN or event.state in (State.TRANSITION, State.RELEASING)
                 else None
             )
             target, document_point = self._route(point)
@@ -754,7 +753,7 @@ class WhiteboardWindow(QMainWindow):
             self.canvas.show_gesture(
                 document_point,
                 self._gestures.active,
-                self._gestures.erasing or brush.erase,
+                self._gestures.erasing,
                 packet.captured_ns if document_point is not None else None,
             )
             self._show_hand_target(target)
@@ -766,7 +765,13 @@ class WhiteboardWindow(QMainWindow):
                 break
         if self._drawing.history.revision != before:
             self._refresh_document()
-        if self._gestures.active:
+        if self._gestures.waiting_for_release:
+            status = "Release pinch"
+        elif self._gestures.choosing_mode:
+            status = (
+                "Pinch again to exit eraser" if self._gestures.erasing else "Pinch again for eraser"
+            )
+        elif self._gestures.active:
             status = "Hand erasing" if self._gestures.erasing else "Hand drawing"
         else:
             status = "Hand ready" if self._gestures.armed else "Point to rearm"

@@ -39,13 +39,22 @@ remain available if the camera fails.
 
 ## Hand drawing on the Phase 5 branch
 
-Point with one index finger until **Hand ready**, then pinch thumb to index to
-draw with the selected tool. Release and point again before showing an open palm
-to temporarily erase. A brief change of pose can show `transition` in the camera
-panel while the tracked hand stays ready. A fist finishes
-the active edit and pauses it until neutral. **Pause gestures** holds the gate
-closed until explicit resume. Pressing the mouse ends the hand draft before the
-mouse starts its own. A new hand draft requires a fresh neutral pose and pinch.
+Point with one index finger until **Hand ready**. Keep your hand within the canvas
+region for both the closed and open parts of each pinch.
+
+- Pinch thumb to index once and release. Keep the index extended until
+  **Hand drawing** appears, then move it to draw. Pinch again to stop the stroke.
+- Pinch and release twice in quick succession to switch to **Hand erasing**.
+  Move the open index over the ink. Repeat the double pinch to exit erasing.
+  A single pinch in eraser mode leaves the eraser selected.
+- Between the two pinches, open the fingers briefly so their release is visible
+  to the camera. The second pinch must begin within 450 ms of the first confirmed
+  release. The same window distinguishes a single pinch from a double.
+
+A fist or tracking loss ends the active edit and clears the selected hand mode.
+**Pause gestures** holds the gate closed until explicit resume. Pressing the
+mouse ends the hand draft before the mouse starts its own. Starting another
+hand edit after a boundary requires a new pinch sequence.
 
 Within the amber preview rectangle, the upper 82% maps to the canvas and the
 lower 14% maps horizontally to toolbar buttons. The strip between the two regions

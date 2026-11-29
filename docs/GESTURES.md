@@ -16,12 +16,12 @@ Finger extension uses joint angles and relative tip-to-wrist reach.
 
 | Pose | Eligibility | Action/context |
 | --- | --- | --- |
-| Index pointing | Index extended; middle/ring/pinky folded; pinch open | Move cursor, no ink |
-| Pinch | Ratio reaches the entry threshold; index reaches beyond its knuckle; either the index bends or at least one other finger is partially closed | Use selected canvas tool (pen/eraser); activate focused AirBoard control once |
-| Two fingers | Index + middle extended; ring/pinky folded; pinch open | Navigate without drawing |
-| Open palm | Four fingers open with sufficient reach, including relaxed bends; thumb separated | Temporary eraser while held on canvas |
+| Index pointing | Index extended; middle/ring/pinky folded; pinch open | Move cursor and apply the selected hand mode |
+| Pinch | Ratio reaches the entry threshold; index reaches beyond its knuckle; either the index bends or at least one other finger is partially closed | One or two completed pinches select the canvas mode. A control accepts one stable pinch. |
+| Two fingers | Index + middle extended; ring/pinky folded; pinch open | Hover and finish any current draft |
+| Open palm | Four fingers open with sufficient reach, including relaxed bends; thumb separated | Show palm intent in standalone diagnostics. On the board, end editing and rearm. |
 | Fist | Four fingers folded, including index; no valid pinch geometry | Pause interactions; visible paused status |
-| Unknown/ambiguous | Contradictory, invalid, or insufficient geometry | End active mutation immediately. An armed, idle, continuously tracked hand can pass briefly through an ambiguous pose. |
+| Unknown/ambiguous | Contradictory, invalid, or insufficient geometry | Suppress edits. A continuously tracked hand can pass briefly through an ambiguous pose. |
 
 Priority: invalid/stale/lost -> external pause/focus/dialog lock -> fist -> valid
 pinch -> open palm -> two fingers -> index -> unknown. Fist and pinch must first
@@ -45,21 +45,24 @@ Preview identifies the active hand separately from other detections.
 | Handedness score for preference assignment | 0.7 | Below this, retain continuity or defer selection |
 | Pinch enter / leave ratio | <=0.25 / >=0.40 | Palm-normalized hysteresis |
 | Pinch entry | >=3 consecutive samples AND >=60 ms | Fresh valid observations, same hand |
-| Palm eraser entry | >=3 samples AND >=180 ms | Longer hold limits accidental erasing |
+| Pinch release | >=3 consecutive samples AND >=60 ms | Fresh open pointer pose on the same hand |
+| Double pinch | Second onset within 450 ms of the first confirmed release | Both pinches need a debounced entry and release |
+| Diagnostic palm entry | >=3 samples AND >=180 ms | Used for worker diagnostics |
 | Fist pause entry | >=3 samples AND >=100 ms | Immediately stop ink on incompatible pose while pause settles |
 | Neutral/reacquisition gate | >=3 samples AND >=120 ms | Pinch open, pointer/navigation pose |
-| Tracked pose transition | <=200 ms | Only after arming and before an edit. Candidate sample count and dwell restart after ambiguity. |
+| Tracked pose transition | <=200 ms | Candidate dwell restarts after ambiguity. No board points are applied during this transition. |
 | Discrete-action cooldown | >=300 ms plus neutral rearm | Held gesture never repeats |
 | Stale observation watchdog | 150 ms | First UI tick after timeout ends the operation |
 | One Euro min cutoff / beta / derivative cutoff | 1.0 Hz / 0.02 / 1.0 Hz | Normalized active-region coordinates; tune by measured jitter/lag |
 
 Elapsed time and a minimum observation count are both required; frame count alone
 changes behavior with FPS. Missing/out-of-order samples reset candidate stability.
-Pinch exit at the leave threshold ends drawing immediately on the first valid
-release observation. Safety exit has no debounce; re-entry still needs a new gate.
-Do not continue appending points while an incompatible/unknown pose is pending.
+The first definitive pinch observation stops the canvas draft before the mode
+command is confirmed. Worker pinch exit happens immediately on an incompatible
+pose or at the leave threshold; a confirmed release still needs fresh open
+samples. Safety exits take effect immediately.
 
-## State machine
+## Worker state machine
 
 ```mermaid
 stateDiagram-v2
@@ -81,7 +84,11 @@ stateDiagram-v2
     Hover --> PalmPending: open palm candidate
     PalmPending --> Erasing: entry gate / canvas target
     PalmPending --> Rearming: candidate changed
-    Drawing --> Rearming: release / incompatible / target exit
+    Drawing --> Releasing: tracked pinch opens
+    Drawing --> Rearming: incompatible pose or target exit
+    Releasing --> Hover: stable open fingers
+    Releasing --> Rearming: timeout or incompatible pose
+    Releasing --> Lost: hand absent / stale / camera error
     Erasing --> Rearming: activating pose released / target exit
     UiLatched --> Rearming: release
     Rearming --> Hover: stable neutral and cooldown elapsed
@@ -97,8 +104,7 @@ stateDiagram-v2
 Global guards apply from every state even where diagram arrows are omitted:
 camera stop -> Disabled; invalid/lost/overflow -> Lost; external pause/dialog/focus
 lock -> Paused. They end any active transaction exactly once, reset the filter,
-invalidate its interaction ID, and clear candidates. Fist/unknown pose during a
-mutation ends it before any stable new-state transition. Escape cancels drafts.
+invalidate its interaction ID, and clear candidates. Escape cancels drafts.
 
 Returning with fingers already pinched never starts a stroke: acquire a neutral
 pose first, then pinch again. This also applies after startup, camera/mirror/ROI
@@ -115,8 +121,18 @@ Phase 5 adds a GUI-owner consumer of validated worker packets. It splits the
 normalized ROI into canvas (upper 82%), a noninteractive gap, and toolbar (lower
 14%). The toolbar region uses the visible/enabled Qt tool button bounds and a
 stable target over the pinch entry interval. The standalone diagnostics window
-continues to show raw intents. Two fingers move the pointer without drawing;
-pan/zoom actions remain in Phase 6.
+continues to show worker intents such as `drawing` for a held pinch and `erasing`
+for a palm. Two fingers move the pointer without applying the selected hand mode.
+Pan and zoom remain in Phase 6.
+
+On the canvas, single and double pinches are interpreted by a separate mode FSM.
+The first completed pinch opens the 450 ms window. If the next valid pinch starts
+in that window, the mode waits for its release and toggles erasing. Otherwise,
+the next fresh open sample at or after the deadline toggles drawing. A single
+pinch while the eraser is selected leaves that mode in place. Nothing is applied
+while either sequence is pending. Only the open index follows the selected mode.
+Loss, focus changes, camera faults and exit from the canvas retire the mode and
+any pending pinch. Completing a double pinch in erase mode returns to hover.
 
 - Hit-test visible enabled controls before canvas. On target boundary crossing,
   finish current drawing/erasing and require release before another action.

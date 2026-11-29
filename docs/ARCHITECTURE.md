@@ -65,7 +65,9 @@ No camera or inference code runs on the UI thread.
 
 Phase 5 routes worker intents on the Qt owner thread using the same drawing
 session as mouse input. The worker remains independent of UI layout. The owner
-checks generation, capture-cutover time, local neutral and target stability.
+checks generation, capture-cutover time, local neutral and target stability. A
+domain mode FSM interprets debounced pinch/release cycles captured within the
+canvas. Fresh open-index samples drive the selected mode.
 Mouse and local commands retire any gesture epoch before editing. Clear keeps
 the worker alive solely for a new confirm/cancel gesture in its own modal;
 deactivation and camera faults retire input. The canvas measures capture return
@@ -143,15 +145,17 @@ sequenceDiagram
     participant D as DrawingEngine
     participant H as CommandManager
     W->>U: Begin(id=17, neutral-rearmed pinch)
-    U->>D: Start draft stroke
-    W->>U: Update(id=17, point)
+    W->>U: Confirmed release, followed by open index
+    U->>U: Resolve single pinch after 450 ms
+    U->>D: Start draft stroke at the index
+    W->>U: Hover(id=17, index point)
     U->>D: Append valid point
-    W->>U: End(id=17, observed hand loss)
+    W->>U: Lost (observed hand loss)
     U->>H: Commit nonempty stroke once
     U->>D: Clear draft and pointer
     W->>W: Reset filter; acquire neutral
-    W->>U: Begin(id=18, fresh stable pinch)
-    U->>D: Start independent draft
+    W->>U: Fresh neutral and a new pinch/release sequence
+    U->>D: Start independent draft when the mode is selected
 ```
 
 If no new packet arrives, the GUI watchdog performs the same end/reset operation.

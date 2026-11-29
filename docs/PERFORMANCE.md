@@ -90,8 +90,9 @@ See [MVP acceptance](MVP_ACCEPTANCE.md) for raw evidence, resources and limits.
 | Shutdown | Cooperative 2 s deadline then owned worker termination if needed | Real spawned hang fixture passed |
 | Constant-workload memory | No unbounded growth; investigate >10% RSS increase after warmup over 60 min | Not measured |
 
-The palm's 180 ms intentional entry gate is longer than the steady-state latency
-target. Do not hide it in average latency or claim every activation is <100 ms.
+The canvas mode uses separate entry and release gates of 60 ms each and at least
+three samples. A single pinch also waits through the 450 ms window for a possible
+second pinch. Report those activation delays separately from steady-state latency.
 Capture timestamps taken after `read()` underestimate sensor-to-application delay;
 physical latency needs a separate hardware measurement.
 

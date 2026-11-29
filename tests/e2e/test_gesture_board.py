@@ -17,7 +17,7 @@ from airboard.domain.gesture_state import Action, Interaction, State
 from airboard.domain.vision import Hand, Landmark, Pose, VisionSettings
 from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
 from airboard.presentation.whiteboard_window import WhiteboardWindow
-from tests.fixtures.vision import curved_pinch, hand, relaxed_palm
+from tests.fixtures.vision import curved_pinch, hand
 from tests.unit.test_vision_pipeline import FakeWorker
 
 LEFT = Qt.MouseButton.LeftButton
@@ -65,6 +65,12 @@ class Replay:
         self.feed(State.PINCH_PENDING, Pose.PINCH, point=point)
         self.feed(State.DRAWING, Pose.PINCH, Action.BEGIN, point, identity)
 
+    def start_pen(self, point=PAPER, identity=1):
+        self.pinch(point, identity)
+        self.feed(State.RELEASING, Pose.INDEX, Action.END, point, identity)
+        for _ in range(15):
+            self.feed(State.HOVER, Pose.INDEX, point=point, identity=identity)
+
     def lose(self, identity=1):
         self.feed(State.LOST, Pose.UNKNOWN, Action.END, None, identity)
 
@@ -77,9 +83,9 @@ def replay(qtbot, tmp_path):
 def test_pinch_marks_qt_canvas_lost_hand_and_mouse_preemption(qtbot, replay):
     board, drawing = replay.window, replay.drawing
     replay.neutral()
-    replay.pinch()
+    replay.start_pen()
     assert drawing.preview.ink is not None and board.canvas._gesture is not None
-    replay.feed(State.DRAWING, Pose.PINCH, Action.UPDATE, Point(0.45, 0.50))
+    replay.feed(State.HOVER, Pose.INDEX, point=Point(0.45, 0.50))
     board.canvas.grab()
     assert (
         board.canvas._gesture_timing.total > 0 and "Capture→paint" in board.canvas.gesture_metrics()
@@ -93,7 +99,7 @@ def test_pinch_marks_qt_canvas_lost_hand_and_mouse_preemption(qtbot, replay):
     assert len(drawing.document.page.strokes) == 2 and drawing.preview.ink is None
     replay.lose()
     replay.neutral()
-    replay.pinch(Point(0.75, 0.37), identity=2)
+    replay.start_pen(Point(0.75, 0.37), identity=2)
     replay.lose(identity=2)
     assert len(drawing.document.page.strokes) == 3
     first, manual, last = drawing.document.page.strokes
@@ -109,7 +115,6 @@ def test_tracked_pose_changes_draw_and_erase_through_real_pipeline(replay):
     points[18] = points[17]
     ambiguous = replace(neutral, landmarks=tuple(points))
     pinch = curved_pinch()
-    palm = relaxed_palm()
 
     def observe(sample: Hand | None, x: float = PAPER.x) -> Pose:
         hands = ()
@@ -138,8 +143,13 @@ def test_tracked_pose_changes_draw_and_erase_through_real_pipeline(replay):
     assert board.hand_status.text() == "Hand ready"
     for _ in range(3):
         observe(pinch)
+    assert board.hand_status.text() == "Release pinch"
+    assert drawing.preview.ink is None
+    assert observe(ambiguous) == Pose.UNKNOWN
+    for _ in range(18):
+        observe(neutral)
     assert board.hand_status.text() == "Hand drawing"
-    observe(pinch, PAPER.x + 0.012)
+    observe(neutral, PAPER.x + 0.012)
     observe(None)
     assert len(drawing.document.page.strokes) == 1 and drawing.history.undo_count == 1
     for _ in range(5):
@@ -148,10 +158,19 @@ def test_tracked_pose_changes_draw_and_erase_through_real_pipeline(replay):
     for _ in range(5):
         observe(neutral)
     assert observe(ambiguous) == Pose.UNKNOWN
-    for _ in range(7):
-        observe(palm)
+    for _ in range(2):
+        for _ in range(3):
+            observe(pinch)
+        for _ in range(3):
+            observe(neutral)
     assert board.hand_status.text() == "Hand erasing"
-    observe(None)
+    for _ in range(2):
+        for _ in range(3):
+            observe(pinch)
+        for _ in range(3):
+            observe(neutral)
+    assert board.hand_status.text() == "Hand ready"
+    assert drawing.preview.ink is None and not drawing.preview.erased_ids
     assert not drawing.document.page.strokes and drawing.history.undo_count == 2
 
 
@@ -189,7 +208,7 @@ def test_actual_toolbar_modal_requires_a_fresh_pinch_clear_then_undo(qtbot, repl
 def test_camera_latch_and_explicit_pause_force_release_to_rearm(qtbot, replay):
     board, drawing = replay.window, replay.drawing
     replay.neutral()
-    replay.pinch()
+    replay.start_pen()
     qtbot.mouseClick(board.pause_button, LEFT)
     assert len(drawing.document.page.strokes) == 1 and board.pause_button.isChecked()
     replay.lose()
@@ -203,7 +222,7 @@ def test_camera_latch_and_explicit_pause_force_release_to_rearm(qtbot, replay):
     assert not board._gestures.active
     replay.lose(identity=2)
     replay.neutral()
-    replay.pinch(identity=3)
+    replay.start_pen(identity=3)
     replay.worker.error = "Camera disconnected."
     replay.panel._tick()
     assert replay.session.state == SessionState.STOPPING

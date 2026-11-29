@@ -192,6 +192,21 @@ def test_hysteresis_immediate_exit_and_target_change():
     assert feed(m, Pose.PINCH, [540], 0.2, Target.CONTROL)[0].action == Action.END
 
 
+def test_release_requires_visible_open_fingers_and_real_loss_aborts_it():
+    machine = GestureMachine(VisionSettings())
+    feed(machine, Pose.INDEX, [0, 60, 120])
+    feed(machine, Pose.PINCH, [150, 180, 210], 0.2)
+    released = feed(machine, Pose.UNKNOWN, [240])[0]
+    assert released.action == Action.END and released.state == State.RELEASING
+    assert feed(machine, Pose.PINCH, [270], 0.2)[0].state == State.RELEASING
+    assert feed(machine, Pose.INDEX, [300, 330], 1.0)[-1].state == State.RELEASING
+    assert feed(machine, Pose.INDEX, [360], 1.0)[0].state == State.HOVER
+    assert feed(machine, Pose.PINCH, [390, 420, 450], 0.2)[-1].action == Action.BEGIN
+    assert feed(machine, Pose.UNKNOWN, [480])[0].state == State.RELEASING
+    assert machine.step(Pose.UNKNOWN, 1.0, None, 510_000_000).state == State.LOST
+    assert feed(machine, Pose.PINCH, [540, 570, 600], 0.2)[-1].action == Action.NONE
+
+
 def test_held_control_once_explicit_pause_and_palm():
     m = GestureMachine(VisionSettings())
     feed(m, Pose.INDEX, [0, 60, 120], target=Target.CONTROL)

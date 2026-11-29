@@ -15,29 +15,38 @@ from airboard.application.settings import SettingsSession
 from airboard.application.vision import SessionState, VisionSession
 from airboard.domain.canvas import CanvasDocument
 from airboard.domain.commands import CommandManager
+from airboard.domain.vision import Pose
 from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
 from airboard.infrastructure.vision_worker import ProcessWorker, run_worker
 from airboard.presentation.whiteboard_window import WhiteboardWindow
-from benchmarks.vision_baseline import SETTINGS, SyntheticCamera, SyntheticTracker
+from benchmarks.vision_baseline import SETTINGS, SyntheticCamera
+from tests.fixtures.vision import hand
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class MovingHand(SyntheticTracker):
-    """Shift the generated wrist and landmarks gradually within each pinch."""
+class MovingHand:
+    """Toggle the pen, move the open index, then pinch again to finish."""
+
+    def __init__(self):
+        self.index = hand()
+        self.pinch = hand(Pose.PINCH, 0.2)
 
     def detect(self, frame):
-        hands = super().detect(frame)
-        if not hands:
-            return hands
-        (hand,) = hands
-        offset = max(0, frame.sequence % 45 - 15) * 0.006
+        position = frame.sequence % 75
+        if position >= 73:
+            return ()
+        sample = self.pinch if 9 <= position < 15 or 55 <= position < 61 else self.index
+        offset = min(26, max(0, position - 28)) * 0.006
         return (
             replace(
-                hand,
-                landmarks=tuple(replace(point, x=point.x + offset) for point in hand.landmarks),
+                sample,
+                landmarks=tuple(replace(point, x=point.x + offset) for point in sample.landmarks),
             ),
         )
+
+    def close(self):
+        """Synthetic tracker has no native graph."""
 
 
 def replay_entry(channels, generation, camera, settings, model_path):

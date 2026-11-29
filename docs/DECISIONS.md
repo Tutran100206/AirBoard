@@ -240,6 +240,14 @@ active modal. On Windows the application's active window can be the dialog's
 owner while the modal owns input.
 [QMessageBox options](https://doc.qt.io/qt-6/qmessagebox.html#Option-enum)
 
+Operator feedback replaced hold-to-draw and palm erasing with release-based
+canvas modes. The worker confirms a tracked release and keeps existing loss
+boundaries. The GUI-owned input consumer applies the domain mode FSM to stable
+canvas pinches. Starting the single-pinch action after the double-pinch window
+prevents a temporary pen stroke when the user's command is to erase. Canvas
+gestures select their own mode. Toolbar selections and destructive dialog
+confirmation keep their existing mouse and one-shot control behavior.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

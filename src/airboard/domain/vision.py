@@ -87,6 +87,8 @@ class VisionSettings:
     folded_angle: float = 100.0
     entry_samples: int = 3
     pinch_ms: int = 60
+    pinch_release_ms: int = 60
+    double_pinch_ms: int = 450
     palm_ms: int = 180
     fist_ms: int = 100
     neutral_ms: int = 120

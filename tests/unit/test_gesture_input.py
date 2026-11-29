@@ -1,6 +1,6 @@
 """Consumer-side intent routing and safety gates with deterministic time."""
 
-from dataclasses import replace
+import pytest
 
 from airboard.application.drawing import DrawingSession
 from airboard.application.gesture_input import BoardTarget, Brush, GestureInput
@@ -59,38 +59,87 @@ def pinch(router, start=160, identity=1, generation=1, target=BoardTarget.CANVAS
     )
 
 
+def open_index(router, start, stop, identity=1, generation=1):
+    for stamp in range(start, stop + 1, 30):
+        move(
+            router,
+            message(stamp, State.HOVER, Pose.INDEX, identity=identity, generation=generation),
+        )
+
+
+def start_pen(router, start=160, identity=1, generation=1):
+    pinch(router, start, identity, generation)
+    move(router, message(start + 90, State.RELEASING, Pose.INDEX, Action.END, identity, generation))
+    open_index(router, start + 120, start + 570, identity, generation)
+    return start + 570
+
+
+def test_single_pinch_release_toggles_pen_with_no_ink_during_the_pinch():
+    drawing, router = setup_router()
+    arm(router)
+    pinch(router)
+    assert drawing.preview.ink is None
+    move(router, message(250, State.DRAWING, Pose.PINCH, Action.UPDATE))
+    assert not router.active
+    open_index(router, 280, 700)
+    assert drawing.preview.ink is None
+    open_index(router, 730, 760)
+    assert drawing.preview.ink is not None
+    pinch(router, 790, identity=2)
+    assert not router.active and drawing.history.undo_count == 1
+    open_index(router, 880, 1390, identity=2)
+    assert drawing.preview.ink is None and drawing.history.undo_count == 1
+
+
+def test_double_pinch_toggles_eraser_without_creating_ink():
+    drawing, router = setup_router()
+    drawing.finish(drawing.begin_pen(Point(50, 50), BRUSH.ink))
+    arm(router)
+    pinch(router)
+    open_index(router, 250, 280)
+    pinch(router, 310, identity=2)
+    open_index(router, 400, 430, identity=2)
+    assert drawing.preview.ink is None and drawing.preview.erased_ids
+    pinch(router, 460, identity=3)
+    open_index(router, 550, 580, identity=3)
+    pinch(router, 610, identity=4)
+    open_index(router, 700, 1240, identity=4)
+    assert drawing.preview.ink is None and not drawing.preview.erased_ids
+    assert not router.active and not drawing.document.page.strokes
+    assert drawing.history.undo_count == 2 and drawing.undo()
+
+
 def test_pinch_commit_end_and_neutral_reacquisition():
     drawing, router = setup_router()
     pinch(router)
     assert not router.active
     arm(router, 240)
-    pinch(router, 390)
+    started = start_pen(router, 390)
     assert router.active and drawing.preview.ink is not None
-    move(router, message(480, State.DRAWING, Pose.PINCH, Action.UPDATE))
-    move(router, message(510, State.LOST, Pose.UNKNOWN, Action.END))
+    move(router, message(started + 30, State.LOST, Pose.UNKNOWN))
     assert not router.active and len(drawing.document.page.strokes) == 1
-    pinch(router, 530, identity=2)
+    pinch(router, started + 60, identity=2)
     assert not router.active and drawing.history.undo_count == 1
-    arm(router, 650)
-    pinch(router, 800, identity=2)
-    router.interrupt(890_000_000)
+    arm(router, started + 150)
+    second = start_pen(router, started + 300, identity=3)
+    router.interrupt((second + 30) * 1_000_000)
     assert drawing.history.undo_count == 2 and len(drawing.document.page.strokes) == 2
 
 
 def test_mouse_boundary_discards_already_captured_neutral_and_held_pinch():
     drawing, router = setup_router()
     arm(router)
-    pinch(router)
-    router.interrupt(260_000_000)
-    arm(router, 130)  # Fully captured before mouse release.
-    pinch(router, 300, identity=2)
+    started = start_pen(router)
+    router.interrupt((started + 30) * 1_000_000)
+    arm(router, started - 90)  # Fully captured before mouse release.
+    pinch(router, started + 60, identity=2)
     assert not router.active and drawing.history.undo_count == 1
-    arm(router, 420)
-    pinch(router, 570, identity=3)
+    arm(router, started + 150)
+    second = start_pen(router, started + 300, identity=3)
     assert router.active
-    assert router.cancel(650_000_000)
+    assert router.cancel((second + 30) * 1_000_000)
     assert drawing.history.undo_count == 1
-    assert not router.cancel(660_000_000)
+    assert not router.cancel((second + 60) * 1_000_000)
 
 
 def test_button_target_must_be_stable_and_activation_cannot_repeat():
@@ -135,37 +184,77 @@ def test_palm_cannot_activate_button_and_generation_cannot_bridge():
         is None
     )
     arm(router, 400)
-    pinch(router, 550)
-    move(router, message(650, State.DRAWING, Pose.PINCH, Action.UPDATE, generation=2))
+    started = start_pen(router, 550)
+    move(router, message(started + 30, State.DRAWING, Pose.PINCH, Action.UPDATE, generation=2))
     assert drawing.history.undo_count == 1 and not router.active
-    arm(router, 690, generation=1)  # Retired camera worker.
-    assert pinch(router, 850, generation=2) is None and not router.active
+    arm(router, started + 60, generation=1)  # Retired camera worker.
+    assert pinch(router, started + 210, generation=2) is None and not router.active
 
 
-def test_palm_and_selected_eraser_remove_strokes_using_existing_commands():
+def test_open_palm_does_not_select_the_eraser():
     drawing, router = setup_router()
     drawing.finish(drawing.begin_pen(Point(50, 50), BRUSH.ink))
     arm(router)
     move(router, message(160, State.PALM_PENDING, Pose.PALM))
     move(router, message(250, State.PALM_PENDING, Pose.PALM))
     move(router, message(340, State.ERASING, Pose.PALM, Action.BEGIN))
-    assert router.active and drawing.preview.erased_ids
-    move(router, message(370, State.REARMING, Pose.INDEX, Action.END))
-    assert not drawing.document.page.strokes and drawing.undo()
-    arm(router, 410)
-    pinch(router, 560, identity=2, brush=replace(BRUSH, erase=True))
-    move(router, message(650, State.LOST, Pose.UNKNOWN, Action.END, identity=2))
-    assert not drawing.document.page.strokes
+    assert not router.active and not drawing.preview.erased_ids
+    assert len(drawing.document.page.strokes) == 1 and drawing.history.undo_count == 1
+
+
+@pytest.mark.parametrize("loss", [State.LOST, State.PAUSED, State.REARMING])
+def test_interruption_discards_first_tap_without_later_ink(loss):
+    drawing, router = setup_router()
+    arm(router)
+    pinch(router)
+    open_index(router, 250, 310)
+    move(router, message(340, loss, Pose.UNKNOWN))
+    open_index(router, 370, 910)
+    assert not router.active and drawing.history.undo_count == 0
+
+
+def test_second_pinch_can_confirm_after_the_window_when_it_started_in_time():
+    drawing, router = setup_router()
+    drawing.finish(drawing.begin_pen(Point(50, 50), BRUSH.ink))
+    arm(router)
+    pinch(router)
+    open_index(router, 250, 670)  # Second pinch starts before 700 ms.
+    pinch(router, 690, identity=2)
+    open_index(router, 780, 810, identity=2)
+    assert drawing.preview.erased_ids and drawing.preview.ink is None
+
+
+def test_late_second_pinch_remains_two_singles_during_ambiguous_hover():
+    drawing, router = setup_router()
+    arm(router)
+    pinch(router)
+    open_index(router, 250, 670)
+    move(router, message(700, State.TRANSITION, Pose.UNKNOWN))
+    move(router, message(730, State.TRANSITION, Pose.UNKNOWN))
+    pinch(router, 760, identity=2)
+    open_index(router, 850, 1330, identity=2)
+    assert not router.active and not router.erasing and drawing.history.undo_count == 0
+
+
+def test_single_pinch_in_eraser_mode_does_not_switch_to_pen():
+    drawing, router = setup_router()
+    drawing.finish(drawing.begin_pen(Point(50, 50), BRUSH.ink))
+    arm(router)
+    pinch(router)
+    open_index(router, 250, 280)
+    pinch(router, 310, identity=2)
+    open_index(router, 400, 430, identity=2)
+    pinch(router, 460, identity=3)
+    open_index(router, 550, 1030, identity=3)
+    assert router.active and router.erasing
+    assert not drawing.document.page.strokes and drawing.preview.ink is None
 
 
 def test_leaving_canvas_never_updates_at_previous_point_or_turns_into_command():
     drawing, router = setup_router()
     arm(router)
-    pinch(router)
-    assert (
-        move(router, message(250, State.DRAWING, Pose.PINCH, Action.UPDATE), BoardTarget.CLEAR)
-        is None
-    )
+    started = start_pen(router)
+    assert move(router, message(started + 30, State.HOVER, Pose.INDEX), BoardTarget.CLEAR) is None
     assert not router.active and len(drawing.document.page.strokes[0].points) == 1
 
 

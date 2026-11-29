@@ -19,8 +19,9 @@ Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
 
 ## Product scope
 
-The Phase 5 MVP will support camera selection, local hand tracking, stable pinch
-drawing, palm erasing, pause/recovery, colors and stroke size, undo/redo, confirmed
+The Phase 5 MVP supports camera selection, local hand tracking, single-pinch
+drawing, double-pinch erasing, pause/recovery, colors and stroke size, undo/redo,
+confirmed
 clear, responsive canvas, preview/status/settings, and mouse/keyboard input.
 
 Shapes, object transforms, zoom/pan, pages, project persistence, image export,

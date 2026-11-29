@@ -39,14 +39,14 @@ effects that compete with the pointer or add repaint cost.
 
 Cursor feedback combines shape and label: ring = hover, filled tip = drawing,
 radius ring = erasing, pause badge = paused, amber outline/text = acquiring/lost.
-Never rely only on red/green. Temporary open-palm erasing restores selected tool
-only after neutral rearm. Gesture feedback shows the accepted state and pending
-activation progress, not every noisy raw classification.
+Use shape and text alongside color. A double pinch toggles the hand eraser.
+The board shows the accepted state and pending activation, including when to
+release or pinch again.
 
 ## Onboarding and settings
 
 Camera starts only on explicit Start Camera. A compact guide explains point,
-pinch/release, two-finger navigation, palm erase, and fist pause. Camera-off drawing
+single and double pinch, two-finger hover, and fist pause. Camera-off drawing
 is available immediately. Preview can hide without stopping inference; Stop Camera
 is a separate clearly labeled action. Show selected device, current resolution,
 capture/inference FPS, status and recoverable errors; never show invented FPS.

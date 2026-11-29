@@ -18,6 +18,7 @@ class State(StrEnum):
     DRAWING = "drawing"
     ERASING = "erasing"
     UI_LATCHED = "ui_latched"
+    RELEASING = "releasing"
     REARMING = "rearming"
     PAUSED = "paused"
     LOST = "lost"
@@ -105,6 +106,25 @@ class GestureMachine:
             and now - self._since >= duration_ms * 1_000_000
         )
 
+    def _observe_release(self, pose: Pose, ratio: float, point: Point, now: int) -> Interaction:
+        since = self._transition_since
+        release_limit = self._settings.transition_ms + max(
+            self._settings.neutral_ms, self._settings.pinch_release_ms
+        )
+        if since is None or now - since > release_limit * 1_000_000:
+            return self.invalidate(State.REARMING)
+        if pose not in (Pose.UNKNOWN, Pose.PINCH, Pose.INDEX, Pose.TWO):
+            return self.invalidate(State.REARMING)
+        self._point = point
+        if pose in (Pose.INDEX, Pose.TWO) and ratio >= self._settings.pinch_leave:
+            if self._stable(Pose.INDEX, now, self._settings.pinch_release_ms):
+                self.state = State.HOVER
+                self._transition_since = None
+                self._candidate, self._count = Pose.UNKNOWN, 0
+        else:
+            self._candidate, self._count = Pose.UNKNOWN, 0
+        return self._emit()
+
     def step(
         self,
         pose: Pose,
@@ -129,10 +149,13 @@ class GestureMachine:
         if target == Target.DISABLED or (self._active and target != self._target):
             return self.invalidate(State.REARMING)
         if (
-            self.state in (State.PINCH_PENDING, State.PALM_PENDING, State.TRANSITION)
+            self.state
+            in (State.PINCH_PENDING, State.PALM_PENDING, State.TRANSITION, State.RELEASING)
             and target != self._target
         ):
             return self.invalidate(State.REARMING)
+        if self.state == State.RELEASING:
+            return self._observe_release(pose, ratio, point, timestamp_ns)
         pinch = pose == Pose.PINCH and ratio < self._settings.pinch_leave
         ambiguous = pose == Pose.UNKNOWN or (pinch and ratio > self._settings.pinch_enter)
         if self.state in (State.HOVER, State.PINCH_PENDING, State.PALM_PENDING, State.TRANSITION):
@@ -148,17 +171,27 @@ class GestureMachine:
                 self._candidate, self._count = Pose.UNKNOWN, 0
                 return self._emit()
             self._transition_since = None
-        elif pose == Pose.UNKNOWN:
-            return self.invalidate()
         if self._active:
             compatible = pinch if self._activation_pose == Pose.PINCH else pose == Pose.PALM
             if compatible:
                 self._point = point
                 return self._emit(Action.UPDATE)
-            ended = self.invalidate(State.REARMING)
+            releasing = self._activation_pose == Pose.PINCH and pose in (
+                Pose.UNKNOWN,
+                Pose.PINCH,
+                Pose.INDEX,
+                Pose.TWO,
+            )
+            ended = self.invalidate(State.RELEASING if releasing else State.REARMING)
+            if releasing:
+                self._transition_since = timestamp_ns
+                if pose in (Pose.INDEX, Pose.TWO) and ratio >= self._settings.pinch_leave:
+                    self._stable(Pose.INDEX, timestamp_ns, self._settings.pinch_release_ms)
             if pose == Pose.FIST:
                 self._stable(pose, timestamp_ns, self._settings.fist_ms)
             return ended
+        if pose == Pose.UNKNOWN:
+            return self.invalidate()
         self._point = point
         if self.state == State.UI_LATCHED:
             if pinch:
@@ -171,6 +204,10 @@ class GestureMachine:
             return self._emit()
         if self.state in (State.ACQUIRING, State.LOST, State.REARMING, State.PAUSED):
             if pose in (Pose.INDEX, Pose.TWO) and ratio >= self._settings.pinch_leave:
+                if self.state == State.LOST:
+                    self.state = State.ACQUIRING
+                elif self.state == State.PAUSED:
+                    self.state = State.REARMING
                 if (
                     self._stable(Pose.INDEX, timestamp_ns, self._settings.neutral_ms)
                     and timestamp_ns - self._last_activation
