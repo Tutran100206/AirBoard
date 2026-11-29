@@ -5,8 +5,9 @@ Updated: 2026-11-29 (Asia/Saigon).
 ## Current phase — Phase 1 foundation
 
 The user authorized continuation after Phase 0. Foundation implementation and
-local quality gates are complete; feature push/CI verification is pending at this
-checkpoint. Stop at the end of Phase 1. Phase 2 and later have not started.
+local quality gates and the first feature CI run passed. A CI action-runtime
+maintenance update is being verified before integration. Stop at the end of
+Phase 1. Phase 2 and later have not started.
 
 Implemented: layered Python package, guarded CLI and Qt lifecycle; immutable
 validated settings and packaged defaults; bounded strict JSON with malformed-file
@@ -28,13 +29,17 @@ There is no camera capture, hand tracking, drawing engine or standalone EXE yet.
 | Build | sdist/wheel built; fresh runtime installation, packaged defaults and Qt event-loop smoke passed |
 | Visual check | Windows-native foundation text renders with Segoe UI; offscreen font limitation documented |
 | Camera/model/benchmarks | Not run; outside Phase 1 |
-| CI | Pending initial feature push |
+| CI | Feature run 46249191152 passed all gates at 835f735; Node 24 action pin update pending revalidation |
 
 Repository remains [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard),
 private. Working branch: `feature/phase-1-foundation`; baseline main: `8c0c279`.
-Final commit/push/CI evidence will be recorded after remote execution.
+Implementation commit `835f73561046e07326b40bbdf1eba07ad61646f4` was pushed and
+[CI run 46249191152](https://github.com/Tutran100206/AirBoard/actions/runs/46249191152)
+passed all checks. The run reported deprecated Node 20 action runtimes; official
+Node 24 releases were inspected and pinned for revalidation. Final integration
+evidence follows after those checks.
 
-No local foundation blocker remains; CI must pass before integration to main.
+No local foundation blocker remains; updated CI must pass before integration to main.
 Optimistic settings revision checks do not provide cross-process transaction
 locking; concurrent writers remain unsupported. Full DPI/accessibility acceptance,
 model inference and SDK telemetry validation remain future gates. No physical

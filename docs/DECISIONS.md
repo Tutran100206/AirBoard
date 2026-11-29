@@ -34,6 +34,11 @@ separate core/total coverage and a fresh wheel installation. Official GitHub act
 are pinned to inspected immutable commit IDs with contents-read permission. No
 camera/model/private data is needed. Hardware/model/performance markers are opt-in.
 
+The first Windows run passed all gates but reported Node 20 action deprecation.
+The workflow was updated to official checkout v7.0.1, setup-python v7.1.0 and
+upload-artifact v7.0.2 releases, pinned to full commits. Their `action.yml` files
+were inspected and declare Node 24. No insecure runtime override is used.
+
 ## ADR-001 — Modular layers with explicit ports
 
 Choose domain/application/infrastructure/presentation layers, typed dataclasses and
