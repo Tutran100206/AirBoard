@@ -1,7 +1,8 @@
 # Development roadmap and exit gates
 
 Status as of 2026-11-29: Phases 0–4 complete. Phase 5 integration is on its feature
-branch while manual gesture and offline gates remain open. See
+branch. The operator confirmed webcam drawing, erasing, fairly smooth motion
+and operation with Wi-Fi switched off. Remaining acceptance checks are recorded in
 [PROGRESS](PROGRESS.md) and [MVP acceptance](MVP_ACCEPTANCE.md). Phase 6 awaits
 successful Phase 5 acceptance.
 

@@ -6,8 +6,9 @@ single- and double-pinch modes worked but reported lag and sensitivity to the
 other fingers. The operator confirmed smoother motion after thumb-index
 retuning and reported that quick reversals could still end the drawing mode.
 The follow-up passed generated reversal, hand-turn and edge-return regression.
-The pen can now resume after a brief detection gap. The revised motion,
-webcam recovery and network-off gates still need a manual trial.
+The operator subsequently reported successful webcam drawing and erasing,
+fairly smooth motion, and operation with Wi-Fi switched off. The feedback
+covers the basic live workflow. The remaining manual checks are listed below.
 `main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
@@ -21,16 +22,17 @@ amber ROI.
 | Check | Expected outcome | Observed status |
 | --- | --- | --- |
 | Camera opens, inference runs, worker releases device | Preview path can use real capture and local model; stop reaps the process | Headless probe passed at device 0 with HP True Vision FHD Camera. 175 frames processed and worker reaped. |
-| Single pinch and release, point and move, pinch to stop | One continuous stroke and one undo step. No ink while the first pinch remains closed or while the second pinch is being considered. | Landmark-to-Qt replay and stop/input tests passed. Awaiting physical trial. |
-| Double pinch and release, point to erase, double pinch again | The eraser stays selected while pointing. A second double pinch commits accepted erasing and exits the mode. No transient pen stroke. | Landmark-to-Qt replay and timing tests passed. Awaiting physical trial. |
-| Relax and move the unused fingers during a stroke | The open index follows motion and an aborted pinch cannot break the stroke or pull the cursor off course. | Follow-up landmark-to-Qt replay passed. Awaiting physical smoothness and response feedback. |
+| Single pinch and release, point and move, pinch to stop | One continuous stroke and one undo step. No ink while the first pinch remains closed or while the second pinch is being considered. | Operator confirmed webcam drawing. Landmark-to-Qt replay covered timing and Undo. |
+| Double pinch and release, point to erase, double pinch again | The eraser stays selected while pointing. A second double pinch commits accepted erasing and exits the mode. No transient pen stroke. | Operator confirmed webcam erasing. Landmark-to-Qt replay covered the toggle sequence and timing. |
+| Relax and move the unused fingers during a stroke | The open index follows motion and an aborted pinch cannot break the stroke or pull the cursor off course. | Operator reported smooth motion overall. Landmark-to-Qt replay covered the specific finger transitions. |
 | Quickly reverse direction, rotate the hand and cross the paper edge | A visible index can continue regardless of angle. The mode survives a tracked edge crossing and begins a separate stroke on return. | Worker and Qt regression passed. Awaiting webcam retest. |
 | Explicit pause | Pause ends the current edit and ignores gestures until Resume. The standalone diagnostics retain the fist pose. | Automated checks passed. Physical repetitions pending. |
 | Brief loss with the same hand and fresh open index | The current pen stroke commits once. Within the one-second recovery window the pen can open a separate stroke after rearm. | Landmark-to-Qt replay with a 25-frame gap at 30 Hz passed. Physical trial pending. |
 | Long loss, wrong hand, held pinch, mouse takeover | No connecting segment. A held pinch waits for neutral and never draws by itself. Expired recovery and source changes clear the mode. | Automated identity, deadline, focus and mouse sequences passed. Physical trial pending. |
 | Lower toolbar band and Clear | Point to highlight; hold pinch for one command. Clear needs another neutral and a fresh pinch in lower right or a mouse/keyboard confirmation. | Modal replay passed in native Windows Qt after the focus fix. Manual tool and dialog trial pending. |
 | Busy device, poor lighting, two hands, unplug, reopen | Safe stop or rearm as appropriate, responsive mouse fallback | Automated failure and continuity evidence exists. Physical repetitions not run. |
-| Disconnect network after model setup | App starts, webcam inference and drawing work from local resources | Not run. No system network settings were changed. |
+| Run with Wi-Fi switched off | Webcam operation works with Wi-Fi disabled | Operator reported that AirBoard worked with Wi-Fi off. |
+| Start with all network links disconnected after model setup | App starts, webcam inference and drawing work from local resources | Disconnected startup and the state of other network links were not reported. |
 
 At the end of a trial stop the camera, close the app and note the outcome, device
 index, lighting and any failure. Keep images and private camera data out of Git.
@@ -91,5 +93,6 @@ does not record, write or upload webcam frames. No runtime model fetch is requir
 A Windows socket snapshot while the SDK worker was running found zero TCP and
 zero UDP endpoints for that process. A snapshot cannot exclude short-lived SDK
 connections. The [MediaPipe privacy notice](https://pypi.org/project/mediapipe/1.2.3/#privacy-notice)
-describes performance and usage metrics. Offline hand drawing and network behavior
-with the network disconnected still require confirmation.
+describes performance and usage metrics. The operator reported working input
+with Wi-Fi off. A fully disconnected startup and broader SDK network behavior
+remain open.

@@ -28,7 +28,8 @@ pen now waits up to one second for the same hand to rearm with an open index.
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
 | Replay to Qt paint | Generated motion run committed 3 strokes, p95 18.69 ms |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
-| Manual acceptance | Operator confirmed better motion before the sharp-turn fix and reported dropout. Webcam retest of quick turns and brief-loss recovery, physical latency and network-off trial pending. |
+| Operator webcam trial | Drawing and erasing worked. The operator described motion as fairly smooth and reported working input with Wi-Fi switched off. |
+| Open manual checks | Gesture Clear, specific tracking recovery and camera fault cases, physical end-to-end latency, and startup with all network links disconnected remain open. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the
