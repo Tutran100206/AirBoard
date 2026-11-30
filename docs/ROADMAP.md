@@ -1,12 +1,12 @@
 # Development roadmap and exit gates
 
-As of 2026-11-30, Phases 0–5 are complete. The operator accepted the MVP based on
+As of 2026-11-30, Phases 0–6 are complete. The operator accepted the MVP based on
 the webcam trial, software latency, offline use and SDK network evidence.
 Physical hand-to-display latency is unmeasured and deferred to Phase 7 QA.
-Phase 6 is in progress on its feature branch. The feature branch has board
-files, export, object editing, gesture preferences, two-hand viewport control
-and full-screen presentation. Real two-hand webcam verification remains open.
-Desktop overlay stays deferred under its emergency-exit gate.
+Phase 6 adds board files, export, object editing, gesture preferences,
+two-hand viewport control and full-screen presentation. The operator verified
+two-hand navigation with a real webcam and deferred desktop overlay to later
+work. Overlay still requires verified emergency exit before activation.
 [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
 
 | Phase | Deliverables | Exit criteria |
@@ -17,9 +17,10 @@ Desktop overlay stays deferred under its emergency-exit gate.
 | 3 — Drawing | Model, ink, eraser, styles, bounded commands/history | Semantic geometry/hit tests and exact undo/redo round-trips pass; no domain GUI/CV imports; relevant coverage gates pass |
 | 4 — UI | Qt window/canvas/toolbar/preview/settings/themes, status, mouse/keyboard fallback | Camera-off E2E, focus/target routing, dialog and DPI/accessibility checks pass; responsiveness verified; no vision work on UI thread |
 | 5 — Integration/MVP | Real-time gesture drawing, health/recovery/arbitration, robust close, integrated offline flow | Synthetic E2E and core regression green; initial manual webcam acceptance passes; software latency measured; offline/privacy gate assessed; known severe issues resolved; commit/push/CI verified |
-| 6 — Advanced features | Shapes/selection/transforms; zoom/pan/pages; save/load/export; mapping customization; reversible recognition; two-hand controls; presentation/overlay | Each feature has its own relevant tests, docs and commit; no monolithic unverified merge; overlay blocked until emergency exit passes manual checks |
-| 7 — QA | Regression, profiling/optimization, stress, security/privacy review, expanded manual matrix | >=90% core and >=80% total measured coverage; no critical regression; memory and latency results, including physical hand-to-display latency, recorded; hardware/overlay acceptance completed |
+| 6 — Advanced features | Shapes, object editing, zoom/pan, pages, save/load/export, mapping customization, reversible recognition, two-hand controls and full-screen presentation | Verified increments, documentation, commits and operator webcam acceptance for zoom/pan and either-hand loss |
+| 7 — QA | Regression, profiling/optimization, stress, security/privacy review, expanded manual matrix | >=90% core and >=80% total measured coverage, critical regressions resolved, memory and latency results recorded (including physical hand-to-display latency), and expanded hardware checks completed |
 | 8 — Release | PyInstaller Windows build, model/resources/licenses, guide, changelog, release tag | Standalone clean Windows validation without Python/network; complete resource/license inventory; no open release blockers; only then tag AirBoard v1.0.0 |
+| Deferred — Desktop overlay | Transparent annotation above other applications | Escape, visible exit and global emergency shortcut restore control across application focus. Verify desktop apps, click-through, monitors and DPI before enabling overlay. |
 
 ## Increment order and dependencies
 
@@ -36,8 +37,8 @@ flowchart LR
 ```
 
 Phase 6 increments: (a) persistence/export, (b) page/view model, (c) shapes and
-object editing, (d) gesture customization/two-hand/reversible correction,
-(e) presentation/overlay. Build model contracts first wherever they are dependencies.
+object editing and reversible shape suggestions, (d) gesture customization and
+two-hand navigation, and (e) full-screen presentation.
 Offline handwriting OCR is a separate feasibility report and is not assumed to
 be ready for v1.0.0. A change to this order must preserve the important exit gates
 and be recorded in DECISIONS/PROGRESS.

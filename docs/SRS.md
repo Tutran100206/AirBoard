@@ -1,8 +1,8 @@
 # Software requirements specification
 
-Status: Phases 1–4 implement foundation, vision, the drawing core and the Qt whiteboard.
-Product acceptance remains as scheduled below. Baseline: 2026-11-29. Requirement IDs are stable;
-tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
+The MVP and the Phase 6 whiteboard expansion have been accepted. See
+[PROGRESS](PROGRESS.md) for verification evidence. Requirement IDs are stable.
+M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
 
 ## Functional requirements and acceptance
 
@@ -34,8 +34,8 @@ tests will cite them. M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 
 | UI-02 | M | Mouse/keyboard can draw, erase, undo/redo, clear, select tools, pause and exit without camera/model; keys follow DESIGN | Camera-off E2E |
 | UI-03 | M | Menus, dialogs, focus loss, calibration and device/settings changes end interactions; moving over controls never inks beneath them | Focus/pointer-route integration tests |
 | AD-01 | E | Shape recognition proposes reversible correction with visible accept/cancel; ambiguous input preserves original ink | Synthetic shape and command tests |
-| AD-02 | E | Two-hand interaction requires distinct stable controllers; loss of either ends transform safely | Crossing/occlusion gesture sequences |
-| AD-03 | E/R | Presentation and overlay can be exited by Escape/visible control; overlay emergency shortcut restores control even without AirBoard focus | Real desktop/PowerPoint/PDF/browser manual checks |
+| AD-02 | E | Two-hand interaction requires distinct stable controllers. Loss or release of either stops the transform. Both hands must open before a new pinch can restart it. | Crossing/occlusion gesture sequences and the operator webcam trial |
+| AD-03 | E for presentation, deferred for overlay | Escape and a visible control exit presentation or overlay. The overlay emergency shortcut also restores control when another application has focus. | Native Windows Qt for presentation. Manual desktop, PowerPoint, PDF and browser checks for overlay. |
 | AD-04 | Research | Evaluate offline handwriting recognition accuracy, model size, supported languages, and licensing before deciding inclusion | Feasibility report, no present commitment |
 
 ## Nonfunctional requirements

@@ -339,8 +339,12 @@ updates the viewport without changing document geometry or undo history.
 
 Use Qt full screen for presenting the active board with its drawing tools.
 Always offer Escape and a visible exit, and restore the previous normal or
-maximized window when leaving. Desktop overlay remains deferred under ADR-011
-pending reliable emergency exit across application focus and desktop validation.
+maximized window when leaving. On 2026-11-30 the operator accepted the Phase 6
+scope after confirming two-hand tracking, stopping after release or loss of one
+hand, and open-hand rearm on return. The operator deferred desktop overlay to
+later work. ADR-011 still requires reliable emergency exit across application
+focus, a visible exit, immediate control recovery and manual desktop validation
+before activation.
 
 ## Open risks and decision triggers
 
@@ -354,7 +358,7 @@ pending reliable emergency exit across application focus and desktop validation.
 | Process overhead vs latency budget | Phase 5 software timing met the target. Physical hand-to-display latency and long-run stress remain to be measured. | Performance / Phase 7 |
 | Canvas rendering and eraser scaling | Local updates measured in Phase 4. Dense full rebuilds, long-run scenarios and display latency remain | UI / QA Phases 5, 7 |
 | Qt/model redistribution and frozen runtime | License inventory, collected resources, clean Windows VM | Release / Phase 8 |
-| Overlay across apps and DPI | Shortcut registration failure + multi-monitor manual checklist | Desktop/QA / Phases 6-7 |
+| Overlay across apps and DPI | Shortcut registration failure and multi-monitor manual checklist | Deferred desktop overlay |
 
 References: [MediaPipe Python setup](https://developers.google.com/edge/mediapipe/solutions/setup_python),
 [Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker?tab=Python),

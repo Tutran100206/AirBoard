@@ -2,35 +2,35 @@
 
 Updated: 2026-11-30 (Asia/Saigon).
 
-## Phase 6 in progress
+## Phase 6 complete
 
-The authorized expansion starts with local projects and image export on
-`feature/phase-6-whiteboard`. The File menu supports New, Open, Save, Save As
+The operator accepted Phase 6 on 2026-11-30 after testing two-hand navigation
+with a real webcam. The File menu supports New, Open, Save, Save As
 and PNG/JPEG export. A background worker uses immutable snapshots, and a
 validated open replaces the board only after the unsaved-changes decision.
 Ordered pages support undoable layout changes and active-page restoration.
 The viewport scales around the cursor and maps mouse and camera points through
-the current view. `main` remains at the Phase 5 MVP checkpoint.
+the current view.
 The Tools menu adds lines, rectangles, ellipses and arrows. Objects can be
 selected, moved, resized or deleted with undo. Conservative shape suggestions
 preview a replacement and require confirmation before changing the document.
 Settings can swap single and double canvas pinch actions and restore defaults.
 Optional two-hand zoom/pan requires distinct, stable wrists, open rearm and
-debounced contact. It pauses ink routing and ends on either-hand loss. Its
-webcam acceptance remains pending.
+debounced contact. It pauses ink routing and ends on either-hand loss.
 The View menu offers full-screen presentation with Escape and an on-screen
-exit. The transparent desktop overlay remains deferred under the project's
-emergency-exit gate.
+exit. The operator deferred the transparent desktop overlay to later work.
+Its emergency-exit and desktop validation requirements remain open under
+[ADR-020](DECISIONS.md#adr-020--full-screen-presentation-and-deferred-desktop-overlay).
 
-| Phase 6 check | Executed local result |
+| Phase 6 check | Result |
 | --- | --- |
 | Default regression | 331 passed, one opt-in model case deselected |
-| Core and total branch-inclusive coverage | 93.46% / 92.07%, both gates passed |
+| Core and total branch-inclusive coverage | 93.46% / 92.03%, both gates passed in the closure rerun |
 | Native Windows Qt | 44 tests passed and desktop smoke startup passed |
 | Opt-in model | 1 passed with the installed local model |
-| Static and dependency checks | Ruff lint/format, strict Mypy, pip check and native runtime imports passed |
+| Static, dependency and build checks | Ruff lint/format, strict Mypy, pip check, native runtime imports and fresh wheel installation passed |
 | Synthetic local file workload | Four 1920 × 1080 pages, 400 objects, 20,000 samples. Five runs gave median save 7.92 ms, validated open 62.32 ms, and 1x PNG encoding 95.29 ms |
-| Pending acceptance | Real two-hand webcam trial. Desktop overlay and its across-focus emergency exit are deferred under ADR-011 |
+| Operator webcam trial | Two-hand zoom and pan worked. Releasing or losing either hand stopped viewport movement. Bringing the hand back while pinched required opening both hands and pinching again before movement resumed. |
 
 ## Phase 5 integration complete
 

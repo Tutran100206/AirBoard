@@ -81,7 +81,8 @@ resolution and mirror configuration; invalidate mismatches.
 | Exit application | Alt+F4, dirty prompt as applicable | MVP |
 | Save / open | Ctrl+S / Ctrl+O | Phase 6 |
 | Zoom / pan | Ctrl+wheel / middle drag | Phase 6 |
-| Exit overlay | Escape when focused; Ctrl+Alt+Shift+Q globally; visible Exit | Phase 6 |
+| Exit full-screen presentation | Escape or visible Exit presentation | Phase 6 |
+| Exit overlay | Escape when focused, Ctrl+Alt+Shift+Q globally, or visible Exit | Deferred |
 
 Mouse-down pauses gesture mutation and ends an existing gesture transaction.
 Keyboard shortcuts are scoped to the focused context. Resuming gestures requires

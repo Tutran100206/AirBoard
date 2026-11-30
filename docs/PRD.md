@@ -1,8 +1,7 @@
 # Product requirements
 
-Status: product design baseline, 2026-11-29 (Asia/Saigon). The Qt whiteboard is
-available for mouse and keyboard use. Integrated gesture drawing and MVP
-acceptance remain pending. See [PROGRESS](PROGRESS.md).
+The operator accepted the MVP and the Phase 6 whiteboard expansion.
+See [PROGRESS](PROGRESS.md) for dates and verification evidence.
 
 ## Product and users
 
@@ -27,7 +26,8 @@ and reopening saved boards join this journey after the MVP is stable.
 | --- | --- |
 | Phase 0 | Architecture, requirements, environment evidence, private repository |
 | MVP, end of Phase 5 | Single page; freehand/handwriting as ink; whole-object eraser; undo/redo; confirmed clear; colors/width; one active hand; 21 landmarks; left/right labels; camera selection, mirror, rectangular calibration, smoothing, loss recovery; preview, status, settings, light/dark UI; mouse/keyboard fallback |
-| Phase 6 product expansion | Line/rectangle/ellipse/arrow; selection/move/resize; zoom/pan; multiple pages; save/load; PNG/JPEG export; customizable mappings; shape correction; two-hand gestures; presentation and transparent desktop overlay |
+| Phase 6 product expansion | Line, rectangle, ellipse, arrow, selection/move/resize, zoom/pan, multiple pages, save/load, PNG/JPEG export, customizable mappings, shape correction, two-hand gestures and full-screen presentation |
+| Deferred desktop overlay | Transparent desktop annotation with safe exit, verified before activation |
 | Conditional research | Offline handwriting-to-text recognition after feasibility/size/accuracy assessment |
 | Excluded | Paid AI APIs, cloud inference, collaboration accounts, recording by default, mobile/web clients, arbitrary desktop automation |
 

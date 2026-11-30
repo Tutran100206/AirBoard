@@ -113,10 +113,14 @@ does not establish hand-recognition accuracy or physical interaction latency.
 5. Close during camera read/inference/error; verify bounded worker cleanup and
    camera availability to another application after exit.
 6. Phase 6+: multi-page save/load, corrupt files, read-only destination, overwrite
-   prompt, export dimensions/content, dirty close, overlay keyboard escape across
-   other apps and monitor/DPI configurations.
+   prompt, export dimensions/content and dirty close. For two-hand zoom/pan,
+   release one pinch or move one hand out of frame during a transform. Verify
+   movement stops and returning while pinched requires opening both hands to
+   restart. See [Progress](PROGRESS.md#phase-6-complete) for the operator result.
 7. Phase 8: install/run packaged build on clean supported Windows without Python
    or network; verify local model, capture, all fallback controls and resources.
+8. Deferred desktop overlay: verify keyboard escape and immediate control recovery
+   across other applications, click-through, and monitor/DPI configurations.
 
 Record actual hardware/configuration and observed outcomes. Phases 0-1 did not open
 the webcam, collect frames, or certify these hardware steps. The Phase 1 native
