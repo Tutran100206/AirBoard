@@ -50,6 +50,10 @@ selection. To clean up freehand ink, select a stroke and choose **Suggest shape*
 (Ctrl+Shift+R). Confirm the preview to replace it, or cancel to keep the stroke.
 Undo restores the original object after a replacement, transform or deletion.
 
+Choose **View → Full screen presentation** (F11) to present the board. The
+toolbar and current page remain available. Press **Esc** or click **Exit
+presentation** to restore the previous normal or maximized window.
+
 ## Optional camera preview
 
 Open **Camera preview**, choose a device index and mirror mode, then press **Start

@@ -219,6 +219,27 @@ def test_page_menu_and_zoom_preserve_geometry_and_page_history(qtbot, make_board
     assert drawing.document.page.id == second and not drawing.document.page.strokes
 
 
+def test_presentation_uses_full_screen_and_both_exit_paths(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    canvas = window.canvas
+    qtbot.mouseClick(canvas, LEFT, pos=position(window, 0.5, 0.5))
+    saved_ink = drawing.document.page.strokes
+    window.showMaximized()
+    qtbot.waitUntil(window.isMaximized)
+    qtbot.keyClick(canvas, Qt.Key.Key_F11)
+    qtbot.waitUntil(window.isFullScreen)
+    assert window.exit_presentation.isVisible() and not window.camera_button.isVisible()
+    qtbot.keyClick(canvas, Qt.Key.Key_Escape)
+    qtbot.waitUntil(window.isMaximized)
+    assert not window.exit_presentation.isVisible() and window.camera_button.isVisible()
+    qtbot.keyClick(canvas, Qt.Key.Key_F11)
+    qtbot.waitUntil(window.isFullScreen)
+    qtbot.mouseClick(window.exit_presentation, LEFT)
+    qtbot.waitUntil(window.isMaximized)
+    assert canvas.hasFocus()
+    assert drawing.document.page.strokes == saved_ink
+
+
 def test_create_select_move_resize_and_remove_shape(qtbot, make_board):
     window, drawing, _, _ = make_board()
     canvas = window.canvas

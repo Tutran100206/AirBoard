@@ -18,6 +18,19 @@ Settings can swap single and double canvas pinch actions and restore defaults.
 Optional two-hand zoom/pan requires distinct, stable wrists, open rearm and
 debounced contact. It pauses ink routing and ends on either-hand loss. Its
 webcam acceptance remains pending.
+The View menu offers full-screen presentation with Escape and an on-screen
+exit. The transparent desktop overlay remains deferred under the project's
+emergency-exit gate.
+
+| Phase 6 check | Executed local result |
+| --- | --- |
+| Default regression | 331 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 93.46% / 92.07%, both gates passed |
+| Native Windows Qt | 44 tests passed and desktop smoke startup passed |
+| Opt-in model | 1 passed with the installed local model |
+| Static and dependency checks | Ruff lint/format, strict Mypy, pip check and native runtime imports passed |
+| Synthetic local file workload | Four 1920 × 1080 pages, 400 objects, 20,000 samples. Five runs gave median save 7.92 ms, validated open 62.32 ms, and 1x PNG encoding 95.29 ms |
+| Pending acceptance | Real two-hand webcam trial. Desktop overlay and its across-focus emergency exit are deferred under ADR-011 |
 
 ## Phase 5 integration complete
 

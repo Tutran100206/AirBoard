@@ -335,6 +335,13 @@ pair state through the existing bounded ring and retires one-hand ownership.
 The Qt consumer requires fresh pair readiness after an input cutover and
 updates the viewport without changing document geometry or undo history.
 
+## ADR-020 — Full-screen presentation and deferred desktop overlay
+
+Use Qt full screen for presenting the active board with its drawing tools.
+Always offer Escape and a visible exit, and restore the previous normal or
+maximized window when leaving. Desktop overlay remains deferred under ADR-011
+pending reliable emergency exit across application focus and desktop validation.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

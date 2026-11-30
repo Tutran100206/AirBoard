@@ -209,6 +209,8 @@ class WhiteboardWindow(QMainWindow):
         self._ink_width, self._eraser_radius = 6.0, 24.0
         self._dialog_open = False
         self._closing = False
+        self._presenting = False
+        self._restore_maximized = False
         self.setMinimumSize(660, 430)
         desktop = self.screen().availableGeometry()
         self.resize(min(1180, desktop.width() - 32), min(760, desktop.height() - 64))
@@ -244,6 +246,10 @@ class WhiteboardWindow(QMainWindow):
         header.addWidget(self.camera_button)
         header.addWidget(self.pause_button)
         header.addWidget(self.settings_button)
+        self.exit_presentation = self._button("Exit presentation", "Return to the whiteboard (Esc)")
+        self.exit_presentation.hide()
+        self.exit_presentation.clicked.connect(self._leave_presentation)
+        header.addWidget(self.exit_presentation)
         layout.addLayout(header)
 
         self.canvas = CanvasWidget(drawing)
@@ -382,6 +388,12 @@ class WhiteboardWindow(QMainWindow):
             action = view_menu.addAction(label)
             action.setShortcut(QKeySequence(shortcut))
             action.triggered.connect(callback)
+        view_menu.addSeparator()
+        self._presentation_action = view_menu.addAction("Full screen presentation")
+        self._presentation_action.setCheckable(True)
+        self._presentation_action.setShortcut(QKeySequence("F11"))
+        self._presentation_action.setAutoRepeat(False)
+        self._presentation_action.triggered.connect(self._toggle_presentation)
         self._setup_shortcuts()
         self._populate_sizes()
         self._apply_theme()
@@ -502,7 +514,9 @@ class WhiteboardWindow(QMainWindow):
     def _escape(self) -> None:
         if self._dialog_open or self._closing:
             return
-        if self.canvas.cancel_active():
+        if self._presenting:
+            self._leave_presentation()
+        elif self.canvas.cancel_active():
             self._notice("Stroke canceled.")
         elif self._gestures.cancel(self._clock()):
             self.canvas.show_gesture(None)
@@ -513,6 +527,38 @@ class WhiteboardWindow(QMainWindow):
             self.canvas.clear_selection()
         elif self.camera_panel is not None:
             self.camera_panel.suspend()
+
+    def _toggle_presentation(self) -> None:
+        if not self._can_use_files():
+            self._presentation_action.setChecked(self._presenting)
+            return
+        if self._presenting:
+            self._leave_presentation()
+            return
+        self._finish_input()
+        self._restore_maximized = self.isMaximized()
+        self._presentation_controls(True)
+        self.showFullScreen()
+        self.canvas.setFocus()
+
+    def _leave_presentation(self) -> None:
+        if not self._presenting:
+            return
+        self._finish_input()
+        self._presentation_controls(False)
+        if self._restore_maximized:
+            self.showMaximized()
+        else:
+            self.showNormal()
+        self.canvas.setFocus()
+
+    def _presentation_controls(self, active: bool) -> None:
+        self._presenting = active
+        self._presentation_action.setChecked(active)
+        self.camera_button.setVisible(not active)
+        self.settings_button.setVisible(not active)
+        self.exit_presentation.setVisible(active)
+        self.camera_area.setVisible(not active and self.camera_button.isChecked())
 
     def _apply_theme(self) -> None:
         colors = surface_colors(self._settings.settings.theme)
