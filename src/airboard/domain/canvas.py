@@ -146,6 +146,15 @@ class Stroke:
         radius = self.style.width / 2
         return left - radius, top - radius, right + radius, bottom + radius
 
+    @property
+    def geometry_bounds(self) -> tuple[float, float, float, float]:
+        """Return the unstyled outline bounds for object transforms."""
+        return self._extent
+
+    def contains_ink(self, point: Point, tolerance: float) -> bool:
+        """Hit-test the visible outline with a caller-provided view tolerance."""
+        return self.hit_by(EraserSweep(point, point, tolerance))
+
     def hit_by(self, sweep: EraserSweep) -> bool:
         """Test the eraser's swept disc against this stroke's round, thick path."""
         reach = sweep.radius + self.style.width / 2

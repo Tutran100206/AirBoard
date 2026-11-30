@@ -317,6 +317,14 @@ while writing and flushing a same-directory temporary file. Qt image export and
 the live canvas share vector painting. Export applies the requested scale and
 background to a committed page without accessing the canvas widget.
 
+## ADR-018 — Editable outlines and shape suggestions
+
+Use the same ordered, typed outline for project storage, hit testing, painting
+and export. Preview movement and resizing from the original outline, then apply
+one replacement command using the same object identity and paint position.
+Recognize clear line, rectangle and ellipse candidates on explicit request.
+Show a preview and keep the original until the operator confirms replacement.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

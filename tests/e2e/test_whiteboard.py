@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QDialogButtonBox, QFileDialog, QMess
 from airboard.application.drawing import DrawingSession
 from airboard.application.settings import SettingsSession
 from airboard.application.vision import Preview, SessionState, VisionSession
-from airboard.domain.canvas import CanvasDocument
+from airboard.domain.canvas import CanvasDocument, ObjectKind
 from airboard.domain.commands import CommandManager, HistoryLimits
 from airboard.domain.gesture_state import Action
 from airboard.domain.settings import Theme
@@ -216,6 +216,68 @@ def test_page_menu_and_zoom_preserve_geometry_and_page_history(qtbot, make_board
     assert window.canvas.page_rect().width() == before_zoom.width()
     window.undo()
     assert drawing.document.page.id == second and not drawing.document.page.strokes
+
+
+def test_create_select_move_resize_and_remove_shape(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    canvas = window.canvas
+    qtbot.keyClick(canvas, Qt.Key.Key_R)
+    origin, corner = position(window, 0.2, 0.2), position(window, 0.4, 0.4)
+    qtbot.mousePress(canvas, LEFT, pos=origin)
+    move_held(window, corner)
+    qtbot.mouseRelease(canvas, LEFT, pos=corner)
+    (original,) = drawing.document.page.strokes
+    assert original.kind == ObjectKind.RECTANGLE
+
+    qtbot.keyClick(canvas, Qt.Key.Key_V)
+    edge, moved = position(window, 0.3, 0.2), position(window, 0.4, 0.3)
+    qtbot.mousePress(canvas, LEFT, pos=edge)
+    move_held(window, moved)
+    qtbot.mouseRelease(canvas, LEFT, pos=moved)
+    (translated,) = drawing.document.page.strokes
+    assert translated.id == original.id
+    assert translated.geometry_bounds[0] > original.geometry_bounds[0]
+
+    handle, enlarged = position(window, 0.5, 0.5), position(window, 0.7, 0.7)
+    qtbot.mousePress(canvas, LEFT, pos=handle)
+    move_held(window, enlarged)
+    qtbot.mouseRelease(canvas, LEFT, pos=enlarged)
+    (resized,) = drawing.document.page.strokes
+    assert resized.geometry_bounds[2] > translated.geometry_bounds[2]
+    qtbot.keyClick(canvas, Qt.Key.Key_Delete)
+    assert not drawing.document.page.strokes
+    qtbot.keyClick(canvas, Qt.Key.Key_Z, CTRL)
+    assert drawing.document.page.strokes == (resized,)
+    qtbot.keyClick(canvas, Qt.Key.Key_Z, CTRL)
+    assert drawing.document.page.strokes == (translated,)
+
+
+def test_shape_suggestion_is_previewed_and_requires_acceptance(qtbot, make_board):
+    window, drawing, _, _ = make_board()
+    canvas = window.canvas
+    qtbot.mousePress(canvas, LEFT, pos=position(window, 0.2, 0.4))
+    for x in (0.25, 0.30, 0.35, 0.40):
+        move_held(window, position(window, x, 0.4))
+    qtbot.mouseRelease(canvas, LEFT, pos=position(window, 0.5, 0.4))
+    (original,) = drawing.document.page.strokes
+    qtbot.keyClick(canvas, Qt.Key.Key_V)
+    qtbot.mouseClick(canvas, LEFT, pos=position(window, 0.3, 0.4))
+    click_modal(qtbot, QMessageBox.StandardButton.Cancel)
+    qtbot.keyClick(canvas, Qt.Key.Key_R, CTRL | SHIFT)
+    assert drawing.document.page.strokes == (original,)
+    window.activateWindow()
+    canvas.setFocus()
+    qtbot.waitUntil(window.isActiveWindow)
+    click_modal(qtbot, QMessageBox.StandardButton.Yes)
+    qtbot.keyClick(canvas, Qt.Key.Key_R, CTRL | SHIFT)
+    (replacement,) = drawing.document.page.strokes
+    assert replacement.kind == ObjectKind.LINE
+    assert replacement.id == original.id
+    window.activateWindow()
+    canvas.setFocus()
+    qtbot.waitUntil(window.isActiveWindow)
+    qtbot.keyClick(canvas, Qt.Key.Key_Z, CTRL)
+    assert drawing.document.page.strokes == (original,)
 
 
 def test_export_menu_saves_only_the_page_without_marking_project_saved(

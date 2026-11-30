@@ -11,6 +11,9 @@ validated open replaces the board only after the unsaved-changes decision.
 Ordered pages support undoable layout changes and active-page restoration.
 The viewport scales around the cursor and maps mouse and camera points through
 the current view. `main` remains at the Phase 5 MVP checkpoint.
+The Tools menu adds lines, rectangles, ellipses and arrows. Objects can be
+selected, moved, resized or deleted with undo. Conservative shape suggestions
+preview a replacement and require confirmation before changing the document.
 
 ## Phase 5 integration complete
 

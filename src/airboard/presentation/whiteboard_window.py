@@ -245,10 +245,10 @@ class WhiteboardWindow(QMainWindow):
         row.setSpacing(5)
         self.pen_button = self._button("Pen", "Pen (P)")
         self.eraser_button = self._button("Eraser", "Eraser (E)")
-        tool_group = QButtonGroup(self)
+        self._tool_group = QButtonGroup(self)
         for button, tool in ((self.pen_button, Tool.PEN), (self.eraser_button, Tool.ERASER)):
             button.setCheckable(True)
-            tool_group.addButton(button)
+            self._tool_group.addButton(button)
             button.clicked.connect(lambda _checked=False, tool=tool: self._select_tool(tool))
             row.addWidget(button)
         self.pen_button.setChecked(True)
@@ -335,6 +335,7 @@ class WhiteboardWindow(QMainWindow):
             self._notice,
         )
         self._view_page = drawing.document.page.id
+        self._setup_tools()
         view_menu = self.menuBar().addMenu("&View")
         for label, shortcut, callback in (
             ("Zoom in", "Ctrl+=", lambda: self.canvas.zoom_by(1.25)),
@@ -382,6 +383,77 @@ class WhiteboardWindow(QMainWindow):
         pause.setAutoRepeat(False)
         pause.activated.connect(self._toggle_gestures_paused)
 
+    def _setup_tools(self) -> None:
+        menu = self.menuBar().addMenu("&Tools")
+        for tool, key in (
+            (Tool.SELECT, "V"),
+            (Tool.LINE, "L"),
+            (Tool.RECTANGLE, "R"),
+            (Tool.ELLIPSE, "O"),
+            (Tool.ARROW, "A"),
+        ):
+            action = menu.addAction(tool.value)
+            action.setShortcut(QKeySequence(key))
+            action.setAutoRepeat(False)
+            action.triggered.connect(
+                lambda _checked=False, tool=tool: self._run_shortcut(
+                    lambda: self._select_tool(tool)
+                )
+            )
+        menu.addSeparator()
+        for label, key, callback in (
+            ("Suggest shape", "Ctrl+Shift+R", self._suggest_shape),
+            ("Delete selected object", "Delete", self._remove_selection),
+        ):
+            action = menu.addAction(label)
+            action.setShortcut(QKeySequence(key))
+            action.setAutoRepeat(False)
+            action.triggered.connect(
+                lambda _checked=False, callback=callback: self._run_shortcut(callback)
+            )
+
+    def _suggest_shape(self) -> None:
+        self._finish_input()
+        original = self.canvas.selected_object()
+        if original is None:
+            self._notice("Select a freehand stroke to suggest a shape.")
+            return
+        suggestion = self._drawing.suggest_object(original)
+        if suggestion is None:
+            self._notice("No clear shape matches the selected stroke.")
+            return
+        with self._file_modal():
+            self.canvas.show_suggestion(suggestion)
+            try:
+                result = QMessageBox.question(
+                    self,
+                    "Use suggested shape?",
+                    f"Replace the selected stroke with a "
+                    f"{suggestion.kind.value}? You can undo this.",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+                    QMessageBox.StandardButton.Cancel,
+                )
+            finally:
+                self.canvas.show_suggestion(None)
+        if result == QMessageBox.StandardButton.Yes:
+            try:
+                self._drawing.replace_object(original, suggestion)
+            except DrawingLimitError as error:
+                self._notice(str(error))
+            self._refresh_document()
+
+    def _remove_selection(self) -> None:
+        self._finish_input()
+        selected = self.canvas.selected_object()
+        if selected is None:
+            return
+        try:
+            self._drawing.remove_object(selected.id)
+            self.canvas.clear_selection()
+            self._refresh_document()
+        except DrawingLimitError as error:
+            self._notice(str(error))
+
     def _run_shortcut(self, action: Callable[[], None]) -> None:
         if (
             not self._dialog_open
@@ -400,6 +472,8 @@ class WhiteboardWindow(QMainWindow):
             self._show_hand_target(None)
             self._refresh_document()
             self._notice("Gesture canceled. Point to rearm.")
+        elif self.canvas.selected_object() is not None:
+            self.canvas.clear_selection()
         elif self.camera_panel is not None:
             self.camera_panel.suspend()
 
@@ -446,7 +520,7 @@ class WhiteboardWindow(QMainWindow):
     def _populate_sizes(self) -> None:
         self.size_choice.blockSignals(True)
         self.size_choice.clear()
-        pen = self._tool == Tool.PEN
+        pen = self._tool != Tool.ERASER
         noun = "Pen width" if pen else "Eraser diameter"
         value = self._ink_width if pen else self._eraser_radius * 2
         for width in (3, 6, 12, 24) if pen else (24, 48, 96, 144):
@@ -464,9 +538,13 @@ class WhiteboardWindow(QMainWindow):
 
     def _select_tool(self, tool: Tool) -> None:
         self._tool = tool
-        (self.pen_button if tool == Tool.PEN else self.eraser_button).setChecked(True)
+        self._tool_group.setExclusive(False)
+        self.pen_button.setChecked(tool == Tool.PEN)
+        self.eraser_button.setChecked(tool == Tool.ERASER)
+        self._tool_group.setExclusive(True)
         for swatch in self.swatches:
-            swatch.setEnabled(tool == Tool.PEN)
+            swatch.setEnabled(tool not in (Tool.ERASER, Tool.SELECT))
+        self.size_choice.setEnabled(tool != Tool.SELECT)
         self._populate_sizes()
         self._apply_brush()
         self._notice(f"{tool.value} selected.")
@@ -482,10 +560,10 @@ class WhiteboardWindow(QMainWindow):
         if index < 0:
             return
         size = float(self.size_choice.itemData(index))
-        if self._tool == Tool.PEN:
-            self._ink_width = size
-        else:
+        if self._tool == Tool.ERASER:
             self._eraser_radius = size / 2
+        else:
+            self._ink_width = size
         self._apply_brush()
 
     def _refresh_document(self) -> None:
@@ -497,6 +575,7 @@ class WhiteboardWindow(QMainWindow):
         page = self._drawing.document.page.id
         if self._view_page != page:
             self._view_page = page
+            self.canvas.clear_selection()
             self.canvas.reset_view()
         suffix = " · Unsaved changes" if history.dirty else ""
         name = self._files.name if self._files is not None else "Untitled board"

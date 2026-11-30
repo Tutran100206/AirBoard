@@ -43,6 +43,13 @@ contents and page context. Use **Ctrl+wheel** to zoom around the pointer.
 Middle-drag pans the page, and **Ctrl+0** fits the entire page. The camera
 pointer targets the visible page at the current zoom.
 
+In **Tools**, choose **Line** (L), **Rectangle** (R), **Ellipse** (O) or
+**Arrow** (A) and drag on the page. Choose **Select** (V), then drag an outline
+to move it or drag its bottom-right handle to resize it. **Delete** removes the
+selection. To clean up freehand ink, select a stroke and choose **Suggest shape**
+(Ctrl+Shift+R). Confirm the preview to replace it, or cancel to keep the stroke.
+Undo restores the original object after a replacement, transform or deletion.
+
 ## Optional camera preview
 
 Open **Camera preview**, choose a device index and mirror mode, then press **Start

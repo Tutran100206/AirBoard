@@ -237,6 +237,38 @@ class RemoveStrokes:
 
 
 @dataclass(frozen=True, slots=True)
+class ReplaceStroke:
+    """Keep object identity and paint order while replacing its geometry."""
+
+    index: int
+    before: Stroke
+    after: Stroke
+
+    @property
+    def estimated_bytes(self) -> int:
+        return 128 + self.before.estimated_bytes + self.after.estimated_bytes
+
+    def _replace(self, page: CanvasPage, before: Stroke, after: Stroke) -> CanvasPage:
+        if (
+            before.id != after.id
+            or not 0 <= self.index < len(page.strokes)
+            or page.strokes[self.index] != before
+        ):
+            raise ValueError("The object changed before this edit.")
+        return replace(
+            page, strokes=(*page.strokes[: self.index], after, *page.strokes[self.index + 1 :])
+        )
+
+    def apply(self, page: CanvasPage) -> CanvasPage:
+        """Install the new outline."""
+        return self._replace(page, self.before, self.after)
+
+    def revert(self, page: CanvasPage) -> CanvasPage:
+        """Restore the prior outline."""
+        return self._replace(page, self.after, self.before)
+
+
+@dataclass(frozen=True, slots=True)
 class HistoryLimits:
     """Combined undo/redo limits; payload bytes are an estimate, not process RSS."""
 

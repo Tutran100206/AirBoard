@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QWidget
 
 from airboard.application.drawing import DrawingSession
 from airboard.application.vision import TimingWindow
-from airboard.domain.canvas import RGBA, CanvasPage, DrawingLimitError, InkStyle, Stroke
+from airboard.domain.canvas import RGBA, CanvasPage, DrawingLimitError, InkStyle, ObjectKind, Stroke
 from airboard.domain.geometry import Point
 from airboard.domain.view import ViewTransform
 from airboard.presentation.raster import draw_ink, draw_page
@@ -29,10 +29,23 @@ _MAX_CACHE_PIXELS = 16_000_000
 
 
 class Tool(StrEnum):
-    """Tools presented by the Phase 4 canvas."""
+    """Mouse tools presented by the whiteboard."""
 
     PEN = "Pen"
     ERASER = "Eraser"
+    SELECT = "Select objects"
+    LINE = "Line"
+    RECTANGLE = "Rectangle"
+    ELLIPSE = "Ellipse"
+    ARROW = "Arrow"
+
+
+_SHAPES = {
+    Tool.LINE: ObjectKind.LINE,
+    Tool.RECTANGLE: ObjectKind.RECTANGLE,
+    Tool.ELLIPSE: ObjectKind.ELLIPSE,
+    Tool.ARROW: ObjectKind.ARROW,
+}
 
 
 class CanvasWidget(QWidget):
@@ -48,6 +61,8 @@ class CanvasWidget(QWidget):
         self._view = ViewTransform()
         self._pan_origin: QPointF | None = None
         self._epoch: int | None = None
+        self._selection: UUID | None = None
+        self._suggestion: Stroke | None = None
         self._pointer: QPointF | None = None
         self._tool = Tool.PEN
         self._color: RGBA = (24, 39, 61, 255)
@@ -206,8 +221,50 @@ class CanvasWidget(QWidget):
         """End the current draft before switching a tool or its style."""
         self.finish_active()
         self._tool, self._color = tool, color
+        if tool != Tool.SELECT:
+            self._selection = None
         self._ink_width, self._eraser_radius = ink_width, eraser_radius
         self.update()
+
+    def selected_object(self) -> Stroke | None:
+        """Resolve the current selection against the active page."""
+        return self._drawing.object_by_id(self._selection)
+
+    def clear_selection(self) -> None:
+        """Reset transient object selection at a page or tool boundary."""
+        self._selection = None
+        self._suggestion = None
+        self.update()
+
+    def show_suggestion(self, stroke: Stroke | None) -> None:
+        """Preview a replacement until the user confirms or cancels."""
+        self._suggestion = stroke
+        self.update()
+
+    def _object_rect(self, stroke: Stroke) -> QRectF:
+        page, rect = self._drawing.document.page, self.page_rect()
+        left, top, right, bottom = stroke.geometry_bounds
+        sx, sy = rect.width() / page.width, rect.height() / page.height
+        return QRectF(
+            rect.left() + left * sx,
+            rect.top() + top * sy,
+            (right - left) * sx,
+            (bottom - top) * sy,
+        )
+
+    def _press_selection(self, point: Point, position: QPointF) -> None:
+        selected = self.selected_object()
+        resize = False
+        if selected is not None:
+            corner = self._object_rect(selected).bottomRight()
+            resize = (position - corner).manhattanLength() <= 12 and len(selected.points) > 1
+        if not resize:
+            page, rect = self._drawing.document.page, self.page_rect()
+            tolerance = min(512.0, 7 * page.width / rect.width())
+            selected = self._drawing.object_at(point, tolerance)
+        self._selection = selected.id if selected is not None else None
+        if selected is not None:
+            self._epoch = self._drawing.begin_transform(selected, point, resize=resize)
 
     def finish_active(self) -> None:
         """Commit valid accepted samples on release, focus loss or page exit."""
@@ -265,8 +322,14 @@ class CanvasWidget(QWidget):
         try:
             if self._tool == Tool.PEN:
                 self._epoch = self._drawing.begin_pen(point, InkStyle(self._color, self._ink_width))
-            else:
+            elif self._tool == Tool.ERASER:
                 self._epoch = self._drawing.begin_eraser(point, self._eraser_radius)
+            elif self._tool == Tool.SELECT:
+                self._press_selection(point, event.position())
+            else:
+                self._epoch = self._drawing.begin_shape(
+                    point, InkStyle(self._color, self._ink_width), _SHAPES[self._tool]
+                )
         except DrawingLimitError as error:
             self.notice.emit(str(error))
         else:
@@ -431,17 +494,25 @@ class CanvasWidget(QWidget):
         try:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.fillRect(self.rect(), self._surface)
+            painter.setClipRect(self._stage())
             rect = self.page_rect()
             if rect.isEmpty():
                 return
             page, preview = self._drawing.document.page, self._drawing.preview
-            self._render_page(painter, rect, page, preview.erased_ids)
-            if preview.ink is not None:
+            suggestion = self._suggestion
+            hidden = (
+                preview.erased_ids | frozenset((suggestion.id,))
+                if suggestion
+                else preview.erased_ids
+            )
+            self._render_page(painter, rect, page, hidden)
+            ink = suggestion or preview.ink
+            if ink is not None:
                 painter.save()
-                painter.setClipRect(rect)
+                painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
                 painter.translate(rect.topLeft())
                 painter.scale(rect.width() / page.width, rect.height() / page.height)
-                draw_ink(painter, preview.ink)
+                draw_ink(painter, ink)
                 painter.restore()
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(
@@ -449,6 +520,17 @@ class CanvasWidget(QWidget):
             )
             painter.drawRect(rect)
             self._draw_gesture(painter, rect, page)
+            selected = suggestion or self._drawing.transform_preview() or self.selected_object()
+            if self._tool == Tool.SELECT and selected is not None:
+                bounds = self._object_rect(selected)
+                painter.setPen(QPen(self._focus, 1, Qt.PenStyle.DashLine))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawRect(bounds.adjusted(-3, -3, 3, 3))
+                if len(selected.points) > 1:
+                    corner = bounds.bottomRight()
+                    painter.setPen(QPen(self._focus, 1))
+                    painter.setBrush(Qt.GlobalColor.white)
+                    painter.drawRect(QRectF(corner.x() - 4, corner.y() - 4, 8, 8))
             if (
                 self._tool == Tool.ERASER
                 and self._pointer is not None

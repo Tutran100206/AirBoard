@@ -15,6 +15,7 @@ from airboard.domain.canvas import (
     DrawingLimitError,
     EraserSweep,
     InkStyle,
+    ObjectKind,
     Stroke,
 )
 from airboard.domain.commands import (
@@ -24,8 +25,10 @@ from airboard.domain.commands import (
     PageLayout,
     RemoveStrokes,
     RenamePage,
+    ReplaceStroke,
 )
 from airboard.domain.geometry import Point, round_corner
+from airboard.domain.shapes import shape_outline, suggest_shape, transform_outline
 
 
 class DrawingBusyError(RuntimeError):
@@ -83,6 +86,25 @@ class _EraserDraft:
     hits: set[UUID] = field(default_factory=set)
 
 
+@dataclass(slots=True)
+class _ShapeDraft:
+    epoch: int
+    identifier: UUID
+    kind: ObjectKind
+    start: Point
+    style: InkStyle
+    points: tuple[Point, ...] = ()
+
+
+@dataclass(slots=True)
+class _TransformDraft:
+    epoch: int
+    anchor: Point
+    before: Stroke
+    current: Stroke
+    resize: bool
+
+
 class DrawingSession:
     """Create one undoable edit per interaction. Call from the document owner thread."""
 
@@ -90,7 +112,7 @@ class DrawingSession:
         self._history = history
         self._new_stroke_id = new_stroke_id
         self._epoch = 0
-        self._draft: _PenDraft | _EraserDraft | None = None
+        self._draft: _PenDraft | _EraserDraft | _ShapeDraft | _TransformDraft | None = None
         self._clear: ClearRequest | None = None
 
     @property
@@ -111,6 +133,13 @@ class DrawingSession:
             return DrawingPreview(ink=InkPreview(draft.id, draft.style, tuple(draft.points)))
         if isinstance(draft, _EraserDraft):
             return DrawingPreview(erased_ids=frozenset(draft.hits))
+        if isinstance(draft, _ShapeDraft) and draft.points:
+            return DrawingPreview(ink=InkPreview(draft.identifier, draft.style, draft.points))
+        if isinstance(draft, _TransformDraft) and draft.current != draft.before:
+            stroke = draft.current
+            return DrawingPreview(
+                InkPreview(stroke.id, stroke.style, stroke.points), frozenset((stroke.id,))
+            )
         return DrawingPreview()
 
     def _require_idle(self) -> None:
@@ -164,6 +193,70 @@ class DrawingSession:
         self._draft = draft
         return epoch
 
+    def begin_shape(self, point: Point, style: InkStyle, kind: ObjectKind) -> int:
+        """Start a shape draft; a click without a valid outline leaves no object."""
+        self._require_start(point)
+        if not isinstance(kind, ObjectKind) or kind == ObjectKind.STROKE:
+            raise ValueError("Select a supported shape.")
+        epoch = self._begin()
+        self._draft = _ShapeDraft(epoch, self._new_stroke_id(), kind, point, style)
+        return epoch
+
+    def object_at(self, point: Point, tolerance: float) -> Stroke | None:
+        """Return the highest painted object intersecting the pointer tolerance."""
+        return next(
+            (
+                stroke
+                for stroke in reversed(self.document.page.strokes)
+                if stroke.contains_ink(point, tolerance)
+            ),
+            None,
+        )
+
+    def object_by_id(self, identifier: UUID | None) -> Stroke | None:
+        """Resolve a selection on the current page."""
+        if identifier is None:
+            return None
+        return next(
+            (stroke for stroke in self.document.page.strokes if stroke.id == identifier), None
+        )
+
+    def transform_preview(self) -> Stroke | None:
+        """Return the transformed outline while it is still a draft."""
+        draft = self._draft
+        return draft.current if isinstance(draft, _TransformDraft) else None
+
+    def begin_transform(self, stroke: Stroke, anchor: Point, *, resize: bool = False) -> int:
+        """Snapshot source geometry for one reversible move or resize."""
+        self._require_start(anchor)
+        if self.object_by_id(stroke.id) != stroke:
+            raise ValueError("The selected object is unavailable.")
+        epoch = self._begin()
+        self._draft = _TransformDraft(epoch, anchor, stroke, stroke, resize)
+        return epoch
+
+    def remove_object(self, identifier: UUID) -> None:
+        """Delete one selected object as one undoable edit."""
+        self._require_idle()
+        self._history.execute(RemoveStrokes.capture(self.document.page, frozenset((identifier,))))
+        self._clear = None
+
+    def suggest_object(self, stroke: Stroke) -> Stroke | None:
+        """Recognize an outline without changing the document or history."""
+        return suggest_shape(stroke, self.document.page)
+
+    def replace_object(self, before: Stroke, after: Stroke) -> bool:
+        """Apply a changed outline in place after the caller accepts it."""
+        self._require_idle()
+        if before == after:
+            return False
+        for index, stroke in enumerate(self.document.page.strokes):
+            if stroke.id == before.id:
+                self._history.execute(ReplaceStroke(index, before, after))
+                self._clear = None
+                return True
+        raise ValueError("The selected object is unavailable.")
+
     def _sweep(self, draft: _EraserDraft, sweep: EraserSweep) -> None:
         for stroke in self.document.page.strokes:
             if stroke.id not in draft.hits and stroke.hit_by(sweep):
@@ -185,8 +278,15 @@ class DrawingSession:
                 self.finish(epoch)
                 raise DrawingLimitError("The stroke or page sample limit was reached.")
             draft.append(point)
-        elif point != draft.previous:
-            self._sweep(draft, EraserSweep(draft.previous, point, draft.radius))
+        elif isinstance(draft, _EraserDraft):
+            if point != draft.previous:
+                self._sweep(draft, EraserSweep(draft.previous, point, draft.radius))
+        elif isinstance(draft, _ShapeDraft):
+            draft.points = shape_outline(draft.kind, draft.start, point, self.document.page)
+        else:
+            draft.current = transform_outline(
+                draft.before, draft.anchor, point, self.document.page, resize=draft.resize
+            )
         return True
 
     def finish(self, epoch: int) -> bool:
@@ -199,8 +299,13 @@ class DrawingSession:
         if isinstance(draft, _PenDraft):
             stroke = Stroke(draft.id, draft.style, tuple(draft.points))
             self._history.execute(AddStroke(page.id, len(page.strokes), stroke))
-        elif draft.hits:
+        elif isinstance(draft, _EraserDraft) and draft.hits:
             self._history.execute(RemoveStrokes.capture(page, frozenset(draft.hits)))
+        elif isinstance(draft, _ShapeDraft) and draft.points:
+            shape = Stroke(draft.identifier, draft.style, draft.points, draft.kind)
+            self._history.execute(AddStroke(page.id, len(page.strokes), shape))
+        elif isinstance(draft, _TransformDraft):
+            return self.replace_object(draft.before, draft.current)
         else:
             return False
         return True
