@@ -75,7 +75,8 @@ Synthetic tests supply geometric hands for positive pose and recovery cases. The
 
 AirBoard keeps frames and landmarks in bounded memory channels and records state
 events without images, coordinates, or user configuration values. The installed Python
-SDK was inspected for a telemetry control. The Phase 5 audit observed an outbound
-connection to the vendor's metrics endpoint while running the pinned SDK. The
-operator reported working camera input with Wi-Fi off. See the runtime and
-privacy evidence and its limits. [MVP acceptance](MVP_ACCEPTANCE.md#offline-and-privacy-assessment)
+SDK was inspected for a telemetry control. The Phase 5 audit observed outbound
+metrics in MediaPipe 1.2.3. A repeat with the pinned 0.10.33 Windows wheel
+recorded zero SDK network events in the tested workflow. The operator reported
+working camera input with Wi-Fi off.
+[MVP acceptance](MVP_ACCEPTANCE.md#offline-and-privacy-assessment)

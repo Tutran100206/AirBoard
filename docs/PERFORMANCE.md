@@ -126,11 +126,13 @@ pointing image around a loop. Pinch and release passed through the real pinned
 MediaPipe CPU VIDEO adapter, the spawned worker and the normal gesture routing.
 Offscreen Qt timing covered frame delivery through completed paint.
 
-Each of three runs committed three strokes and timed 198 paints where the ink
-tip moved. Moving ink p50 was 24.57–25.29 ms and p95 was 29.44–30.16 ms. Each
-run reported zero coalesced canvas timings. The result meets the software p95
-target for this workload. Optical exposure, camera transfer and physical
-display scanout are outside this measurement.
+Every run committed three strokes and timed 198 paints where the ink tip
+moved. The former MediaPipe 1.2.3 wheel measured moving ink p50 of 24.57–25.29 ms
+and p95 of 29.44–30.16 ms in three runs. The pinned 0.10.33 wheel measured p50
+of 34.89–36.55 ms and p95 of 43.16–45.10 ms in three runs. Each run reported
+zero coalesced canvas timings. Both wheels meet the software p95 target in
+this workload. Optical exposure, camera transfer and physical display scanout
+are outside this measurement.
 [Pointing sample](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/testdata/vision/BUILD)
 · [OK photo](https://commons.wikimedia.org/wiki/File:OK_Hand_Gesture.jpg)
 
@@ -147,6 +149,12 @@ A single-camera alternative uses a mirror to show the display in the webcam
 frame alongside the real finger. The same video then supplies both frame
 numbers. The mirror needs physical setup and the measurement resolution is
 one camera frame, about 33 ms at 30 FPS.
+
+The 0.10.33 live webcam follow-up rendered 53 cursor samples in offscreen Qt.
+Capture return to cursor paint p50/p95 was 36.74/51.87 ms, with zero coalesced
+samples. The camera and real SDK supplied these observations. The workload
+committed zero strokes and provided no optical reference for hand movement
+or display scanout.
 
 1. Keep the webcam active and start the pen. Use the usual preview setting,
    display refresh rate and lighting. For an operator-run trial, position a phone
@@ -170,7 +178,7 @@ one camera frame, about 33 ms at 30 FPS.
 | Metric | Initial target or policy | State |
 | --- | --- | --- |
 | Hand inference throughput | >=30 FPS when hardware supports the workload | Not measured |
-| Steady-state software interaction latency | p95 <100 ms, frame delivery to completed paint | Real SDK replay p95 29.44–30.16 ms |
+| Steady-state software interaction latency | p95 <100 ms, frame delivery to completed paint | MediaPipe 0.10.33 replay p95 43.16–45.10 ms |
 | Physical hand-to-display latency | Aim <100 ms; includes exposure/capture/display effects | Not measured |
 | Gesture activation | Explicit 60/100/180 ms entry gates plus processing; report separately | Designed |
 | Stale observation cutoff | 150 ms plus next UI watchdog tick (target <=25 ms overhead) | Watchdog validated with injected time |

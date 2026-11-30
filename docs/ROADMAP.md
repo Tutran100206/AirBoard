@@ -3,8 +3,9 @@
 As of 2026-11-30, Phases 0–4 are complete and Phase 5 integration is on its
 feature branch. The operator confirmed webcam drawing, erasing, fairly smooth
 motion and operation with Wi-Fi switched off. The Clear confirmation now uses
-mouse or keyboard after the operator's webcam feedback. Remaining acceptance
-checks are recorded in [PROGRESS](PROGRESS.md) and [MVP acceptance](MVP_ACCEPTANCE.md).
+mouse or keyboard after the operator's webcam feedback. The pinned MediaPipe
+replacement passed the controlled network audit. Physical hand-to-display
+latency remains pending. [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
 Phase 6 awaits successful Phase 5 acceptance.
 
 | Phase | Deliverables | Exit criteria |

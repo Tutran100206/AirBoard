@@ -36,12 +36,13 @@ figure eights and no broken strokes during the tested fast turns.
 | Native Qt regression | 34 passed, including brief loss, a rejected wrist jump, rounded ink joins, gesture suppression during Clear, camera faults and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
-| Real webcam, device 0 | 446 frames through the production worker in 15 seconds. Capture 29.71 FPS, inference p50/p95 16.84/25.24 ms, capture return to consumer poll p50/p95 21.17/33.47 ms, zero frame replacements. Index and pinch were detected. |
-| Replay to Qt paint | Three real-SDK replays each committed 3 strokes and timed 198 moving-ink paints. Frame delivery to completed Qt paint p50 24.57–25.29 ms, p95 29.44–30.16 ms. |
+| Real webcam with MediaPipe 0.10.33 | 447 frames through the production worker in 15 seconds. Capture 29.75 FPS, inference p50/p95 13.05/14.22 ms, capture return to consumer poll p50/p95 18.98/23.48 ms, zero frame replacements. The poses were all unknown in this timing run. Worker reaped and released the device. |
+| Replay to Qt paint | Three MediaPipe 0.10.33 replays each committed 3 strokes and timed 198 moving-ink paints. Frame delivery to completed Qt paint p50 34.89–36.55 ms, p95 43.16–45.10 ms. |
+| Live webcam to Qt cursor paint | 53 timed paints with MediaPipe 0.10.33 and zero coalesced samples. Capture return to completed paint p50/p95 36.74/51.87 ms. No strokes were committed. |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
 | Operator webcam trial | Drawing, erasing, Wi-Fi-off operation and pen recovery after briefly leaving the frame worked. Other checks were reported collectively as OK. The revised build passed the operator's rapid-turn and curve retest. |
-| SDK network assessment | A controlled Windows ETW trace observed MediaPipe 1.2.3 resolving `play.googleapis.com` and writing to the corresponding connection on port 443. The pinned SDK has no documented opt-out API. |
-| Open checks | Physical hand-to-display latency needs a shared optical view of the fingertip and display. Privacy acceptance awaits a decision on how to handle the SDK metrics behavior. |
+| SDK network assessment | Windows ETW observed MediaPipe 1.2.3 writing to `play.googleapis.com`. The replacement 0.10.33 wheel recorded zero SDK network events across 1,800 replay detections and a separate 463-packet live webcam run with index and pinch detections. The TCP, UDP and DNS control passed. |
+| Open check | Physical hand-to-display latency needs a shared optical view of the fingertip and display. The available integrated webcam has no view of the display. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

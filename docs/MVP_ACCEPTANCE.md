@@ -105,12 +105,23 @@ The sharp-turn follow-up reduced generated following error p95 from 3.31% to
 0.32% of the ROI. The separate capture-return to paint p95 was 19.42 ms.
 
 A 2026-11-30 replay delivered transformed public hand photos at 30 Hz through
-the production MediaPipe CPU VIDEO adapter, worker, gesture pipeline and Qt
+the production MediaPipe 1.2.3 CPU VIDEO adapter, worker, gesture pipeline and Qt
 canvas. Three offscreen runs each committed three strokes. For the 198 moving
 ink paints per run, frame delivery to completed Qt paint was 24.57–25.29 ms at
 p50 and 29.44–30.16 ms at p95. The steady-state software target was met on
 this workload. Physical capture and display scanout are outside the timing.
 [Protocol and workload](PERFORMANCE.md#real-sdk-to-qt-replay)
+
+The replacement MediaPipe 0.10.33 wheel used the same model and photo workload.
+It committed three strokes per run across three runs. The 198 moving paints per
+run gave p50 of 34.89–36.55 ms and p95 of 43.16–45.10 ms. This meets the
+steady-state software latency target. The optical fingertip-to-display delay
+remains pending.
+
+The integrated webcam probe with 0.10.33 processed 447 frames in 15 seconds
+at 29.75 capture FPS, reported no replaced frames and reaped the worker. All
+447 observations had unknown pose. Inference p50/p95 was 13.05/14.22 ms and
+capture return to consumer poll p50/p95 was 18.98/23.48 ms.
 
 Earlier local CPU VIDEO inference exercised eight repetitions of each public
 still image. It classified all four palms in the MediaPipe left/right samples
@@ -129,7 +140,7 @@ keeps webcam frames in memory and processes them locally. The operator reported
 working input with Wi-Fi off and subsequently included disconnected startup in
 the overall manual pass. Per-interface state was outside that report.
 
-The pinned Windows MediaPipe 1.2.3 build made a network connection during the
+The previous Windows MediaPipe 1.2.3 build made a network connection during the
 2026-11-30 audit. The trace covered SDK import, model initialization, 1,800
 public-image inferences spaced at 30 Hz over about 60 seconds, and model close.
 A separate loopback TCP/UDP and localhost name-lookup control verified that the
@@ -146,7 +157,21 @@ unexamined. Earlier point-in-time socket checks missed the connection.
 [MediaPipe 1.2.3 privacy notice](https://pypi.org/project/mediapipe/1.2.3/#privacy-notice)
 
 The inspected Python option classes expose no telemetry toggle. The upstream
-maintainer states that the prebuilt SDK has no official opt-out API and describes
-building from source as a telemetry-free alternative. Privacy acceptance
-awaits a decision on how to handle the confirmed SDK metrics behavior.
+maintainer states that the metrics-enabled SDK has no official opt-out API and
+describes building from source as a telemetry-free alternative.
 [Maintainer response](https://github.com/google-ai-edge/mediapipe/issues/6291#issuecomment-4896121772)
+
+The Phase 5 mitigation pins the official Windows MediaPipe 0.10.33 wheel.
+Static inspection found no `play.googleapis.com` or Clearcut strings in its
+native DLL. A repeat of the connected ETW audit across import, initialization,
+1,800 successful public-frame hand detections over 60 seconds, and model close
+found zero observed DNS or socket-provider events for the SDK process and zero
+trace losses. The loopback TCP, UDP and name-lookup control recorded 163
+target-process events. This verifies the mitigation for the pinned artifact and
+tested workflow. Raw traces were kept outside Git.
+[MediaPipe 0.10.33 wheel](https://pypi.org/project/mediapipe/0.10.33/#files)
+
+The installed 0.10.33 runtime also passed a trace of the production webcam
+worker. It emitted 463 packets with 102 index, 5 pinch and 356 unknown poses.
+The worker closed normally and the audit recorded zero network events for its
+process and zero trace losses. The probe kept camera frames in memory.

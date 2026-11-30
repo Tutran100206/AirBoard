@@ -9,7 +9,7 @@ description = "Offline-first touchless whiteboard for Windows (foundation milest
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "mediapipe==1.2.3",
+  "mediapipe==0.10.33",
   "opencv-contrib-python==5.1.0.95",
   "numpy==2.5.5",
   "PySide6-Essentials==6.12.0",

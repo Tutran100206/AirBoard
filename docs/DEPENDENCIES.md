@@ -1,11 +1,12 @@
 # Dependency candidates and compatibility evidence
 
-As of 2026-11-29, for Windows x64 / CPython 3.12.6. The Phase 0 candidates below
-were adopted in Phase 1 after hash-checked installation, `pip check`, native import
-and basic CV/array/Qt smoke checks. Model creation/inference remains Phase 2.
+As of 2026-11-30, for Windows x64 / CPython 3.12.6. The Phase 1 dependency
+baseline passed hash-checked installation, `pip check`, native imports and CV,
+array and Qt smoke checks. Phase 5 revised the MediaPipe pin after measuring
+SDK network traffic.
 
-Install sources are now `requirements/runtime.lock` (21 packages), `dev.lock`
-(45 packages including runtime), and `bootstrap.lock` (pip 25.3). Every wheel has
+Install sources are now `requirements/runtime.lock` (20 packages), `dev.lock`
+(44 packages including runtime), and `bootstrap.lock` (pip 25.3). Every wheel has
 an exact version and SHA-256. Runtime is verified to be an exact subset of dev.
 Build tools added in Phase 1: build 1.6.1, setuptools 84.2.1 and wheel 0.48.0,
 including their resolved transitive dependencies. No global packages were changed.
@@ -14,7 +15,7 @@ including their resolved transitive dependencies. No global packages were change
 
 | Role | Distribution/version | Evidence for this host |
 | --- | --- | --- |
-| Hand tracking | `mediapipe==1.2.3` | Windows amd64 wheel; official setup supports Python 3.12 |
+| Hand tracking | `mediapipe==0.10.33` | Hash-verified Windows amd64 wheel. CPU VIDEO inference, gesture replay and Windows network audit passed. |
 | Camera/vision | `opencv-contrib-python==5.1.0.95` | cp37 abi3 amd64 wheel; Python >=3.9 uses NumPy >=2 |
 | Arrays | `numpy==2.5.5` | Python >=3.12; cp312 amd64 wheel |
 | Qt UI | `PySide6-Essentials==6.12.0` | Python >=3.10,<3.16; cp310 abi3 amd64 wheel |
@@ -32,12 +33,12 @@ It is historical Phase 0 evidence, sanitized from pip's dry-run report. No crede
 included. The upstream wheel digests identify candidates; Phase 0 did not install
 or independently execute/validate the wheel contents.
 
-## Executed compatibility check
+## Historical Phase 0 compatibility check
 
 `python -m pip --isolated install --dry-run --ignore-installed --only-binary=:all:
 --no-cache-dir --disable-pip-version-check --index-url https://pypi.org/simple
---report E:\AirBoard\.cache\dependency-resolution.json` followed by the ten exact
-pins above completed with **exit code 0** and a 42-package resolution.
+--report E:\AirBoard\.cache\dependency-resolution.json` with the original ten
+candidate pins completed with **exit code 0** and a 42-package resolution.
 
 `TEMP`, `TMP` and the task cache location were scoped to the workspace for this
 process. The dry-run printed pip's user-install fallback notice because global
@@ -64,16 +65,19 @@ dependency constraints for the observed interpreter, not native ABI/behavior.
   against the published SHA-256 and Apache-2.0 model card. The pinned manifest,
   setup command and CPU VIDEO validation are described in [VISION](VISION.md).
   Dependency locks are unchanged.
-- Verify metrics/telemetry configuration and network-disabled behavior; the
-  upstream MediaPipe notice mentions usage/performance metrics, even though image
-  processing is local. Offline/privacy readiness is currently unverified.
+- Phase 5 moved from MediaPipe 1.2.3 to 0.10.33 after observing metrics egress.
+  The regenerated locks removed the now-unused certifi dependency. A controlled
+  ETW run with 0.10.33 recorded zero SDK network events, with a passing TCP, UDP
+  and name-lookup control. Repeat the audit for future SDK pin changes.
+  [Phase 5 evidence](MVP_ACCEPTANCE.md#offline-and-privacy-assessment)
 - PyInstaller native-library/model hooks and Qt/model license redistribution are
   release gates. A successful resolver does not validate a standalone executable.
 
 ## Primary sources checked
 
 - [MediaPipe Python setup](https://developers.google.com/edge/mediapipe/solutions/setup_python)
-- [MediaPipe 1.2.3 package](https://pypi.org/project/mediapipe/1.2.3/)
+- [MediaPipe 0.10.33 package](https://pypi.org/project/mediapipe/0.10.33/)
+- [MediaPipe 1.2.3 package/privacy notice](https://pypi.org/project/mediapipe/1.2.3/#privacy-notice)
 - [OpenCV packaging guidance](https://pypi.org/project/opencv-python/)
 - [OpenCV contrib metadata](https://pypi.org/pypi/opencv-contrib-python/json)
 - [NumPy metadata](https://pypi.org/pypi/numpy/json)

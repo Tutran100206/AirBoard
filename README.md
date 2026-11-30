@@ -12,7 +12,8 @@ gestures, with full mouse and keyboard fallback. No paid AI API is required.
 The Qt whiteboard is the default window and provides mouse drawing, keyboard
 commands and optional preview. The Phase 5 branch adds hand drawing, erasing,
 tool activation and input arbitration. The operator confirmed the gesture retest.
-Physical latency and the response to the SDK metrics finding are pending.
+The SDK metrics mitigation passed the controlled audit. Physical hand-to-display
+latency remains pending.
 [Progress](docs/PROGRESS.md) · [Whiteboard guide](docs/WHITEBOARD.md)
 
 Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
@@ -78,9 +79,9 @@ See the dependency document for installed versions, sources and remaining gates.
 ## Privacy and distribution
 
 AirBoard keeps webcam frames in memory and processes them using a verified local
-model. The pinned Windows MediaPipe SDK connects to a Google metrics endpoint.
-The observed traffic and its scope are documented in the Phase 5 acceptance
-record. Licensing and clean-machine packaging checks precede release.
+model. The pinned Windows MediaPipe 0.10.33 wheel produced zero SDK network
+events in the controlled audit. Licensing and clean-machine packaging checks
+precede release.
 [Offline and privacy assessment](docs/MVP_ACCEPTANCE.md#offline-and-privacy-assessment)
 
 This private development repository does not yet grant an open-source license.

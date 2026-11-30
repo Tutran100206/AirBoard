@@ -95,5 +95,6 @@ continuous input boundaries, explicit pause, and hand-input suppression during t
 mouse or keyboard Clear confirmation.
 The physical camera/SDK probe and deterministic draw replay are recorded in
 [MVP acceptance](MVP_ACCEPTANCE.md). The operator confirmed the hand-motion retest.
-The SDK network assessment found an outbound metrics connection. Physical
-latency and privacy acceptance remain open.
+The SDK network assessment found outbound metrics in the former 1.2.3 wheel.
+A repeat with the pinned 0.10.33 wheel recorded zero SDK network events.
+Physical hand-to-display latency remains open.
