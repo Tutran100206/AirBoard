@@ -247,6 +247,31 @@ Persist only sanitized metrics/metadata under `benchmarks/results/` when actuall
 generated. CI timing on shared runners is diagnostic; deterministic resource-bound
 assertions are the portable gate. Hardware comparisons require like-for-like setup.
 
+### Phase 7 benchmark commands
+
+From the workspace, start the camera-free, fixed-document stress workload.
+It repeats generated hand drawing and exact Clear/Undo round trips and samples
+the GUI and vision worker working sets every minute after warmup.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmarks.phase7_stress --seconds 3600 --warmup 10 --interval 60
+```
+
+Run a 120-second sampling interval three times with each preview setting.
+The webcam command holds the real capture device while it runs. The replay
+command uses the Phase 5 public pointing and OK-photo inputs in a local
+workspace scratch directory. Each benchmark writes counters and timings under
+`.tmp`. Run one timed source at a time for an isolated comparison.
+
+```powershell
+foreach ($preview in 'on', 'off') {
+    .\.venv\Scripts\python.exe -m benchmarks.phase7_latency --source webcam --preview $preview
+}
+foreach ($preview in 'on', 'off') {
+    .\.venv\Scripts\python.exe -m benchmarks.phase7_latency --source replay --preview $preview --fixtures .tmp/phase5-static
+}
+```
+
 ## Optimization order
 
 Measure before tuning: stale frames and driver buffering -> unnecessary copies/

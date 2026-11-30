@@ -2,6 +2,15 @@
 
 Updated: 2026-11-30 (Asia/Saigon).
 
+## Phase 7 QA in progress
+
+The high-zoom canvas clip and vector redraw were corrected after reproducing
+page paint in the canvas padding. The Windows UI regression now waits for
+native focus restoration before sending another shortcut after a modal closes.
+The operator could not arrange the optical latency measurement for this run
+and asked to continue the software measurements. Physical latency remains open.
+Desktop overlay is deferred under ADR-020.
+
 ## Phase 6 complete
 
 The operator accepted Phase 6 on 2026-11-30 after testing two-hand navigation

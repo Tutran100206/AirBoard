@@ -86,6 +86,20 @@ def click_modal(qtbot, choice: QMessageBox.StandardButton) -> None:
     QTimer.singleShot(30, click)
 
 
+def restore_canvas_focus(qtbot, window: WhiteboardWindow) -> None:
+    """Allow Windows to finish the native modal close before sending another shortcut."""
+    window.activateWindow()
+    window.canvas.setFocus()
+    qtbot.wait(40)
+    qtbot.waitUntil(
+        lambda: (
+            QApplication.activeWindow() is window
+            and QApplication.activeModalWidget() is None
+            and window.canvas.hasFocus()
+        )
+    )
+
+
 def test_draw_dot_and_freehand_with_style_visible_pixels_and_keyboard_history(qtbot, make_board):
     window, drawing, _, _ = make_board()
     center = position(window, 0.45, 0.5)
@@ -298,17 +312,13 @@ def test_shape_suggestion_is_previewed_and_requires_acceptance(qtbot, make_board
     click_modal(qtbot, QMessageBox.StandardButton.Cancel)
     qtbot.keyClick(canvas, Qt.Key.Key_R, CTRL | SHIFT)
     assert drawing.document.page.strokes == (original,)
-    window.activateWindow()
-    canvas.setFocus()
-    qtbot.waitUntil(window.isActiveWindow)
+    restore_canvas_focus(qtbot, window)
     click_modal(qtbot, QMessageBox.StandardButton.Yes)
     qtbot.keyClick(canvas, Qt.Key.Key_R, CTRL | SHIFT)
     (replacement,) = drawing.document.page.strokes
     assert replacement.kind == ObjectKind.LINE
     assert replacement.id == original.id
-    window.activateWindow()
-    canvas.setFocus()
-    qtbot.waitUntil(window.isActiveWindow)
+    restore_canvas_focus(qtbot, window)
     qtbot.keyClick(canvas, Qt.Key.Key_Z, CTRL)
     assert drawing.document.page.strokes == (original,)
 
