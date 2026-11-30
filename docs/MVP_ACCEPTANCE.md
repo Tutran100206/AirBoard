@@ -13,9 +13,11 @@ and reported that reaching the Clear target near the camera boundary was
 difficult and often moved the hand out of frame. Clear now uses mouse or
 keyboard input. In the subsequent pass, the operator reported that the revised
 checks passed overall and confirmed automatic drawing after leaving and returning
-to the camera frame within one second. They still observed occasional in-frame
-tracking loss on quick turns and visible corners in board strokes. Both cases have
-targeted regression coverage and await a webcam retest on the revised build.
+to the camera frame within one second. A follow-up addressed occasional
+in-frame dropout on quick turns and visible corners in board strokes. On the
+revised build, the operator reported smoother circles and figure eights and no
+broken strokes during the tested fast turns. The physical latency measurement
+remains pending. [Measurement protocol](PERFORMANCE.md#physical-hand-to-display-measurement)
 `main` stays at the Phase 4 checkpoint.
 
 ## Manual verification
@@ -32,7 +34,7 @@ amber ROI.
 | Single pinch and release, point and move, pinch to stop | One continuous stroke and one undo step. No ink while the first pinch remains closed or while the second pinch is being considered. | Operator confirmed webcam drawing. Landmark-to-Qt replay covered timing and Undo. |
 | Double pinch and release, point to erase, double pinch again | The eraser stays selected while pointing. A second double pinch commits accepted erasing and exits the mode. No transient pen stroke. | Operator confirmed webcam erasing. Landmark-to-Qt replay covered the toggle sequence and timing. |
 | Relax and move the unused fingers during a stroke | The open index follows motion and an aborted pinch cannot break the stroke or pull the cursor off course. | Operator reported smooth motion overall. Landmark-to-Qt replay covered the specific finger transitions. |
-| Quickly reverse direction, rotate the hand and cross the paper edge | The tracked index can continue through a fast turn. A rejected wrist jump ends the stroke and can recover into a separate stroke. Rounded joins soften corners in sampled curves while preserving reversals. | The operator reported rare in-frame loss and visible corners. Qt tests cover a rejected jump, fresh neutral and the resulting separate stroke, plus rounded joins with the tip on the latest point. Webcam retest pending. |
+| Quickly reverse direction, rotate the hand and cross the paper edge | The tracked index can continue through a fast turn. A rejected wrist jump ends the stroke and can recover into a separate stroke. Rounded joins soften corners in sampled curves while preserving reversals. | The operator confirmed smoother circles and figure eights and no broken strokes during the tested fast turns. Qt tests cover a rejected jump, fresh neutral and the resulting separate stroke, plus rounded joins with the tip on the latest point. |
 | Explicit pause | Pause ends the current edit and ignores gestures until Resume. The standalone diagnostics retain the fist pose. | Automated checks passed. The operator reported the pause, source-switch and camera checks collectively as OK. |
 | Brief loss with the same hand and fresh open index | The current pen stroke commits once. Within the one-second recovery window the pen can open a separate stroke after rearm. | The operator confirmed automatic drawing after leaving and reentering the camera frame within one second. Landmark-to-Qt replay with a 25-frame gap at 30 Hz passed. |
 | Long loss, wrong hand, held pinch, mouse takeover | No connecting segment. A held pinch waits for neutral and never draws by itself. Expired recovery and source changes clear the mode. | Automated identity, deadline, focus and mouse sequences passed. The operator reported the rest of the manual checklist passed without a per-case breakdown. |
@@ -49,7 +51,7 @@ No photo or recording is needed to report results.
 If ink or erasing fails, report the board's hand status and the camera panel's
 `Gesture` and `State` values while holding the pose.
 
-For the motion retest, draw several circles and figure eights with the hand
+To repeat the motion test, draw several circles and figure eights with the hand
 inside the frame. Then make several fast direction changes. Check whether the
 curves have fewer visible corners and whether drawing resumes in a new stroke
 when a brief loss recovers. Report a remaining break or corner separately and

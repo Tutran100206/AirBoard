@@ -94,4 +94,5 @@ Phase 5 routes pinch and release observations to the Qt board, including neutral
 continuous input boundaries, explicit pause, and hand-input suppression during the
 mouse or keyboard Clear confirmation.
 The physical camera/SDK probe and deterministic draw replay are recorded in
-[MVP acceptance](MVP_ACCEPTANCE.md). Manual hand and offline gates remain open.
+[MVP acceptance](MVP_ACCEPTANCE.md). The operator confirmed the hand-motion retest.
+Physical latency and the broader SDK network assessment remain open.

@@ -26,6 +26,8 @@ pen recovery after briefly leaving the camera frame. Rare in-frame loss during
 fast turns and visible corners prompted a follow-up. A rejected wrist jump from
 the sole confidently matched hand can now enter bounded pen recovery. The pen
 rounds the previous join without delaying the latest accepted sample.
+On the follow-up webcam trial, the operator confirmed smoother circles and
+figure eights and no broken strokes during the tested fast turns.
 
 | Phase 5 check | Executed local result |
 | --- | --- |
@@ -37,8 +39,8 @@ rounds the previous join without delaying the latest accepted sample.
 | Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
 | Replay to Qt paint | Three generated runs each committed 3 strokes. Capture return to Qt paint p95 13.02–13.39 ms |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
-| Operator webcam trial | Drawing, erasing, Wi-Fi-off operation and pen recovery after briefly leaving the frame worked. Other checks were reported collectively as OK, with occasional dropout and corner artifacts during drawing. |
-| Open manual checks | Webcam retest of rapid in-frame turns and curved handwriting. Physical hand-to-display latency remains unmeasured. The broader SDK network assessment remains open. |
+| Operator webcam trial | Drawing, erasing, Wi-Fi-off operation and pen recovery after briefly leaving the frame worked. Other checks were reported collectively as OK. The revised build passed the operator's rapid-turn and curve retest. |
+| Open checks | Physical hand-to-display latency remains unmeasured. The broader SDK network assessment remains open. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

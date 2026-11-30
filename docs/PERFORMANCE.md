@@ -118,6 +118,25 @@ primarily exercises straight motion. Separate deterministic Qt tests exercise
 join rounding, tip placement on the current sample, and recovery after an
 outlying wrist sample. Physical hand-to-display latency remains unmeasured.
 
+### Physical hand-to-display measurement
+
+1. Keep the webcam active and start the pen. Use the usual preview setting,
+   display refresh rate and lighting. For an operator-run trial, position a phone
+   so the real fingertip and the end of the onscreen stroke are visible together.
+   Use a verified capture rate of 120 or 240 FPS if available.
+2. While drawing, make distinct horizontal-to-vertical turns in clear parts of
+   the board. Keep the hand in view and use normal drawing speed. For 20 turns,
+   note the first captured frame where the real fingertip turns and the first
+   frame where the new ink turns. Mark any dropout separately.
+3. Calculate each delay as the difference in frame numbers times 1000 divided by
+   capture FPS. Use the acquisition rate for slow-motion clips. At 120 FPS, nine
+   frames correspond to 75 ms and the frame interval is 8.33 ms.
+4. Report the capture FPS, the frame differences, any dropouts, webcam model,
+   display refresh rate if known, and preview state. For 20 valid samples, the
+   nearest-rank p95 is the 19th sorted value and p50 is the average of the 10th
+   and 11th. Compare the result with the physical latency target below. The
+   operator can keep the clip local and share the counts alone.
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |
