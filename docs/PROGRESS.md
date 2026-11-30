@@ -14,6 +14,10 @@ the current view. `main` remains at the Phase 5 MVP checkpoint.
 The Tools menu adds lines, rectangles, ellipses and arrows. Objects can be
 selected, moved, resized or deleted with undo. Conservative shape suggestions
 preview a replacement and require confirmation before changing the document.
+Settings can swap single and double canvas pinch actions and restore defaults.
+Optional two-hand zoom/pan requires distinct, stable wrists, open rearm and
+debounced contact. It pauses ink routing and ends on either-hand loss. Its
+webcam acceptance remains pending.
 
 ## Phase 5 integration complete
 

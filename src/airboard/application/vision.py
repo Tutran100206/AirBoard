@@ -11,6 +11,7 @@ from typing import Protocol
 from airboard.domain.gesture_state import Action, GestureMachine, Interaction, State
 from airboard.domain.gestures import GeometryClassifier, HandSelector, ThumbIndexClassifier
 from airboard.domain.mapping import CoordinateMapper, OneEuroFilter
+from airboard.domain.pair_gestures import PairGestures, PairView
 from airboard.domain.vision import Candidate, Hand, Point, Pose, VisionSettings
 
 
@@ -65,6 +66,7 @@ class Packet:
     dropped_frames: int
     pose: Pose
     interaction: Interaction
+    pair: PairView | None = None
 
 
 class CameraPort(Protocol):
@@ -97,6 +99,7 @@ class VisionPipeline:
         smoothing: FilterPort | None = None,
         *,
         pointer_only: bool = False,
+        two_hand_navigation: bool = False,
     ) -> None:
         self.machine = GestureMachine(settings, pointer_only=pointer_only)
         self._pointer_only = pointer_only
@@ -107,9 +110,13 @@ class VisionPipeline:
             ThumbIndexClassifier(settings) if pointer_only else GeometryClassifier(settings)
         )
         self._filter = smoothing or OneEuroFilter(settings)
+        self._pair = (
+            PairGestures(settings, mirror) if pointer_only and two_hand_navigation else None
+        )
         self._previous: tuple[int, int, int, int] | None = None
         self._recovery_started: int | None = None
         self.active_hand: Hand | None = None
+        self.pair_view: PairView | None = None
 
     def _select_hand(self, frame: Frame, hands: tuple[Hand, ...]) -> tuple[Hand | None, bool]:
         stamp = frame.captured_ns
@@ -142,17 +149,29 @@ class VisionPipeline:
     def process(self, frame: Frame, hands: tuple[Hand, ...]) -> tuple[Pose, Interaction]:
         """Reject gaps/resize/identity changes before they can contribute ink points."""
         previous = self._previous
+        had_pair = self.pair_view is not None
+        self.pair_view = None
         self._previous = (frame.sequence, frame.captured_ns, frame.width, frame.height)
         if previous and (
             frame.sequence <= previous[0]
             or not 0 < frame.captured_ns - previous[1] <= self._settings.stale_ms * 1_000_000
             or (frame.width, frame.height) != previous[2:]
         ):
+            if self._pair is not None:
+                self._pair.reset()
             self._selector.reset()
             self._filter.reset()
             self._recovery_started = None
             self.active_hand = None
             return Pose.UNKNOWN, self.machine.invalidate()
+        if self._pair is not None:
+            self.pair_view = self._pair.step(hands, frame.width, frame.height, frame.captured_ns)
+            if self.pair_view is not None or had_pair:
+                self._selector.reset()
+                self._filter.reset()
+                self._recovery_started = None
+                self.active_hand = None
+                return Pose.UNKNOWN, self.machine.invalidate()
         selected, recovering = self._select_hand(frame, hands)
         self.active_hand = selected
         if selected is None:

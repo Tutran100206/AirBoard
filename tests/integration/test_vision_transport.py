@@ -7,6 +7,8 @@ from time import perf_counter
 import pytest
 
 from airboard.application.vision import Preview
+from airboard.domain.geometry import Point
+from airboard.domain.pair_gestures import PairState, PairView
 from airboard.infrastructure.vision_transport import (
     Fault,
     LatestSlot,
@@ -39,6 +41,15 @@ def test_ring_order_capacity_and_overflow_fault():
     assert channels.drain() == ()
     assert channels.publish(packet(sequence=66))
     assert channels.drain() == (packet(sequence=66),)
+
+
+def test_two_hand_view_and_loss_round_trip_in_order():
+    channels = SharedChannels()
+    view = PairView(PairState.ACTIVE, Point(0.6, 0.5), 0.4)
+    active = replace(packet(), pair=view)
+    missing = packet(sequence=2)
+    assert channels.publish(active) and channels.publish(missing)
+    assert channels.drain() == (active, missing)
 
 
 def test_busy_locks_never_wait_and_preview_latest_replaces():

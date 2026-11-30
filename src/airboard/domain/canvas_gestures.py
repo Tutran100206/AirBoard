@@ -1,5 +1,6 @@
 """Temporal interpretation of completed canvas pinches."""
 
+from dataclasses import dataclass
 from enum import StrEnum
 
 
@@ -9,6 +10,30 @@ class CanvasMode(StrEnum):
     HOVER = "hover"
     DRAW = "draw"
     ERASE = "erase"
+
+
+@dataclass(frozen=True, slots=True)
+class GestureBindings:
+    """Distinct canvas modes for completed pinch sequences."""
+
+    single: CanvasMode = CanvasMode.DRAW
+    double: CanvasMode = CanvasMode.ERASE
+    two_hand_navigation: bool = False
+
+    def __post_init__(self) -> None:
+        edit_modes = (CanvasMode.DRAW, CanvasMode.ERASE)
+        if (
+            not isinstance(self.single, CanvasMode)
+            or not isinstance(self.double, CanvasMode)
+            or self.single not in edit_modes
+            or self.double not in edit_modes
+            or self.single == self.double
+            or type(self.two_hand_navigation) is not bool
+        ):
+            raise ValueError("Pinch modes must be distinct editing actions; navigation is boolean.")
+
+
+DEFAULT_GESTURE_BINDINGS = GestureBindings()
 
 
 class _Sequence(StrEnum):
@@ -21,8 +46,11 @@ class _Sequence(StrEnum):
 class CanvasGestures:
     """Resolve single and double pinches without starting an edit during either."""
 
-    def __init__(self, double_ns: int) -> None:
+    def __init__(
+        self, double_ns: int, bindings: GestureBindings = DEFAULT_GESTURE_BINDINGS
+    ) -> None:
         self._double_ns = double_ns
+        self._bindings = bindings
         self.reset()
 
     def reset(self) -> None:
@@ -51,12 +79,15 @@ class CanvasGestures:
             self._sequence = _Sequence.WAITING
             self._deadline_ns = now_ns + self._double_ns
         elif self._sequence == _Sequence.SECOND:
-            self.mode = CanvasMode.HOVER if self.mode == CanvasMode.ERASE else CanvasMode.ERASE
+            self._toggle(self._bindings.double)
             self._sequence = _Sequence.IDLE
         elif self._sequence == _Sequence.WAITING and now_ns >= self._deadline_ns:
             self._single()
             self._sequence = _Sequence.IDLE
 
     def _single(self) -> None:
-        if self.mode != CanvasMode.ERASE:
-            self.mode = CanvasMode.HOVER if self.mode == CanvasMode.DRAW else CanvasMode.DRAW
+        if self.mode != self._bindings.double:
+            self._toggle(self._bindings.single)
+
+    def _toggle(self, mode: CanvasMode) -> None:
+        self.mode = CanvasMode.HOVER if self.mode == mode else mode

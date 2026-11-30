@@ -3,6 +3,7 @@
 from dataclasses import dataclass, replace
 from typing import Protocol
 
+from airboard.domain.canvas_gestures import GestureBindings
 from airboard.domain.settings import AppSettings, Theme
 
 
@@ -61,11 +62,15 @@ class SettingsSession:
 
     def change_theme(self, theme: Theme) -> None:
         """Save a theme change; preserve current state on conflict or IO failure."""
+        self.change_preferences(theme, self.settings.gestures)
+
+    def change_preferences(self, theme: Theme, gestures: GestureBindings) -> None:
+        """Persist appearance and gesture mappings together before applying them."""
         if not self.writable:
             raise SettingsConflictError(
                 "Original settings were preserved. Repair or rename settings.json and restart "
                 "before saving changes."
             )
-        candidate = replace(self.settings, theme=theme)
+        candidate = replace(self.settings, theme=theme, gestures=gestures)
         revision = self._store.save(candidate, self._snapshot.revision)
         self._snapshot = SettingsSnapshot(candidate, revision)

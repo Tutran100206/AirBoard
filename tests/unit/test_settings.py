@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from airboard.domain.canvas_gestures import CanvasMode, GestureBindings
 from airboard.domain.settings import (
     AppSettings,
     CameraSettings,
@@ -96,3 +97,14 @@ def test_direct_construction_enforces_domain_types() -> None:
         AppSettings(1, "dark", CameraSettings(0, 640, 480, 30, True), LogSettings("INFO", 1024, 1))
     with pytest.raises(SettingsValidationError):
         AppSettings(1, Theme.LIGHT, None, LogSettings("INFO", 1024, 1))
+
+
+def test_legacy_defaults_and_reversed_pinch_bindings() -> None:
+    assert settings_from_mapping(valid_mapping()).gestures == GestureBindings()
+    values = {"single": "erase", "double": "draw", "two_hand_navigation": True}
+    settings = settings_from_mapping({**valid_mapping(), "gestures": values})
+    assert settings.gestures == GestureBindings(CanvasMode.ERASE, CanvasMode.DRAW, True)
+    with pytest.raises(SettingsValidationError, match="distinct"):
+        settings_from_mapping({**valid_mapping(), "gestures": {**values, "double": "erase"}})
+    with pytest.raises(SettingsValidationError, match="types"):
+        settings_from_mapping({**valid_mapping(), "gestures": {**values, "two_hand_navigation": 1}})

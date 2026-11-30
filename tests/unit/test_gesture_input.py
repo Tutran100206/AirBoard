@@ -6,6 +6,7 @@ from airboard.application.drawing import DrawingSession
 from airboard.application.gesture_input import BoardTarget, Brush, GestureInput
 from airboard.application.vision import Packet
 from airboard.domain.canvas import CanvasDocument, InkStyle
+from airboard.domain.canvas_gestures import CanvasMode, GestureBindings
 from airboard.domain.commands import CommandManager
 from airboard.domain.geometry import Point
 from airboard.domain.gesture_state import Action, Interaction, State
@@ -107,6 +108,21 @@ def test_double_pinch_toggles_eraser_without_creating_ink():
     assert drawing.preview.ink is None and not drawing.preview.erased_ids
     assert not router.active and not drawing.document.page.strokes
     assert drawing.history.undo_count == 2 and drawing.undo()
+
+
+def test_mapping_change_commits_current_ink_and_requires_fresh_neutral():
+    drawing, router = setup_router()
+    arm(router)
+    start_pen(router)
+    assert router.active
+    router.set_bindings(GestureBindings(CanvasMode.ERASE, CanvasMode.DRAW), 740_000_000)
+    assert not router.active and not router.armed
+    assert drawing.history.undo_count == 1
+    arm(router, 760)
+    pinch(router, 900, identity=2)
+    open_index(router, 990, 1440, identity=2)
+    assert router.active and router.erasing
+    assert drawing.preview.erased_ids
 
 
 def test_pinch_commit_end_and_neutral_reacquisition():

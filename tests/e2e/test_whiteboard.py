@@ -14,6 +14,7 @@ from airboard.application.drawing import DrawingSession
 from airboard.application.settings import SettingsSession
 from airboard.application.vision import Preview, SessionState, VisionSession
 from airboard.domain.canvas import CanvasDocument, ObjectKind
+from airboard.domain.canvas_gestures import CanvasMode, GestureBindings
 from airboard.domain.commands import CommandManager, HistoryLimits
 from airboard.domain.gesture_state import Action
 from airboard.domain.settings import Theme
@@ -419,6 +420,35 @@ def test_theme_failure_preserves_file_and_keeps_drawing_available(qtbot, make_bo
     assert path.read_text(encoding="utf-8") == "preserve this"
     qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.4))
     assert len(drawing.document.page.strokes) == 1
+
+
+def test_change_and_reset_gesture_preferences(qtbot, make_board):
+    window, _, settings, path = make_board()
+
+    def choose(reset=False):
+        dialog = QApplication.activeModalWidget()
+        assert isinstance(dialog, SettingsDialog)
+        if reset:
+            button = next(
+                item
+                for item in dialog.findChildren(QPushButton)
+                if item.text() == "Reset gesture defaults"
+            )
+            qtbot.mouseClick(button, LEFT)
+        else:
+            dialog.mapping_choice.setCurrentIndex(1)
+            qtbot.mouseClick(dialog.two_hand, LEFT)
+        box = dialog.findChild(QDialogButtonBox)
+        qtbot.mouseClick(box.button(QDialogButtonBox.StandardButton.Save), LEFT)
+
+    QTimer.singleShot(40, choose)
+    window.open_settings()
+    expected = GestureBindings(CanvasMode.ERASE, CanvasMode.DRAW, True)
+    assert settings.settings.gestures == expected
+    assert JsonSettingsStore(path, load_defaults()).load().settings.gestures == expected
+    QTimer.singleShot(40, lambda: choose(reset=True))
+    window.open_settings()
+    assert settings.settings.gestures == GestureBindings()
 
 
 def test_preview_is_explicit_and_camera_fault_leaves_mouse_and_keyboard_available(

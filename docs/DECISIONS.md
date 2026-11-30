@@ -325,6 +325,16 @@ one replacement command using the same object identity and paint position.
 Recognize clear line, rectangle and ellipse candidates on explicit request.
 Show a preview and keep the original until the operator confirms replacement.
 
+## ADR-019 — Pinch preferences and two-hand viewport ownership
+
+Read older settings with the default bindings. Validate and save the pair of
+actions together, then end active input before using the changed mapping.
+Two-hand navigation is opt-in. The vision worker requires distinct confident
+wrist identities and debounced open/contact observations. It publishes ordered
+pair state through the existing bounded ring and retires one-hand ownership.
+The Qt consumer requires fresh pair readiness after an input cutover and
+updates the viewport without changing document geometry or undo history.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

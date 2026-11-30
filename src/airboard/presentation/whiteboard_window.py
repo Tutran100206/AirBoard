@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QButtonGroup,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -41,8 +42,10 @@ from airboard.application.projects import ProjectStore
 from airboard.application.settings import SettingsError, SettingsSession
 from airboard.application.vision import Packet, SessionState, VisionSession
 from airboard.domain.canvas import RGBA, DrawingLimitError, InkStyle
+from airboard.domain.canvas_gestures import CanvasMode, GestureBindings
 from airboard.domain.geometry import Point
 from airboard.domain.gesture_state import State
+from airboard.domain.pair_gestures import PairState, PairView
 from airboard.domain.settings import Theme
 from airboard.domain.vision import Pose, VisionSettings
 from airboard.presentation.canvas_widget import CanvasWidget, Tool
@@ -102,7 +105,7 @@ def surface_colors(theme: Theme) -> SurfaceColors:
 
 
 class SettingsDialog(QDialog):
-    """Save the selected theme through the existing atomic settings port."""
+    """Save appearance and gesture preferences through the atomic settings port."""
 
     def __init__(self, settings: SettingsSession, parent: QWidget) -> None:
         super().__init__(parent)
@@ -120,6 +123,25 @@ class SettingsDialog(QDialog):
         label.setBuddy(self.theme_choice)
         layout.addWidget(label)
         layout.addWidget(self.theme_choice)
+        mapping_label = QLabel("Canvas pinch actions")
+        self.mapping_choice = QComboBox()
+        self.mapping_choice.setAccessibleName("Canvas pinch actions")
+        self.mapping_choice.addItem("One pinch draws · Two pinches erase", CanvasMode.DRAW.value)
+        self.mapping_choice.addItem("One pinch erases · Two pinches draw", CanvasMode.ERASE.value)
+        self.mapping_choice.setCurrentIndex(
+            self.mapping_choice.findData(settings.settings.gestures.single.value)
+        )
+        self.mapping_choice.setMinimumHeight(48)
+        mapping_label.setBuddy(self.mapping_choice)
+        layout.addWidget(mapping_label)
+        layout.addWidget(self.mapping_choice)
+        self.two_hand = QCheckBox("Two-hand zoom and pan")
+        self.two_hand.setChecked(settings.settings.gestures.two_hand_navigation)
+        layout.addWidget(self.two_hand)
+        reset = QPushButton("Reset gesture defaults")
+        reset.setMinimumHeight(48)
+        reset.clicked.connect(self._reset_gestures)
+        layout.addWidget(reset)
         self.feedback = QLabel(settings.warning or "")
         self.feedback.setTextFormat(Qt.TextFormat.PlainText)
         self.feedback.setWordWrap(True)
@@ -133,14 +155,24 @@ class SettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+    def _reset_gestures(self) -> None:
+        default = GestureBindings()
+        self.mapping_choice.setCurrentIndex(self.mapping_choice.findData(default.single.value))
+        self.two_hand.setChecked(default.two_hand_navigation)
+
     def _save(self) -> None:
         try:
-            self._settings.change_theme(Theme(self.theme_choice.currentData()))
+            single = CanvasMode(self.mapping_choice.currentData())
+            double = CanvasMode.ERASE if single == CanvasMode.DRAW else CanvasMode.DRAW
+            self._settings.change_preferences(
+                Theme(self.theme_choice.currentData()),
+                GestureBindings(single, double, self.two_hand.isChecked()),
+            )
         except SettingsError as error:
             self.feedback.setText(str(error))
             logging.getLogger("airboard").warning("settings.save_failed", exc_info=True)
         else:
-            logging.getLogger("airboard").info("settings.theme_saved")
+            logging.getLogger("airboard").info("settings.preferences_saved")
             self.accept()
 
 
@@ -163,8 +195,13 @@ class WhiteboardWindow(QMainWindow):
         super().__init__()
         self._drawing, self._settings = drawing, settings
         self._clock = clock
-        self._gestures = GestureInput(drawing, gesture_settings or VisionSettings())
+        self._gestures = GestureInput(
+            drawing, gesture_settings or VisionSettings(), settings.settings.gestures
+        )
         self._mouse_held = False
+        self._pair_floor = -1
+        self._pair_armed = False
+        self._pair_previous: PairView | None = None
         self._gestures_paused = False
         self._hot_button: QPushButton | None = None
         self._clear_dialog: QMessageBox | None = None
@@ -198,7 +235,7 @@ class WhiteboardWindow(QMainWindow):
         self.camera_button.toggled.connect(self._toggle_camera_panel)
         if camera_warning:
             self.camera_button.setToolTip(camera_warning)
-        self.settings_button = self._button("Settings", "Change appearance settings")
+        self.settings_button = self._button("Settings", "Change appearance and hand controls")
         self.settings_button.clicked.connect(self.open_settings)
         self.pause_button = self._button("Pause gestures", "Pause hand input (Space on canvas)")
         self.pause_button.setCheckable(True)
@@ -666,15 +703,18 @@ class WhiteboardWindow(QMainWindow):
             self._refresh_document()
 
     def open_settings(self) -> None:
-        """Pause input while the appearance dialog owns focus."""
+        """Pause input while the settings dialog owns focus."""
         if self._dialog_open:
             return
         self._before_dialog()
         dialog = SettingsDialog(self._settings, self)
+        previous = self._settings.settings.gestures
         try:
             if dialog.exec() == QDialog.DialogCode.Accepted:
+                if previous != self._settings.settings.gestures:
+                    self._gestures.set_bindings(self._settings.settings.gestures, self._clock())
                 self._apply_theme()
-                self._notice("Appearance saved.")
+                self._notice("Settings saved.")
         finally:
             self._dialog_open = False
             dialog.deleteLater()
@@ -740,11 +780,15 @@ class WhiteboardWindow(QMainWindow):
 
     def _interrupt_gestures(self, *, restart: bool = False) -> None:
         revision = self._drawing.history.revision
+        stamp = self._clock()
+        self._pair_floor = stamp
+        self._pair_armed = False
+        self._pair_previous = None
         try:
             if restart:
-                self._gestures.restart(self._clock())
+                self._gestures.restart(stamp)
             else:
-                self._gestures.interrupt(self._clock())
+                self._gestures.interrupt(stamp)
         except DrawingLimitError as error:
             self._notice(str(error))
         self.canvas.show_gesture(None)
@@ -834,6 +878,23 @@ class WhiteboardWindow(QMainWindow):
                 element.update()
         self._hot_button = button
 
+    def _handle_pair(self, packet: Packet, pair: PairView) -> str:
+        self._gestures.interrupt(packet.captured_ns)
+        self.canvas.show_gesture(None)
+        self._show_hand_target(None)
+        if packet.captured_ns <= self._pair_floor or pair.state == PairState.WAITING:
+            self._pair_armed = False
+        elif pair.state == PairState.READY:
+            self._pair_armed = True
+        if pair.state == PairState.ACTIVE and self._pair_armed:
+            previous = self._pair_previous
+            if previous is not None:
+                self.canvas.follow_hand_pair(previous, pair)
+            self._pair_previous = pair
+            return "Two-hand zoom and pan"
+        self._pair_previous = None
+        return "Pinch both hands" if self._pair_armed else "Open both hands to rearm"
+
     def _consume_gestures(self, packets: tuple[Packet, ...]) -> None:
         self.hand_status.show()
         if (
@@ -853,15 +914,22 @@ class WhiteboardWindow(QMainWindow):
             InkStyle(_COLORS[self._color_index][2], self._ink_width),
             self._eraser_radius,
         )
+        pair_status = None
         for packet in packets:
-            event = packet.interaction
-            point = (
-                event.point
-                if packet.pose != Pose.UNKNOWN or event.state in (State.TRANSITION, State.RELEASING)
-                else None
-            )
-            target, document_point = self._route(point)
             try:
+                if packet.pair is not None and self._settings.settings.gestures.two_hand_navigation:
+                    pair_status = self._handle_pair(packet, packet.pair)
+                    continue
+                self._pair_armed, self._pair_previous = False, None
+                pair_status = None
+                event = packet.interaction
+                point = (
+                    event.point
+                    if packet.pose != Pose.UNKNOWN
+                    or event.state in (State.TRANSITION, State.RELEASING)
+                    else None
+                )
+                target, document_point = self._route(point)
                 activation = self._gestures.consume(packet, target, document_point, brush)
             except DrawingLimitError as error:
                 self._notice(str(error))
@@ -893,16 +961,17 @@ class WhiteboardWindow(QMainWindow):
                 break
         if self._drawing.history.revision != before:
             self._refresh_document()
-        if self._gestures.recovering:
+        if pair_status is not None:
+            status = pair_status
+        elif self._gestures.recovering:
             status = "Waiting for hand"
         elif self._gestures.outside_canvas:
             status = "Return to canvas"
         elif self._gestures.waiting_for_release:
             status = "Release pinch"
         elif self._gestures.choosing_mode:
-            status = (
-                "Pinch again to exit eraser" if self._gestures.erasing else "Pinch again for eraser"
-            )
+            mode = self._settings.settings.gestures.double.value
+            status = f"Pinch again to toggle {mode}"
         elif self._gestures.active:
             status = "Hand erasing" if self._gestures.erasing else "Hand drawing"
         else:

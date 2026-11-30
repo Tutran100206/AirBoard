@@ -59,7 +59,7 @@ focus loss, settings and dirty-close dialogs retire the camera session. The pane
 and status bar report camera state and recoverable errors. Mouse and keyboard
 remain available if the camera fails.
 
-## Hand drawing on the Phase 5 branch
+## Hand drawing
 
 Point the index finger and relax the thumb until **Hand ready**. The middle, ring
 and little fingers can stay in a comfortable position. Keep your hand within the
@@ -93,6 +93,17 @@ activate it. Use the double pinch on the canvas to erase individual strokes.
 Clear is a mouse or keyboard command. While its confirmation is open, hand input
 is paused and the preview can continue. Point with an open index to rearm after
 closing the dialog.
+
+`Settings` can swap the one- and two-pinch canvas actions. **Reset gesture
+defaults** restores one pinch for drawing, two for erasing and disables two-hand
+navigation. Save applies the settings after ending the current interaction.
+Open camera controls and start the preview again after changing these options.
+
+With **Two-hand zoom and pan** enabled, hold two separated, open thumb-index
+pairs until **Pinch both hands** appears. Pinch both hands and hold while moving
+their midpoint to pan or changing the distance between them to zoom. Release
+either hand to stop. A missed or ambiguous hand ends the transform, and both
+hands must open to rearm. The gesture changes the view and preserves page ink.
 
 `--vision` opens standalone diagnostics, and `--foundation` opens preferences.
 See [MVP acceptance](MVP_ACCEPTANCE.md) for verified behavior and open manual gates.

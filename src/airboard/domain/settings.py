@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import cast
 
+from airboard.domain.canvas_gestures import DEFAULT_GESTURE_BINDINGS, CanvasMode, GestureBindings
+
 
 class SettingsValidationError(ValueError):
     """Configuration does not satisfy the supported schema or value constraints."""
@@ -77,6 +79,7 @@ class AppSettings:
     theme: Theme
     camera: CameraSettings
     logging: LogSettings
+    gestures: GestureBindings = DEFAULT_GESTURE_BINDINGS
 
     def __post_init__(self) -> None:
         _integer(self.schema_version, "schema_version", 1, 1)
@@ -84,11 +87,29 @@ class AppSettings:
             raise SettingsValidationError("theme must be a supported Theme.")
         if not isinstance(self.camera, CameraSettings) or not isinstance(self.logging, LogSettings):
             raise SettingsValidationError("camera and logging must be validated settings.")
+        if not isinstance(self.gestures, GestureBindings):
+            raise SettingsValidationError("gestures must be validated settings.")
+
+
+def _gestures(value: object) -> GestureBindings:
+    fields = _object(value, "gestures", {"single", "double", "two_hand_navigation"})
+    single, double, navigation = fields["single"], fields["double"], fields["two_hand_navigation"]
+    if not isinstance(single, str) or not isinstance(double, str) or type(navigation) is not bool:
+        raise SettingsValidationError("Invalid gesture binding types.")
+    try:
+        return GestureBindings(CanvasMode(single), CanvasMode(double), navigation)
+    except ValueError as error:
+        raise SettingsValidationError(
+            "Assign distinct draw and erase actions to pinches."
+        ) from error
 
 
 def settings_from_mapping(value: object) -> AppSettings:
     """Decode a complete schema, rejecting coercion, unknown and missing fields."""
-    root = _object(value, "settings", {"schema_version", "theme", "camera", "logging"})
+    keys = {"schema_version", "theme", "camera", "logging"}
+    if isinstance(value, dict) and "gestures" in value:
+        keys.add("gestures")
+    root = _object(value, "settings", keys)
     camera = _object(root["camera"], "camera", {"device_id", "width", "height", "fps", "mirror"})
     logging = _object(root["logging"], "logging", {"level", "max_bytes", "backup_count"})
     theme = root["theme"]
@@ -115,4 +136,5 @@ def settings_from_mapping(value: object) -> AppSettings:
             _integer(logging["max_bytes"], "logging.max_bytes", 1024, 10 * 1024 * 1024),
             _integer(logging["backup_count"], "logging.backup_count", 1, 5),
         ),
+        gestures=_gestures(root["gestures"]) if "gestures" in root else DEFAULT_GESTURE_BINDINGS,
     )

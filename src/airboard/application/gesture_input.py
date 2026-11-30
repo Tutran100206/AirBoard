@@ -6,7 +6,12 @@ from enum import StrEnum
 from airboard.application.drawing import DrawingSession
 from airboard.application.vision import Packet
 from airboard.domain.canvas import DrawingLimitError, InkStyle
-from airboard.domain.canvas_gestures import CanvasGestures, CanvasMode
+from airboard.domain.canvas_gestures import (
+    DEFAULT_GESTURE_BINDINGS,
+    CanvasGestures,
+    CanvasMode,
+    GestureBindings,
+)
 from airboard.domain.geometry import Point
 from airboard.domain.gesture_state import Action, State
 from airboard.domain.vision import Pose, VisionSettings
@@ -51,9 +56,14 @@ class GestureInput:
     local target dwell and the cutover from mouse, dialogs, and layout changes.
     """
 
-    def __init__(self, drawing: DrawingSession, settings: VisionSettings) -> None:
+    def __init__(
+        self,
+        drawing: DrawingSession,
+        settings: VisionSettings,
+        bindings: GestureBindings = DEFAULT_GESTURE_BINDINGS,
+    ) -> None:
         self._drawing, self._settings = drawing, settings
-        self._canvas = CanvasGestures(settings.double_pinch_ms * 1_000_000)
+        self._canvas = CanvasGestures(settings.double_pinch_ms * 1_000_000, bindings)
         self._epoch: int | None = None
         self._pinch_id: int | None = None
         self._candidate: _Candidate | None = None
@@ -130,6 +140,11 @@ class GestureInput:
         """Retire identities across explicitly replaced camera sessions."""
         self._generation = None
         self.interrupt(at_ns)
+
+    def set_bindings(self, bindings: GestureBindings, at_ns: int) -> None:
+        """Commit accepted ink and retire pending pinches across a mapping change."""
+        self.interrupt(at_ns)
+        self._canvas = CanvasGestures(self._settings.double_pinch_ms * 1_000_000, bindings)
 
     def cancel(self, at_ns: int) -> bool:
         """Escape discards only the gesture-owned draft, then clears the gate."""

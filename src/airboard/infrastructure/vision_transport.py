@@ -11,6 +11,7 @@ from threading import Condition
 
 from airboard.application.vision import Packet, Preview
 from airboard.domain.gesture_state import Action, Interaction, State
+from airboard.domain.pair_gestures import PairState, PairView
 from airboard.domain.vision import Point, Pose
 
 
@@ -64,9 +65,18 @@ def decode_packet(data: bytes) -> Packet:
         Point(**point) if point is not None else None,
     )
     pose = Pose(raw.pop("pose"))
+    pair = raw.pop("pair", None)
+    pair_view = None
+    if pair is not None:
+        if not isinstance(pair, dict) or set(pair) != {"state", "center", "span"}:
+            raise ValueError("Invalid hand pair envelope.")
+        center = pair["center"]
+        pair_view = PairView(
+            PairState(pair["state"]), Point(**center) if center is not None else None, pair["span"]
+        )
     if any(type(value) is not int or not 0 <= value < 2**63 for value in raw.values()):
         raise ValueError("Invalid vision packet counters or timestamps.")
-    return Packet(**raw, pose=pose, interaction=interaction)
+    return Packet(**raw, pose=pose, interaction=interaction, pair=pair_view)
 
 
 class SharedChannels:

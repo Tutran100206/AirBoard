@@ -43,6 +43,7 @@ def run_worker(
     clock: Callable[[], int] = perf_counter_ns,
     *,
     pointer_only: bool = False,
+    two_hand_navigation: bool = False,
 ) -> None:
     """Run inference on the process main thread; only capture thread touches the camera."""
     slot: LatestSlot[Frame] = LatestSlot()
@@ -70,7 +71,9 @@ def run_worker(
 
     try:
         tracker = tracker_factory()
-        pipeline = VisionPipeline(settings, mirror, pointer_only=pointer_only)
+        pipeline = VisionPipeline(
+            settings, mirror, pointer_only=pointer_only, two_hand_navigation=two_hand_navigation
+        )
         capture = Thread(target=capture_frames, name="airboard-capture", daemon=True)
         capture.start()
         sequence, last_preview = 0, -100_000_000
@@ -98,6 +101,7 @@ def run_worker(
                 slot.dropped,
                 pose,
                 interaction,
+                pipeline.pair_view,
             )
             if not channels.publish(packet):
                 break
@@ -133,6 +137,7 @@ def worker_entry(
     model_path: Path,
     *,
     pointer_only: bool = False,
+    two_hand_navigation: bool = False,
 ) -> None:
     """Spawn-safe production entry; native factories never run in the GUI process."""
     run_worker(
@@ -143,6 +148,7 @@ def worker_entry(
         lambda: OpenCVCamera(camera),
         lambda: MediaPipeTracker(model_path, settings),
         pointer_only=pointer_only,
+        two_hand_navigation=two_hand_navigation,
     )
 
 
@@ -159,13 +165,19 @@ class ProcessWorker:
         | None = None,
         *,
         pointer_only: bool = False,
+        two_hand_navigation: bool = False,
     ) -> None:
         self.channels = SharedChannels()
         context = multiprocessing.get_context("spawn")
+        options: dict[str, bool] = {}
+        if entry is None and pointer_only:
+            options["pointer_only"] = True
+            if two_hand_navigation:
+                options["two_hand_navigation"] = True
         self._process = context.Process(
             target=entry or worker_entry,
             args=(self.channels, generation, camera, settings, model_path),
-            kwargs={"pointer_only": True} if entry is None and pointer_only else {},
+            kwargs=options,
             name="AirBoard vision",
             daemon=True,
         )

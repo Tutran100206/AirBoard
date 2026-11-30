@@ -22,6 +22,7 @@ from airboard.application.drawing import DrawingSession
 from airboard.application.vision import TimingWindow
 from airboard.domain.canvas import RGBA, CanvasPage, DrawingLimitError, InkStyle, ObjectKind, Stroke
 from airboard.domain.geometry import Point
+from airboard.domain.pair_gestures import PairView
 from airboard.domain.view import ViewTransform
 from airboard.presentation.raster import draw_ink, draw_page
 
@@ -141,7 +142,7 @@ class CanvasWidget(QWidget):
             QPointF(visible.left() + x * visible.width(), visible.top() + y * visible.height())
         )
 
-    def _set_view(self, view: ViewTransform) -> None:
+    def _set_view(self, view: ViewTransform, *, from_hands: bool = False) -> None:
         if view == self._view:
             return
         # Keep a visible margin of the page recoverable by another pan.
@@ -162,7 +163,8 @@ class CanvasWidget(QWidget):
         )
         self.finish_active()
         self._view = ViewTransform(view.zoom, offset)
-        self.view_changed.emit()
+        if not from_hands:
+            self.view_changed.emit()
         self.update()
 
     def reset_view(self) -> None:
@@ -174,6 +176,19 @@ class CanvasWidget(QWidget):
         position = cursor if cursor is not None else self._stage().center()
         anchor = position - self._fitted_rect().topLeft()
         self._set_view(self._view.zoom_at(Point(anchor.x(), anchor.y()), multiplier))
+
+    def follow_hand_pair(self, before: PairView, after: PairView) -> None:
+        """Keep the paper point under the moving center while scaling by span."""
+        first, second = before.center, after.center
+        if first is None or second is None:
+            return
+        stage = self._stage()
+        origin = stage.topLeft() - self._fitted_rect().topLeft()
+        anchor = Point(origin.x() + first.x * stage.width(), origin.y() + first.y * stage.height())
+        delta = Point((second.x - first.x) * stage.width(), (second.y - first.y) * stage.height())
+        self._set_view(
+            self._view.zoom_at(anchor, after.span / before.span).pan(delta), from_hands=True
+        )
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier and event.angleDelta().y():

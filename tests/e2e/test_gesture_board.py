@@ -11,9 +11,11 @@ from airboard.application.drawing import DrawingSession
 from airboard.application.settings import SettingsSession
 from airboard.application.vision import Frame, Packet, SessionState, VisionPipeline, VisionSession
 from airboard.domain.canvas import CanvasDocument
+from airboard.domain.canvas_gestures import GestureBindings
 from airboard.domain.commands import CommandManager
 from airboard.domain.geometry import Point
 from airboard.domain.gesture_state import Action, Interaction, State
+from airboard.domain.pair_gestures import PairState, PairView
 from airboard.domain.vision import Hand, Landmark, Pose, VisionSettings
 from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
 from airboard.presentation.whiteboard_window import WhiteboardWindow
@@ -25,7 +27,7 @@ PAPER = Point(0.35, 0.37)
 
 
 class Replay:
-    def __init__(self, qtbot, tmp_path):
+    def __init__(self, qtbot, tmp_path, *, enable_pair=False):
         self.now = perf_counter_ns() - 5_000_000_000
         self.sequence = 0
         self.vision = VisionPipeline(VisionSettings(), mirror=False, pointer_only=True)
@@ -33,6 +35,10 @@ class Replay:
         self.worker = FakeWorker()
         self.session = VisionSession(lambda _: self.worker, lambda: self.now, VisionSettings())
         settings = SettingsSession(JsonSettingsStore(tmp_path / "settings.json", load_defaults()))
+        if enable_pair:
+            settings.change_preferences(
+                settings.settings.theme, GestureBindings(two_hand_navigation=True)
+            )
         self.window = WhiteboardWindow(
             self.drawing, settings, lambda *_: self.session, clock=lambda: self.now
         )
@@ -47,13 +53,15 @@ class Replay:
         self.panel._start()
         self.panel._timer.stop()  # The harness drives the same polling slot explicitly.
 
-    def feed(self, state, pose, action=Action.NONE, point=PAPER, identity=1):
+    def feed(self, state, pose, action=Action.NONE, point=PAPER, identity=1, pair=None):
         self.now += 33_333_333
         self.sequence += 1
         captured = self.now - 10_000
         event = Interaction(action, state, identity, point)
         self.worker.items = (
-            Packet(1, self.sequence, self.sequence, captured, captured + 1, 0, 0, pose, event),
+            Packet(
+                1, self.sequence, self.sequence, captured, captured + 1, 0, 0, pose, event, pair
+            ),
         )
         self.panel._tick()
 
@@ -99,6 +107,28 @@ class Replay:
 @pytest.fixture
 def replay(qtbot, tmp_path):
     return Replay(qtbot, tmp_path)
+
+
+def test_two_hand_view_does_not_edit_and_rearms_after_loss(qtbot, tmp_path):
+    harness = Replay(qtbot, tmp_path, enable_pair=True)
+    board, drawing = harness.window, harness.drawing
+
+    def update(pair):
+        harness.feed(State.LOST, Pose.UNKNOWN, point=None, pair=pair)
+
+    before = board.canvas.page_rect()
+    update(PairView(PairState.READY))
+    update(PairView(PairState.ACTIVE, Point(0.5, 0.5), 0.4))
+    update(PairView(PairState.ACTIVE, Point(0.6, 0.5), 0.6))
+    zoomed = board.canvas.page_rect()
+    assert zoomed.width() == pytest.approx(before.width() * 1.5)
+    assert zoomed.center().x() > before.center().x()
+    assert board.hand_status.text() == "Two-hand zoom and pan"
+    update(None)
+    update(PairView(PairState.ACTIVE, Point(0.5, 0.5), 0.4))
+    update(PairView(PairState.ACTIVE, Point(0.4, 0.5), 0.2))
+    assert board.canvas.page_rect() == zoomed
+    assert drawing.history.undo_count == 0
 
 
 def test_pinch_marks_qt_canvas_lost_hand_and_mouse_preemption(qtbot, replay):
