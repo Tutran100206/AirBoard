@@ -1,0 +1,656 @@
+{
+  "started_utc": "2026-11-30T06:38:30.067313+00:00",
+  "base_revision": "47d1e93d0691f5d90531e95e25b706b6969c9e05",
+  "harness_sha256": "4f845aab6dc604004552d56c751702c7d7a958c300558002c5192ae02803d572",
+  "system": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.6",
+  "qt_platform": "offscreen",
+  "warmup_seconds": 10,
+  "target_seconds": 3600,
+  "fixture_objects": 200,
+  "generated_frame_rate": 30,
+  "worker_reaped": true,
+  "clear_undo_cycles": 721,
+  "committed_gesture_strokes_undone": 1442,
+  "recent_gesture_paint": {
+    "count": 600.0,
+    "fps": 27.03077167252927,
+    "p50_ms": 12.3509,
+    "p95_ms": 20.743,
+    "coalesced": 2
+  },
+  "samples": [
+    {
+      "second": 0.004,
+      "gui_working_set_bytes": 84668416,
+      "worker_working_set_bytes": 72245248,
+      "process_tree_cpu_seconds": 0.0,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 0
+    },
+    {
+      "second": 60.003,
+      "gui_working_set_bytes": 84881408,
+      "worker_working_set_bytes": 72421376,
+      "process_tree_cpu_seconds": 4.390625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 1607
+    },
+    {
+      "second": 120.003,
+      "gui_working_set_bytes": 84897792,
+      "worker_working_set_bytes": 72425472,
+      "process_tree_cpu_seconds": 8.984375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 3215
+    },
+    {
+      "second": 180.003,
+      "gui_working_set_bytes": 84873216,
+      "worker_working_set_bytes": 72425472,
+      "process_tree_cpu_seconds": 13.765625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 4823
+    },
+    {
+      "second": 240.003,
+      "gui_working_set_bytes": 85209088,
+      "worker_working_set_bytes": 72425472,
+      "process_tree_cpu_seconds": 18.1875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 6431
+    },
+    {
+      "second": 300.003,
+      "gui_working_set_bytes": 85426176,
+      "worker_working_set_bytes": 72617984,
+      "process_tree_cpu_seconds": 22.875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 8039
+    },
+    {
+      "second": 360.0,
+      "gui_working_set_bytes": 85430272,
+      "worker_working_set_bytes": 72617984,
+      "process_tree_cpu_seconds": 27.328125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 9647
+    },
+    {
+      "second": 420.004,
+      "gui_working_set_bytes": 85393408,
+      "worker_working_set_bytes": 72654848,
+      "process_tree_cpu_seconds": 31.3125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 11255
+    },
+    {
+      "second": 480.004,
+      "gui_working_set_bytes": 85397504,
+      "worker_working_set_bytes": 72654848,
+      "process_tree_cpu_seconds": 35.703125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 12863
+    },
+    {
+      "second": 540.001,
+      "gui_working_set_bytes": 85397504,
+      "worker_working_set_bytes": 72654848,
+      "process_tree_cpu_seconds": 40.25,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 14471
+    },
+    {
+      "second": 600.005,
+      "gui_working_set_bytes": 85434368,
+      "worker_working_set_bytes": 72732672,
+      "process_tree_cpu_seconds": 44.28125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 16079
+    },
+    {
+      "second": 660.001,
+      "gui_working_set_bytes": 85401600,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 47.71875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 17687
+    },
+    {
+      "second": 720.0,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 51.03125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 19295
+    },
+    {
+      "second": 780.001,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 53.8125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 20903
+    },
+    {
+      "second": 840.003,
+      "gui_working_set_bytes": 86470656,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 57.28125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 22511
+    },
+    {
+      "second": 900.001,
+      "gui_working_set_bytes": 86470656,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 60.71875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 24119
+    },
+    {
+      "second": 960.004,
+      "gui_working_set_bytes": 86474752,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 63.734375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 25727
+    },
+    {
+      "second": 1020.002,
+      "gui_working_set_bytes": 86478848,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 67.34375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 27335
+    },
+    {
+      "second": 1080.002,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 70.703125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 28943
+    },
+    {
+      "second": 1140.001,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 74.046875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 30551
+    },
+    {
+      "second": 1200.003,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 78.515625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 32159
+    },
+    {
+      "second": 1260.002,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 83.046875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 33767
+    },
+    {
+      "second": 1320.0,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 87.421875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 35375
+    },
+    {
+      "second": 1380.001,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 91.234375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 36983
+    },
+    {
+      "second": 1440.001,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 94.546875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 38591
+    },
+    {
+      "second": 1500.002,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 98.140625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 40199
+    },
+    {
+      "second": 1560.0,
+      "gui_working_set_bytes": 85417984,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 101.65625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 41807
+    },
+    {
+      "second": 1620.004,
+      "gui_working_set_bytes": 85422080,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 105.59375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 43415
+    },
+    {
+      "second": 1680.004,
+      "gui_working_set_bytes": 85422080,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 109.515625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 45023
+    },
+    {
+      "second": 1740.0,
+      "gui_working_set_bytes": 85422080,
+      "worker_working_set_bytes": 72699904,
+      "process_tree_cpu_seconds": 113.5,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 46631
+    },
+    {
+      "second": 1800.001,
+      "gui_working_set_bytes": 79970304,
+      "worker_working_set_bytes": 66285568,
+      "process_tree_cpu_seconds": 117.984375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 48238
+    },
+    {
+      "second": 1860.0,
+      "gui_working_set_bytes": 79970304,
+      "worker_working_set_bytes": 66285568,
+      "process_tree_cpu_seconds": 122.234375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 49846
+    },
+    {
+      "second": 1920.0,
+      "gui_working_set_bytes": 79974400,
+      "worker_working_set_bytes": 66285568,
+      "process_tree_cpu_seconds": 125.765625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 51454
+    },
+    {
+      "second": 1980.004,
+      "gui_working_set_bytes": 79974400,
+      "worker_working_set_bytes": 66285568,
+      "process_tree_cpu_seconds": 129.140625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 53062
+    },
+    {
+      "second": 2040.003,
+      "gui_working_set_bytes": 79978496,
+      "worker_working_set_bytes": 66285568,
+      "process_tree_cpu_seconds": 133.078125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 54670
+    },
+    {
+      "second": 2100.003,
+      "gui_working_set_bytes": 57872384,
+      "worker_working_set_bytes": 47919104,
+      "process_tree_cpu_seconds": 137.578125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 56278
+    },
+    {
+      "second": 2160.003,
+      "gui_working_set_bytes": 59326464,
+      "worker_working_set_bytes": 47919104,
+      "process_tree_cpu_seconds": 142.125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 57886
+    },
+    {
+      "second": 2220.0,
+      "gui_working_set_bytes": 59326464,
+      "worker_working_set_bytes": 47919104,
+      "process_tree_cpu_seconds": 146.03125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 59494
+    },
+    {
+      "second": 2280.001,
+      "gui_working_set_bytes": 59326464,
+      "worker_working_set_bytes": 47919104,
+      "process_tree_cpu_seconds": 149.9375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 61102
+    },
+    {
+      "second": 2340.003,
+      "gui_working_set_bytes": 59326464,
+      "worker_working_set_bytes": 47919104,
+      "process_tree_cpu_seconds": 153.265625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 62710
+    },
+    {
+      "second": 2400.002,
+      "gui_working_set_bytes": 52699136,
+      "worker_working_set_bytes": 38805504,
+      "process_tree_cpu_seconds": 156.84375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 64318
+    },
+    {
+      "second": 2460.001,
+      "gui_working_set_bytes": 52699136,
+      "worker_working_set_bytes": 38805504,
+      "process_tree_cpu_seconds": 160.359375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 65926
+    },
+    {
+      "second": 2520.003,
+      "gui_working_set_bytes": 52699136,
+      "worker_working_set_bytes": 38805504,
+      "process_tree_cpu_seconds": 163.984375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 67534
+    },
+    {
+      "second": 2580.0,
+      "gui_working_set_bytes": 52699136,
+      "worker_working_set_bytes": 38805504,
+      "process_tree_cpu_seconds": 167.234375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 69142
+    },
+    {
+      "second": 2640.003,
+      "gui_working_set_bytes": 52699136,
+      "worker_working_set_bytes": 38805504,
+      "process_tree_cpu_seconds": 170.875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 70750
+    },
+    {
+      "second": 2700.004,
+      "gui_working_set_bytes": 52539392,
+      "worker_working_set_bytes": 34037760,
+      "process_tree_cpu_seconds": 174.828125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 72358
+    },
+    {
+      "second": 2760.002,
+      "gui_working_set_bytes": 52539392,
+      "worker_working_set_bytes": 34037760,
+      "process_tree_cpu_seconds": 178.09375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 73966
+    },
+    {
+      "second": 2820.0,
+      "gui_working_set_bytes": 50520064,
+      "worker_working_set_bytes": 34037760,
+      "process_tree_cpu_seconds": 181.671875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 75574
+    },
+    {
+      "second": 2880.004,
+      "gui_working_set_bytes": 50520064,
+      "worker_working_set_bytes": 34037760,
+      "process_tree_cpu_seconds": 184.828125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 77182
+    },
+    {
+      "second": 2940.003,
+      "gui_working_set_bytes": 50520064,
+      "worker_working_set_bytes": 34037760,
+      "process_tree_cpu_seconds": 187.875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 78790
+    },
+    {
+      "second": 3000.004,
+      "gui_working_set_bytes": 50364416,
+      "worker_working_set_bytes": 33992704,
+      "process_tree_cpu_seconds": 191.34375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 80398
+    },
+    {
+      "second": 3060.002,
+      "gui_working_set_bytes": 50364416,
+      "worker_working_set_bytes": 33992704,
+      "process_tree_cpu_seconds": 194.453125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 82006
+    },
+    {
+      "second": 3120.0,
+      "gui_working_set_bytes": 50364416,
+      "worker_working_set_bytes": 33992704,
+      "process_tree_cpu_seconds": 197.53125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 83614
+    },
+    {
+      "second": 3180.002,
+      "gui_working_set_bytes": 50364416,
+      "worker_working_set_bytes": 33992704,
+      "process_tree_cpu_seconds": 200.828125,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 85222
+    },
+    {
+      "second": 3240.003,
+      "gui_working_set_bytes": 50380800,
+      "worker_working_set_bytes": 33992704,
+      "process_tree_cpu_seconds": 203.671875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 86830
+    },
+    {
+      "second": 3300.004,
+      "gui_working_set_bytes": 46424064,
+      "worker_working_set_bytes": 33964032,
+      "process_tree_cpu_seconds": 206.359375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 88438
+    },
+    {
+      "second": 3360.004,
+      "gui_working_set_bytes": 46428160,
+      "worker_working_set_bytes": 33964032,
+      "process_tree_cpu_seconds": 211.359375,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 90046
+    },
+    {
+      "second": 3420.003,
+      "gui_working_set_bytes": 46432256,
+      "worker_working_set_bytes": 33964032,
+      "process_tree_cpu_seconds": 215.796875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 91654
+    },
+    {
+      "second": 3480.003,
+      "gui_working_set_bytes": 46436352,
+      "worker_working_set_bytes": 33964032,
+      "process_tree_cpu_seconds": 220.40625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 93262
+    },
+    {
+      "second": 3540.002,
+      "gui_working_set_bytes": 46436352,
+      "worker_working_set_bytes": 33964032,
+      "process_tree_cpu_seconds": 224.765625,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 94870
+    },
+    {
+      "second": 3600.002,
+      "gui_working_set_bytes": 46432256,
+      "worker_working_set_bytes": 33927168,
+      "process_tree_cpu_seconds": 228.96875,
+      "history_transactions": 3,
+      "history_estimated_bytes": 698688,
+      "page_objects": 200,
+      "gesture_paints": 96478
+    }
+  ],
+  "summary": {
+    "gui_working_set_mib_start_end_peak": [
+      80.75,
+      44.28,
+      82.47
+    ],
+    "worker_working_set_mib_start_end_peak": [
+      68.9,
+      32.36,
+      69.36
+    ],
+    "combined_working_set_mib_start_end_peak": [
+      149.64,
+      76.64,
+      151.8
+    ],
+    "combined_growth_percent_end": -48.787,
+    "combined_growth_percent_peak": 1.444,
+    "combined_growth_percent_first_last_five_medians": -48.891,
+    "mean_cpu_percent_one_logical_processor": 6.36,
+    "total_timed_gesture_paints": 96478
+  }
+}

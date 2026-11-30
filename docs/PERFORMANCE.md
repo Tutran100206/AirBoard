@@ -191,18 +191,112 @@ or display scanout.
    and 11th. Compare the result with the physical latency target below. The
    operator can keep the clip local and share the counts alone.
 
+## Phase 7 live capture and software latency
+
+The workstation used Windows build 26200, a Ryzen 5 7640HS with 12 logical
+processors, Balanced power, and an HP True Vision FHD Camera with DirectShow.
+The runtime used CPython 3.12.6, MediaPipe 0.10.33 and a verified local model.
+The viewport and preview used offscreen Qt for the timed series. Each preview
+setting had three 120-second sample windows following 10 seconds of warmup.
+The final series ran one timed source at a time alongside generated stress work.
+
+Direct camera reads without inference measured 19.82 FPS over 30 seconds at
+640 × 480. In the live pipeline, the six runs measured 19.61–19.82 capture FPS
+and p95 of 31.53–38.46 ms from capture return to Qt's packet consumer. This
+workstation delivered below the requested 30 FPS under the observed conditions.
+The live sample does not provide a controlled moving-ink latency workload.
+
+The local public-image replay used the real CPU model, spawned worker, normal
+gesture routing and Qt canvas. The 30 Hz image source and inference were both
+approximately 30 FPS. Effective gesture canvas paint throughput was 27.40
+updates/s. The preview delivered 8.37–8.49 updates/s when visible.
+
+| Preview during replay | Moving ink p50 | Moving ink p95 | Moving ink p99 |
+| --- | --- | --- | --- |
+| On | 35.23–35.45 ms | 43.43–44.83 ms | 46.52–48.37 ms |
+| Off | 34.53–35.07 ms | 43.11–43.74 ms | 45.72–46.46 ms |
+
+The ranges cover three runs per setting. Timing starts at replay capture return
+and ends at completed Qt canvas paint. Display scanout, sensor exposure and
+gesture-mode activation have separate endpoints.
+
+All 12 timed runs reported zero latest-frame replacements, zero ordered packet
+gaps and zero coalesced gesture-paint timings. Each worker was reaped. The live
+camera runs exercised capture and inference without a user-directed ink motion
+trial. The replay committed 28 moving strokes per run including warmup.
+
+| Source, both preview settings | GUI CPU | Vision CPU | GUI ending working set | Vision ending working set |
+| --- | --- | --- | --- | --- |
+| Real webcam | 2.62–6.22% | 33.11–40.99% | 67.16–89.63 MiB | 211.12–212.79 MiB |
+| Public-image replay | 5.95–10.81% | 68.98–75.62% | 68.68–94.84 MiB | 252.40–253.62 MiB |
+
+CPU percentages are relative to one logical processor. Working sets were
+sampled from the GUI and spawned vision process separately.
+
+### Gesture activation
+
+Twenty complete single-pinch cycles in the 30 Hz replay with preview off gave
+p50/p95 of 128.60/138.85 ms from the first pinch input to consumer receipt of
+the worker's confirmed begin. From the first open-thumb input to creation of
+the drawing draft, p50/p95 was 559.56/569.94 ms. This second interval includes
+release confirmation and the 450 ms window for a possible second pinch.
+The full pinch-to-draft interval, including the fixture's held pinch, measured
+893.18/903.00 ms.
+
+### Project files and privacy review
+
+Thirty save, open and export cycles used a generated document with three pages,
+1,500 objects and 36,000 samples. Every reload preserved the exact document
+and active page. Every PNG or JPEG decoded at the requested dimensions.
+Atomic save p50/p95 was 33.45/66.20 ms. Validated open was 194.66/210.92 ms.
+Encoding and writing the active page was 132.57/181.55 ms. The export series
+alternated PNG and JPEG.
+
+The Windows process-filtered ETW probe ran 1,800 hand detections with the pinned
+SDK and local model. TCP, UDP and DNS controls produced 163 observed network
+provider events for the same process. The replay produced zero provider events,
+with zero reported event and buffer loss. Evidence contains aggregate counters.
+
+The operator could not provide the optical setup during Phase 7 and requested
+the software measurements. Physical hand-to-display latency remains unmeasured.
+
+### Sixty-minute fixed-workload stress
+
+After 10 seconds of warmup, the offscreen Qt board and spawned vision worker
+ran for 3,600.002 seconds with generated 30 Hz frames and landmarks. An edit
+cycle every five seconds drew, cleared, undid the clear and restored the exact
+200-object fixture. This exercises Qt, commands and process transport without
+real SDK inference. The timed SDK workloads are recorded separately above.
+
+The run finished 721 Clear/Undo cycles, undid 1,442 generated strokes and
+completed 96,478 timed gesture paints. All 61 resource samples recorded 200
+objects and three history transactions. The worker exited after cleanup.
+
+| Windows working set | After warmup | End | Largest observed sample |
+| --- | ---: | ---: | ---: |
+| GUI | 80.75 MiB | 44.28 MiB | 82.47 MiB |
+| Worker | 68.90 MiB | 32.36 MiB | 69.36 MiB |
+| Combined | 149.64 MiB | 76.64 MiB | 151.80 MiB |
+
+The combined sample peak was 1.44% above the post-warmup baseline, below the
+10% investigation threshold. There was no sustained working-set growth in
+this workload. Mean process-tree CPU was 6.36% of one logical processor.
+
+[Software, file and SDK results](../benchmarks/results/phase7-software.json)
+· [Stress samples and source revision](../benchmarks/results/phase7-stress.json)
+
 ## Targets, not measured claims
 
 | Metric | Initial target or policy | State |
 | --- | --- | --- |
-| Hand inference throughput | >=30 FPS when hardware supports the workload | Not measured |
-| Steady-state software interaction latency | p95 <100 ms, frame delivery to completed paint | MediaPipe 0.10.33 replay p95 43.16–45.10 ms |
-| Physical hand-to-display latency | Aim <100 ms; includes exposure/capture/display effects | Unmeasured, deferred to Phase 7 QA |
-| Gesture activation | Explicit 60/100/180 ms entry gates plus processing; report separately | Designed |
+| Hand inference throughput | >=30 FPS when hardware supports the workload | Phase 7 replay about 30 FPS. Real capture and inference ran at approximately 20 FPS in the workstation trial. |
+| Steady-state software interaction latency | p95 <100 ms, frame delivery to completed paint | Phase 7 moving-ink replay p95 43.11–44.83 ms |
+| Physical hand-to-display latency | Aim <100 ms, including exposure, capture and display effects | Pending optical trial |
+| Gesture activation | Explicit 60/100/180 ms entry gates plus processing, measured separately | Single-pinch replay p95 138.85 ms to confirmed begin and 569.94 ms from release input to drawing draft |
 | Stale observation cutoff | 150 ms plus next UI watchdog tick (target <=25 ms overhead) | Watchdog validated with injected time |
 | Transport bounds | One pending frame, 64 ordered packets, one preview, immutable configuration per generation | Capacity, order and overload tested |
 | Shutdown | Cooperative 2 s deadline then owned worker termination if needed | Real spawned hang fixture passed |
-| Constant-workload memory | No unbounded growth; investigate >10% RSS increase after warmup over 60 min | Not measured |
+| Constant-workload memory | No sustained growth, with investigation above 10% RSS growth after warmup over 60 min | Phase 7 fixed workload passed. Combined observed peak was 1.44% above the post-warmup sample. |
 
 The canvas mode uses separate entry and release gates of 60 ms each and at least
 three samples. A single pinch also waits through the 450 ms window for a possible

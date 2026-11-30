@@ -7,6 +7,11 @@ Phase 6 adds board files, export, object editing, gesture preferences,
 two-hand viewport control and full-screen presentation. The operator verified
 two-hand navigation with a real webcam and deferred desktop overlay to later
 work. Overlay still requires verified emergency exit before activation.
+Phase 7 software regression and the 60-minute stress run passed.
+[Performance](PERFORMANCE.md#phase-7-live-capture-and-software-latency) records
+the webcam software timing. The operator requested the software measurements
+while the optical setup was unavailable. Phase 7 acceptance remains open for
+physical latency and the pending manual hardware checks.
 [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
 
 | Phase | Deliverables | Exit criteria |

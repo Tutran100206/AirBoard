@@ -1,0 +1,1273 @@
+{
+  "hardware": {
+    "cpu": "AMD Ryzen 5 7640HS",
+    "logical_processors": 12,
+    "windows_build": 26200,
+    "power_scheme": "Balanced",
+    "camera": "HP True Vision FHD Camera, device 0, DirectShow",
+    "display_reported_pixels_refresh_hz": [
+      1920,
+      1080,
+      144
+    ]
+  },
+  "scheduled_workload": "One latency source at a time alongside the generated stress runs.",
+  "summary_order": [
+    "min",
+    "median",
+    "max"
+  ],
+  "replay_fixture_sha256": {
+    "pointing_up.jpg": "ecf8ca2611d08fa25948a4fc10710af9120e88243a54da6356bacea17ff3e36e",
+    "okay-a.jpg": "2d0ff66ccec84fdedc72866b3317c576db14588b2d9419b5798938785f832f11"
+  },
+  "direct_show_capture_without_model": {
+    "actual_size": [
+      640,
+      480
+    ],
+    "read_fps": 19.822827499063198,
+    "frames": 596,
+    "elapsed_seconds": 30.0158996
+  },
+  "missing_device": {
+    "state": "retry",
+    "message": "Camera unavailable. Check device, other apps and Windows permissions."
+  },
+  "latency": {
+    "webcam_on": {
+      "started_utc": "2026-11-30T06:50:51.976680+00:00",
+      "base_revision": "cffd66954776184d532aa35fe4dc6121ed9f1281",
+      "harness_sha256": "306e94e3bd13605270aa8b90f2fa62c6c702140b32242fe106dc2798b825292c",
+      "system": "Windows-11-10.0.26200-SP0",
+      "python": "3.12.6",
+      "sdk": "0.10.33",
+      "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "source": "webcam",
+      "requested_width_height_fps": [
+        640,
+        480,
+        30
+      ],
+      "qt_platform": "offscreen",
+      "preview": "on",
+      "warmup_seconds": 10,
+      "worker_reaped_after_each_run": true,
+      "runs": [
+        {
+          "sample_seconds": 120.0032764,
+          "capture_fps": 19.81357171146765,
+          "inference": {
+            "count": 2378,
+            "fps": 19.81346668883919,
+            "p50_ms": 12.4244,
+            "p95_ms": 22.6149,
+            "p99_ms": 30.5539
+          },
+          "capture_return_to_consumer": {
+            "count": 2378,
+            "fps": 19.813571711467652,
+            "p50_ms": 20.9189,
+            "p95_ms": 31.5252,
+            "p99_ms": 38.6612
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 114,
+            "fps": 1.7200823605269275,
+            "p50_ms": 36.4105,
+            "p95_ms": 46.5764,
+            "p99_ms": 50.0829
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 0,
+            "fps": 0.0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0
+          },
+          "preview_updates_per_second": 7.616458711955635,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "unknown": 2253,
+            "index": 124,
+            "pinch": 1
+          },
+          "committed_moving_strokes_including_warmup": 0,
+          "gui_resources": {
+            "cpu_percent_one_core": 4.739453930442853,
+            "rss_start_bytes": 80617472,
+            "rss_end_bytes": 81481728,
+            "lifetime_peak_rss_bytes": 81481728
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 33.11107512394553,
+            "rss_start_bytes": 220266496,
+            "rss_end_bytes": 221822976,
+            "lifetime_peak_rss_bytes": 243511296
+          }
+        },
+        {
+          "sample_seconds": 120.0023968,
+          "capture_fps": 19.60785804519019,
+          "inference": {
+            "count": 2353,
+            "fps": 19.60928704004753,
+            "p50_ms": 12.6254,
+            "p95_ms": 23.7336,
+            "p99_ms": 31.9647
+          },
+          "capture_return_to_consumer": {
+            "count": 2353,
+            "fps": 19.60785804519019,
+            "p50_ms": 22.0241,
+            "p95_ms": 35.1483,
+            "p99_ms": 41.8397
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 125,
+            "fps": 1.0955509237881087,
+            "p50_ms": 36.4544,
+            "p95_ms": 47.0791,
+            "p99_ms": 49.2273
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 0,
+            "fps": 0.0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0
+          },
+          "preview_updates_per_second": 7.591515038806292,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 196,
+            "unknown": 2141,
+            "pinch": 16
+          },
+          "committed_moving_strokes_including_warmup": 0,
+          "gui_resources": {
+            "cpu_percent_one_core": 4.843653256098965,
+            "rss_start_bytes": 86757376,
+            "rss_end_bytes": 87527424,
+            "lifetime_peak_rss_bytes": 87527424
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 34.517539736339664,
+            "rss_start_bytes": 221528064,
+            "rss_end_bytes": 221700096,
+            "lifetime_peak_rss_bytes": 240992256
+          }
+        },
+        {
+          "sample_seconds": 120.0033851,
+          "capture_fps": 19.816266081889903,
+          "inference": {
+            "count": 2378,
+            "fps": 19.81742578297134,
+            "p50_ms": 13.5453,
+            "p95_ms": 30.0634,
+            "p99_ms": 32.5359
+          },
+          "capture_return_to_consumer": {
+            "count": 2378,
+            "fps": 19.816266081889907,
+            "p50_ms": 23.9717,
+            "p95_ms": 37.7952,
+            "p99_ms": 45.0828
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 577,
+            "fps": 5.873827894597173,
+            "p50_ms": 35.3101,
+            "p95_ms": 48.0347,
+            "p99_ms": 52.8099
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 0,
+            "fps": 0.0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0
+          },
+          "preview_updates_per_second": 7.5914525181173405,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 624,
+            "pinch": 114,
+            "unknown": 1640
+          },
+          "committed_moving_strokes_including_warmup": 0,
+          "gui_resources": {
+            "cpu_percent_one_core": 6.223782765608001,
+            "rss_start_bytes": 92930048,
+            "rss_end_bytes": 93982720,
+            "lifetime_peak_rss_bytes": 93982720
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 39.816585140647,
+            "rss_start_bytes": 222597120,
+            "rss_end_bytes": 223121408,
+            "lifetime_peak_rss_bytes": 241225728
+          }
+        }
+      ]
+    },
+    "webcam_off": {
+      "started_utc": "2026-11-30T06:57:30.965751+00:00",
+      "base_revision": "cffd66954776184d532aa35fe4dc6121ed9f1281",
+      "harness_sha256": "306e94e3bd13605270aa8b90f2fa62c6c702140b32242fe106dc2798b825292c",
+      "system": "Windows-11-10.0.26200-SP0",
+      "python": "3.12.6",
+      "sdk": "0.10.33",
+      "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "source": "webcam",
+      "requested_width_height_fps": [
+        640,
+        480,
+        30
+      ],
+      "qt_platform": "offscreen",
+      "preview": "off",
+      "warmup_seconds": 10,
+      "worker_reaped_after_each_run": true,
+      "runs": [
+        {
+          "sample_seconds": 120.0021682,
+          "capture_fps": 19.813640136150568,
+          "inference": {
+            "count": 2378,
+            "fps": 19.81198284916402,
+            "p50_ms": 14.6157,
+            "p95_ms": 31.1962,
+            "p99_ms": 32.7437
+          },
+          "capture_return_to_consumer": {
+            "count": 2378,
+            "fps": 19.813640136150564,
+            "p50_ms": 24.7582,
+            "p95_ms": 38.4561,
+            "p99_ms": 45.8872
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 623,
+            "fps": 5.7860611624730085,
+            "p50_ms": 35.8738,
+            "p95_ms": 47.9062,
+            "p99_ms": 51.9118
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 0,
+            "fps": 0.0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0
+          },
+          "preview_updates_per_second": 0.0,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "unknown": 1708,
+            "pinch": 53,
+            "index": 617
+          },
+          "committed_moving_strokes_including_warmup": 0,
+          "gui_resources": {
+            "cpu_percent_one_core": 3.4244172931535415,
+            "rss_start_bytes": 69648384,
+            "rss_end_bytes": 70418432,
+            "lifetime_peak_rss_bytes": 70418432
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 40.98884273325988,
+            "rss_start_bytes": 221171712,
+            "rss_end_bytes": 222035968,
+            "lifetime_peak_rss_bytes": 241573888
+          }
+        },
+        {
+          "sample_seconds": 120.0011717,
+          "capture_fps": 19.815778924955513,
+          "inference": {
+            "count": 2377,
+            "fps": 19.815746764811003,
+            "p50_ms": 13.2013,
+            "p95_ms": 24.4461,
+            "p99_ms": 32.158
+          },
+          "capture_return_to_consumer": {
+            "count": 2377,
+            "fps": 19.815778924955513,
+            "p50_ms": 22.8821,
+            "p95_ms": 35.848,
+            "p99_ms": 42.043
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 186,
+            "fps": 1.796809192242728,
+            "p50_ms": 35.193,
+            "p95_ms": 49.125,
+            "p99_ms": 53.3576
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 0,
+            "fps": 0.0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0
+          },
+          "preview_updates_per_second": 0.0,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "unknown": 2109,
+            "index": 258,
+            "pinch": 10
+          },
+          "committed_moving_strokes_including_warmup": 0,
+          "gui_resources": {
+            "cpu_percent_one_core": 3.0208038377011945,
+            "rss_start_bytes": 75563008,
+            "rss_end_bytes": 76337152,
+            "lifetime_peak_rss_bytes": 76337152
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 36.45797735156614,
+            "rss_start_bytes": 222105600,
+            "rss_end_bytes": 222650368,
+            "lifetime_peak_rss_bytes": 240418816
+          }
+        },
+        {
+          "sample_seconds": 120.0018139,
+          "capture_fps": 19.813490124363035,
+          "inference": {
+            "count": 2378,
+            "fps": 19.81459933710604,
+            "p50_ms": 12.9395,
+            "p95_ms": 22.7053,
+            "p99_ms": 24.7885
+          },
+          "capture_return_to_consumer": {
+            "count": 2378,
+            "fps": 19.813490124363035,
+            "p50_ms": 21.343,
+            "p95_ms": 32.1738,
+            "p99_ms": 37.3496
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 126,
+            "fps": 1.4451732552084542,
+            "p50_ms": 31.6416,
+            "p95_ms": 41.1416,
+            "p99_ms": 51.6789
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 0,
+            "fps": 0.0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0
+          },
+          "preview_updates_per_second": 0.0,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 147,
+            "pinch": 10,
+            "unknown": 2221
+          },
+          "committed_moving_strokes_including_warmup": 0,
+          "gui_resources": {
+            "cpu_percent_one_core": 2.617147939627936,
+            "rss_start_bytes": 82128896,
+            "rss_end_bytes": 83161088,
+            "lifetime_peak_rss_bytes": 83161088
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 33.99688194213204,
+            "rss_start_bytes": 221134848,
+            "rss_end_bytes": 221372416,
+            "lifetime_peak_rss_bytes": 240877568
+          }
+        }
+      ]
+    },
+    "replay_on": {
+      "started_utc": "2026-11-30T07:04:10.212365+00:00",
+      "base_revision": "cffd66954776184d532aa35fe4dc6121ed9f1281",
+      "harness_sha256": "306e94e3bd13605270aa8b90f2fa62c6c702140b32242fe106dc2798b825292c",
+      "system": "Windows-11-10.0.26200-SP0",
+      "python": "3.12.6",
+      "sdk": "0.10.33",
+      "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "source": "replay",
+      "requested_width_height_fps": [
+        640,
+        480,
+        30
+      ],
+      "qt_platform": "offscreen",
+      "preview": "on",
+      "warmup_seconds": 10,
+      "worker_reaped_after_each_run": true,
+      "runs": [
+        {
+          "sample_seconds": 120.0014017,
+          "capture_fps": 30.000013820512063,
+          "inference": {
+            "count": 3600,
+            "fps": 30.000421114552456,
+            "p50_ms": 22.8574,
+            "p95_ms": 25.3089,
+            "p99_ms": 32.449
+          },
+          "capture_return_to_consumer": {
+            "count": 3600,
+            "fps": 30.000013820512063,
+            "p50_ms": 30.2553,
+            "p95_ms": 38.674,
+            "p99_ms": 42.3032
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 3288,
+            "fps": 27.39875127594555,
+            "p50_ms": 35.5115,
+            "p95_ms": 44.1995,
+            "p99_ms": 48.1093
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 1716,
+            "fps": 14.636336798372707,
+            "p50_ms": 35.3769,
+            "p95_ms": 43.893,
+            "p99_ms": 46.8679
+          },
+          "preview_updates_per_second": 8.466567770099639,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 2976,
+            "pinch": 468,
+            "unknown": 156
+          },
+          "committed_moving_strokes_including_warmup": 28,
+          "gui_resources": {
+            "cpu_percent_one_core": 10.755082705004769,
+            "rss_start_bytes": 81207296,
+            "rss_end_bytes": 83369984,
+            "lifetime_peak_rss_bytes": 83369984
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 74.15277966707283,
+            "rss_start_bytes": 264368128,
+            "rss_end_bytes": 264663040,
+            "lifetime_peak_rss_bytes": 269217792
+          }
+        },
+        {
+          "sample_seconds": 120.0008632,
+          "capture_fps": 30.00000434287365,
+          "inference": {
+            "count": 3600,
+            "fps": 29.999459001142665,
+            "p50_ms": 23.0939,
+            "p95_ms": 26.502,
+            "p99_ms": 32.8187
+          },
+          "capture_return_to_consumer": {
+            "count": 3600,
+            "fps": 30.00000434287365,
+            "p50_ms": 30.2588,
+            "p95_ms": 39.1121,
+            "p99_ms": 43.4902
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 3288,
+            "fps": 27.396883193041774,
+            "p50_ms": 35.4528,
+            "p95_ms": 45.1494,
+            "p99_ms": 49.6169
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 1716,
+            "fps": 14.635442877479015,
+            "p50_ms": 35.4528,
+            "p95_ms": 44.8314,
+            "p99_ms": 48.3685
+          },
+          "preview_updates_per_second": 8.374939756266686,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 2976,
+            "pinch": 468,
+            "unknown": 156
+          },
+          "committed_moving_strokes_including_warmup": 28,
+          "gui_resources": {
+            "cpu_percent_one_core": 10.807213926774487,
+            "rss_start_bytes": 88829952,
+            "rss_end_bytes": 91447296,
+            "lifetime_peak_rss_bytes": 91447296
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 75.62445600807979,
+            "rss_start_bytes": 265314304,
+            "rss_end_bytes": 265633792,
+            "lifetime_peak_rss_bytes": 269320192
+          }
+        },
+        {
+          "sample_seconds": 120.0002625,
+          "capture_fps": 29.99999946651849,
+          "inference": {
+            "count": 3600,
+            "fps": 29.999773055342814,
+            "p50_ms": 22.1139,
+            "p95_ms": 25.3829,
+            "p99_ms": 31.8786
+          },
+          "capture_return_to_consumer": {
+            "count": 3600,
+            "fps": 29.99999946651849,
+            "p50_ms": 29.9284,
+            "p95_ms": 38.2579,
+            "p99_ms": 42.9726
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 3288,
+            "fps": 27.396461093018715,
+            "p50_ms": 35.246,
+            "p95_ms": 43.7584,
+            "p99_ms": 48.4033
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 1716,
+            "fps": 14.634346187753628,
+            "p50_ms": 35.2267,
+            "p95_ms": 43.4259,
+            "p99_ms": 46.5195
+          },
+          "preview_updates_per_second": 8.491648091186466,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 2976,
+            "pinch": 468,
+            "unknown": 156
+          },
+          "committed_moving_strokes_including_warmup": 28,
+          "gui_resources": {
+            "cpu_percent_one_core": 10.09112375900011,
+            "rss_start_bytes": 96907264,
+            "rss_end_bytes": 99446784,
+            "lifetime_peak_rss_bytes": 99446784
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 71.0545320682111,
+            "rss_start_bytes": 265236480,
+            "rss_end_bytes": 265547776,
+            "lifetime_peak_rss_bytes": 269864960
+          }
+        }
+      ]
+    },
+    "replay_off": {
+      "started_utc": "2026-11-30T07:10:45.413504+00:00",
+      "base_revision": "cffd66954776184d532aa35fe4dc6121ed9f1281",
+      "harness_sha256": "306e94e3bd13605270aa8b90f2fa62c6c702140b32242fe106dc2798b825292c",
+      "system": "Windows-11-10.0.26200-SP0",
+      "python": "3.12.6",
+      "sdk": "0.10.33",
+      "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+      "source": "replay",
+      "requested_width_height_fps": [
+        640,
+        480,
+        30
+      ],
+      "qt_platform": "offscreen",
+      "preview": "off",
+      "warmup_seconds": 10,
+      "worker_reaped_after_each_run": true,
+      "runs": [
+        {
+          "sample_seconds": 120.0020168,
+          "capture_fps": 29.999930622555553,
+          "inference": {
+            "count": 3600,
+            "fps": 29.999928597002402,
+            "p50_ms": 22.9189,
+            "p95_ms": 26.4119,
+            "p99_ms": 32.6955
+          },
+          "capture_return_to_consumer": {
+            "count": 3600,
+            "fps": 29.99993062255555,
+            "p50_ms": 30.4824,
+            "p95_ms": 38.8492,
+            "p99_ms": 43.2736
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 3288,
+            "fps": 27.398546327488887,
+            "p50_ms": 35.2978,
+            "p95_ms": 43.8677,
+            "p99_ms": 48.5387
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 1716,
+            "fps": 14.635018231806502,
+            "p50_ms": 35.0737,
+            "p95_ms": 43.7426,
+            "p99_ms": 46.4578
+          },
+          "preview_updates_per_second": 0.0,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 2976,
+            "pinch": 468,
+            "unknown": 156
+          },
+          "committed_moving_strokes_including_warmup": 28,
+          "gui_resources": {
+            "cpu_percent_one_core": 6.458224792101993,
+            "rss_start_bytes": 70000640,
+            "rss_end_bytes": 72011776,
+            "lifetime_peak_rss_bytes": 72011776
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 68.98321562208945,
+            "rss_start_bytes": 265625600,
+            "rss_end_bytes": 265936896,
+            "lifetime_peak_rss_bytes": 269373440
+          }
+        },
+        {
+          "sample_seconds": 120.0021796,
+          "capture_fps": 29.999992189499118,
+          "inference": {
+            "count": 3600,
+            "fps": 30.000600495487216,
+            "p50_ms": 22.7933,
+            "p95_ms": 25.8188,
+            "p99_ms": 32.58
+          },
+          "capture_return_to_consumer": {
+            "count": 3600,
+            "fps": 29.999992189499118,
+            "p50_ms": 30.2366,
+            "p95_ms": 38.7323,
+            "p99_ms": 42.3715
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 3288,
+            "fps": 27.400036784236786,
+            "p50_ms": 35.0383,
+            "p95_ms": 43.7262,
+            "p99_ms": 47.3238
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 1716,
+            "fps": 14.636647158809627,
+            "p50_ms": 34.9479,
+            "p95_ms": 43.6524,
+            "p99_ms": 45.7243
+          },
+          "preview_updates_per_second": 0.0,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 2976,
+            "pinch": 468,
+            "unknown": 156
+          },
+          "committed_moving_strokes_including_warmup": 28,
+          "gui_resources": {
+            "cpu_percent_one_core": 6.614463192633544,
+            "rss_start_bytes": 77709312,
+            "rss_end_bytes": 79831040,
+            "lifetime_peak_rss_bytes": 79831040
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 69.99872858975971,
+            "rss_start_bytes": 265584640,
+            "rss_end_bytes": 265895936,
+            "lifetime_peak_rss_bytes": 269864960
+          }
+        },
+        {
+          "sample_seconds": 120.0013887,
+          "capture_fps": 30.00010894732535,
+          "inference": {
+            "count": 3600,
+            "fps": 30.000683021940944,
+            "p50_ms": 22.1181,
+            "p95_ms": 25.8676,
+            "p99_ms": 31.822
+          },
+          "capture_return_to_consumer": {
+            "count": 3600,
+            "fps": 30.000108947325355,
+            "p50_ms": 29.8518,
+            "p95_ms": 38.1553,
+            "p99_ms": 42.1575
+          },
+          "capture_return_to_cursor_paint": {
+            "count": 3288,
+            "fps": 27.398502844279257,
+            "p50_ms": 34.6441,
+            "p95_ms": 43.1648,
+            "p99_ms": 46.9026
+          },
+          "capture_return_to_moving_ink_paint": {
+            "count": 1716,
+            "fps": 14.635938005907946,
+            "p50_ms": 34.531,
+            "p95_ms": 43.1066,
+            "p99_ms": 46.2831
+          },
+          "preview_updates_per_second": 0.0,
+          "dropped_capture_frames": 0,
+          "ordered_packet_gaps": 0,
+          "coalesced_gesture_paints": 0,
+          "pose_counts": {
+            "index": 2976,
+            "pinch": 468,
+            "unknown": 156
+          },
+          "committed_moving_strokes_including_warmup": 28,
+          "gui_resources": {
+            "cpu_percent_one_core": 5.95045197172789,
+            "rss_start_bytes": 85803008,
+            "rss_end_bytes": 88113152,
+            "lifetime_peak_rss_bytes": 88113152
+          },
+          "worker_resources": {
+            "cpu_percent_one_core": 69.204928292634,
+            "rss_start_bytes": 264839168,
+            "rss_end_bytes": 265150464,
+            "lifetime_peak_rss_bytes": 269262848
+          }
+        }
+      ]
+    }
+  },
+  "latency_summary": {
+    "webcam_on": {
+      "capture_fps": [
+        19.61,
+        19.81,
+        19.82
+      ],
+      "inference_fps": [
+        19.61,
+        19.81,
+        19.82
+      ],
+      "preview_updates_per_second": [
+        7.59,
+        7.59,
+        7.62
+      ],
+      "inference_p50_ms": [
+        12.42,
+        12.63,
+        13.55
+      ],
+      "inference_p95_ms": [
+        22.61,
+        23.73,
+        30.06
+      ],
+      "inference_p99_ms": [
+        30.55,
+        31.96,
+        32.54
+      ],
+      "capture_return_to_consumer_fps": [
+        19.61,
+        19.81,
+        19.82
+      ],
+      "capture_return_to_consumer_p50_ms": [
+        20.92,
+        22.02,
+        23.97
+      ],
+      "capture_return_to_consumer_p95_ms": [
+        31.53,
+        35.15,
+        37.8
+      ],
+      "capture_return_to_consumer_p99_ms": [
+        38.66,
+        41.84,
+        45.08
+      ],
+      "capture_return_to_cursor_paint_fps": [
+        1.1,
+        1.72,
+        5.87
+      ],
+      "capture_return_to_cursor_paint_p50_ms": [
+        35.31,
+        36.41,
+        36.45
+      ],
+      "capture_return_to_cursor_paint_p95_ms": [
+        46.58,
+        47.08,
+        48.03
+      ],
+      "capture_return_to_cursor_paint_p99_ms": [
+        49.23,
+        50.08,
+        52.81
+      ],
+      "total_dropped_capture_frames": 0,
+      "total_ordered_packet_gaps": 0,
+      "total_coalesced_gesture_paints": 0,
+      "gui_cpu_percent_one_core": [
+        4.74,
+        4.84,
+        6.22
+      ],
+      "gui_rss_end_mib": [
+        77.71,
+        83.47,
+        89.63
+      ],
+      "worker_cpu_percent_one_core": [
+        33.11,
+        34.52,
+        39.82
+      ],
+      "worker_rss_end_mib": [
+        211.43,
+        211.55,
+        212.79
+      ]
+    },
+    "webcam_off": {
+      "capture_fps": [
+        19.81,
+        19.81,
+        19.82
+      ],
+      "inference_fps": [
+        19.81,
+        19.81,
+        19.82
+      ],
+      "preview_updates_per_second": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inference_p50_ms": [
+        12.94,
+        13.2,
+        14.62
+      ],
+      "inference_p95_ms": [
+        22.71,
+        24.45,
+        31.2
+      ],
+      "inference_p99_ms": [
+        24.79,
+        32.16,
+        32.74
+      ],
+      "capture_return_to_consumer_fps": [
+        19.81,
+        19.81,
+        19.82
+      ],
+      "capture_return_to_consumer_p50_ms": [
+        21.34,
+        22.88,
+        24.76
+      ],
+      "capture_return_to_consumer_p95_ms": [
+        32.17,
+        35.85,
+        38.46
+      ],
+      "capture_return_to_consumer_p99_ms": [
+        37.35,
+        42.04,
+        45.89
+      ],
+      "capture_return_to_cursor_paint_fps": [
+        1.45,
+        1.8,
+        5.79
+      ],
+      "capture_return_to_cursor_paint_p50_ms": [
+        31.64,
+        35.19,
+        35.87
+      ],
+      "capture_return_to_cursor_paint_p95_ms": [
+        41.14,
+        47.91,
+        49.12
+      ],
+      "capture_return_to_cursor_paint_p99_ms": [
+        51.68,
+        51.91,
+        53.36
+      ],
+      "total_dropped_capture_frames": 0,
+      "total_ordered_packet_gaps": 0,
+      "total_coalesced_gesture_paints": 0,
+      "gui_cpu_percent_one_core": [
+        2.62,
+        3.02,
+        3.42
+      ],
+      "gui_rss_end_mib": [
+        67.16,
+        72.8,
+        79.31
+      ],
+      "worker_cpu_percent_one_core": [
+        34.0,
+        36.46,
+        40.99
+      ],
+      "worker_rss_end_mib": [
+        211.12,
+        211.75,
+        212.34
+      ]
+    },
+    "replay_on": {
+      "capture_fps": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "inference_fps": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "preview_updates_per_second": [
+        8.37,
+        8.47,
+        8.49
+      ],
+      "inference_p50_ms": [
+        22.11,
+        22.86,
+        23.09
+      ],
+      "inference_p95_ms": [
+        25.31,
+        25.38,
+        26.5
+      ],
+      "inference_p99_ms": [
+        31.88,
+        32.45,
+        32.82
+      ],
+      "capture_return_to_consumer_fps": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "capture_return_to_consumer_p50_ms": [
+        29.93,
+        30.26,
+        30.26
+      ],
+      "capture_return_to_consumer_p95_ms": [
+        38.26,
+        38.67,
+        39.11
+      ],
+      "capture_return_to_consumer_p99_ms": [
+        42.3,
+        42.97,
+        43.49
+      ],
+      "capture_return_to_cursor_paint_fps": [
+        27.4,
+        27.4,
+        27.4
+      ],
+      "capture_return_to_cursor_paint_p50_ms": [
+        35.25,
+        35.45,
+        35.51
+      ],
+      "capture_return_to_cursor_paint_p95_ms": [
+        43.76,
+        44.2,
+        45.15
+      ],
+      "capture_return_to_cursor_paint_p99_ms": [
+        48.11,
+        48.4,
+        49.62
+      ],
+      "capture_return_to_moving_ink_paint_fps": [
+        14.63,
+        14.64,
+        14.64
+      ],
+      "capture_return_to_moving_ink_paint_p50_ms": [
+        35.23,
+        35.38,
+        35.45
+      ],
+      "capture_return_to_moving_ink_paint_p95_ms": [
+        43.43,
+        43.89,
+        44.83
+      ],
+      "capture_return_to_moving_ink_paint_p99_ms": [
+        46.52,
+        46.87,
+        48.37
+      ],
+      "total_dropped_capture_frames": 0,
+      "total_ordered_packet_gaps": 0,
+      "total_coalesced_gesture_paints": 0,
+      "gui_cpu_percent_one_core": [
+        10.09,
+        10.76,
+        10.81
+      ],
+      "gui_rss_end_mib": [
+        79.51,
+        87.21,
+        94.84
+      ],
+      "worker_cpu_percent_one_core": [
+        71.05,
+        74.15,
+        75.62
+      ],
+      "worker_rss_end_mib": [
+        252.4,
+        253.25,
+        253.33
+      ]
+    },
+    "replay_off": {
+      "capture_fps": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "inference_fps": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "preview_updates_per_second": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "inference_p50_ms": [
+        22.12,
+        22.79,
+        22.92
+      ],
+      "inference_p95_ms": [
+        25.82,
+        25.87,
+        26.41
+      ],
+      "inference_p99_ms": [
+        31.82,
+        32.58,
+        32.7
+      ],
+      "capture_return_to_consumer_fps": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "capture_return_to_consumer_p50_ms": [
+        29.85,
+        30.24,
+        30.48
+      ],
+      "capture_return_to_consumer_p95_ms": [
+        38.16,
+        38.73,
+        38.85
+      ],
+      "capture_return_to_consumer_p99_ms": [
+        42.16,
+        42.37,
+        43.27
+      ],
+      "capture_return_to_cursor_paint_fps": [
+        27.4,
+        27.4,
+        27.4
+      ],
+      "capture_return_to_cursor_paint_p50_ms": [
+        34.64,
+        35.04,
+        35.3
+      ],
+      "capture_return_to_cursor_paint_p95_ms": [
+        43.16,
+        43.73,
+        43.87
+      ],
+      "capture_return_to_cursor_paint_p99_ms": [
+        46.9,
+        47.32,
+        48.54
+      ],
+      "capture_return_to_moving_ink_paint_fps": [
+        14.64,
+        14.64,
+        14.64
+      ],
+      "capture_return_to_moving_ink_paint_p50_ms": [
+        34.53,
+        34.95,
+        35.07
+      ],
+      "capture_return_to_moving_ink_paint_p95_ms": [
+        43.11,
+        43.65,
+        43.74
+      ],
+      "capture_return_to_moving_ink_paint_p99_ms": [
+        45.72,
+        46.28,
+        46.46
+      ],
+      "total_dropped_capture_frames": 0,
+      "total_ordered_packet_gaps": 0,
+      "total_coalesced_gesture_paints": 0,
+      "gui_cpu_percent_one_core": [
+        5.95,
+        6.46,
+        6.61
+      ],
+      "gui_rss_end_mib": [
+        68.68,
+        76.13,
+        84.03
+      ],
+      "worker_cpu_percent_one_core": [
+        68.98,
+        69.2,
+        70.0
+      ],
+      "worker_rss_end_mib": [
+        252.87,
+        253.58,
+        253.62
+      ]
+    }
+  },
+  "gesture_activation": {
+    "preview": "off",
+    "input": "first pinch in each generated 30 Hz public-image replay cycle",
+    "pinch_input_to_worker_begin_at_consumer": {
+      "count": 20,
+      "p50_ms": 128.5996,
+      "p95_ms": 138.8474,
+      "max_ms": 138.9814
+    },
+    "thumb_release_input_to_drawing_draft": {
+      "count": 20,
+      "p50_ms": 559.5608,
+      "p95_ms": 569.9384,
+      "max_ms": 571.7408
+    },
+    "pinch_input_to_drawing_draft": {
+      "count": 20,
+      "p50_ms": 893.1795,
+      "p95_ms": 903.0047,
+      "max_ms": 904.7344
+    }
+  },
+  "file_workload": {
+    "cycles": 30,
+    "pages": 3,
+    "objects": 1500,
+    "points": 36000,
+    "project_bytes": 594370,
+    "timings": {
+      "atomic_save": {
+        "count": 30,
+        "p50_ms": 33.4546,
+        "p95_ms": 66.2001,
+        "max_ms": 66.5577
+      },
+      "validated_open": {
+        "count": 30,
+        "p50_ms": 194.6605,
+        "p95_ms": 210.9174,
+        "max_ms": 215.8994
+      },
+      "encode_and_write_png_or_jpeg": {
+        "count": 30,
+        "p50_ms": 132.5739,
+        "p95_ms": 181.5478,
+        "max_ms": 185.4743
+      }
+    }
+  },
+  "dense_zoom_grab": {
+    "canvas_pixels": [
+      1000,
+      600
+    ],
+    "zoom": 8,
+    "objects": 5000,
+    "points": 120000,
+    "before": {
+      "count": 15,
+      "p50_ms": 234.3228,
+      "p95_ms": 370.2738,
+      "max_ms": 370.2738
+    },
+    "after": {
+      "count": 15,
+      "p50_ms": 89.4473,
+      "p95_ms": 99.2849,
+      "max_ms": 99.2849
+    },
+    "qt_platform": "offscreen"
+  },
+  "sdk_network_trace": {
+    "sdk": "0.10.33",
+    "real_sdk_replay_frames": 1800,
+    "same_process_control_provider_events": 163,
+    "sdk_replay_provider_events": 0,
+    "lost_events": 0,
+    "lost_event_buffers": 0
+  },
+  "physical_hand_to_display_latency": "not measured"
+}

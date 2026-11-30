@@ -1,9 +1,9 @@
 # Testing strategy
 
-Status: Phase 5 exercises Qt gesture input, mouse takeover, clear confirmation,
-worker/camera failures and the earlier regression suite. Counts and coverage
-are in [PROGRESS](PROGRESS.md). The [acceptance record](MVP_ACCEPTANCE.md) separates
-automated replay from real webcam probe and pending manual trials.
+Phase 7 covers the Phase 6 feature set and the high-zoom canvas correction.
+[Progress](PROGRESS.md) records the regression and coverage results.
+[Performance](PERFORMANCE.md) documents the software workloads and the distinct
+physical latency check.
 
 ## Test pyramid and traceability
 
@@ -98,6 +98,16 @@ skip, coverage scope, OS, model digest (if relevant), and limitations. Unit cove
 does not establish hand-recognition accuracy or physical interaction latency.
 
 ## Manual acceptance before MVP and release
+
+The Phase 7 local checks covered native Qt at effective 100%, 150% and 200%
+scales and a real missing-device recovery path. An actual read-only Windows
+project retained its original bytes after a rejected save. The suite also
+replayed unplug, busy camera, crossing and stale/overflow boundaries with test
+inputs, including a spawned process holding both IPC locks during shutdown.
+Physical unplug, exclusive device contention and controlled low-light gesture
+accuracy remain manual checks. The operator's previous offline drawing and
+two-hand navigation results are recorded in
+[MVP acceptance](MVP_ACCEPTANCE.md) and [Progress](PROGRESS.md#phase-6-complete).
 
 1. Start with no camera; draw and undo with mouse/keyboard. Start with missing
    model and busy/nonexistent device; verify actionable errors and unchanged ink.
