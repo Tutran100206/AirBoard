@@ -28,6 +28,7 @@ COPY scripts/prepare_model.py ./scripts/prepare_model.py
 RUN python -m pip install --no-deps --no-build-isolation . \
     && python -m pip check \
     && python scripts/prepare_model.py \
+    && chmod 0444 assets/models/hand_landmarker.task \
     && install -d -o airboard -g airboard logs local-data local-data/boards
 
 USER airboard
