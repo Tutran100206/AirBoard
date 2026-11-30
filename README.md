@@ -7,12 +7,31 @@
 AirBoard is an offline-first Windows desktop whiteboard under development, controlled by hand
 gestures, with full mouse and keyboard fallback. No paid AI API is required.
 
+## Run from GitHub
+
+Use Windows x64 with Git and Python 3.12 x64 installed. Sign in to GitHub with
+an account that has access to this private repository. In PowerShell, run:
+
+```powershell
+git clone https://github.com/Tutran100206/AirBoard.git
+Set-Location AirBoard
+.\scripts\bootstrap.ps1
+.\.venv\Scripts\python.exe scripts/prepare_model.py
+.\.venv\Scripts\python.exe -m airboard
+```
+
+The first setup downloads the pinned dependencies and verifies the webcam
+model. Later launches only need the last command from the AirBoard folder and
+can run offline. For webcam input, choose **Camera preview → Start camera**.
+The board also works with mouse and keyboard, so you can skip model setup if
+you only use those controls.
+
 ## Current status
 
-Phase 5 is complete. The Qt whiteboard supports hand drawing, erasing, tool
-activation, mouse and keyboard input, and optional camera preview. The operator
-confirmed the gesture retest and the SDK metrics mitigation passed the controlled
-audit. Physical hand-to-display latency is unmeasured and deferred to Phase 7 QA.
+The stable `main` branch includes the whiteboard through Phase 7. The operator
+verified webcam drawing, erasing, offline use and two-hand navigation. The
+software QA passed within the accepted scope. Physical hand-to-display latency
+and desktop overlay are deferred.
 [Progress](docs/PROGRESS.md) · [Whiteboard guide](docs/WHITEBOARD.md)
 
 Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
@@ -20,15 +39,10 @@ Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
 
 ## Product scope
 
-The Phase 5 MVP supports camera selection, local hand tracking, single-pinch
-drawing, double-pinch erasing, pause/recovery, colors and stroke size, undo/redo,
-confirmed
-clear, responsive canvas, preview/status/settings, and mouse/keyboard input.
-
-Shapes, object transforms, zoom/pan, pages, project persistence, image export,
-gesture customization, and safe desktop overlay are planned for Phase 6. Their
-deferral defines delivery order; it does not remove them from product requirements.
-Offline handwriting recognition is a feasibility item, not a release promise.
+The Qt whiteboard supports local hand tracking, single-pinch drawing,
+double-pinch erasing, undo/redo, and mouse and keyboard input. It also supports
+shapes, object editing, pages, board files, PNG/JPEG export, two-hand zoom and
+pan, and full-screen presentation.
 
 ## Documentation
 
@@ -57,17 +71,10 @@ Offline handwriting recognition is a feasibility item, not a release promise.
 
 ## Development
 
-Read `AGENTS.md` first. From a PowerShell terminal in `E:\AirBoard`, with CPython
-3.12 x64 installed:
-
-```powershell
-.\scripts\bootstrap.ps1
-.\.venv\Scripts\python.exe -m airboard --workspace E:\AirBoard
-```
-
-The bootstrap script creates a project-local `.venv`, installs hash-checked locks,
-and installs AirBoard in editable mode. The default window opens with the camera
-off. Use `--vision` for standalone diagnostics or `--foundation` for preferences.
+Read `AGENTS.md` first. The bootstrap script creates a project-local `.venv`,
+installs hash-checked locks, and installs AirBoard in editable mode. The default
+window opens with the camera off. Use `--vision` for standalone diagnostics or
+`--foundation` for preferences.
 Use `--smoke-test` to execute startup/event-loop/shutdown without manual interaction.
 No standalone EXE or v1.0.0 release is claimed.
 
