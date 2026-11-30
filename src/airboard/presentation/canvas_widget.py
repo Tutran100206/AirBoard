@@ -12,16 +12,18 @@ from PySide6.QtGui import (
     QImage,
     QMouseEvent,
     QPainter,
-    QPainterPath,
     QPaintEvent,
     QPen,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import QWidget
 
-from airboard.application.drawing import DrawingSession, InkPreview
+from airboard.application.drawing import DrawingSession
 from airboard.application.vision import TimingWindow
 from airboard.domain.canvas import RGBA, CanvasPage, DrawingLimitError, InkStyle, Stroke
 from airboard.domain.geometry import Point
+from airboard.domain.view import ViewTransform
+from airboard.presentation.raster import draw_ink, draw_page
 
 _MAX_CACHE_PIXELS = 16_000_000
 
@@ -33,42 +35,18 @@ class Tool(StrEnum):
     ERASER = "Eraser"
 
 
-def _draw_ink(painter: QPainter, ink: InkPreview | Stroke) -> None:
-    color = QColor(*ink.style.rgba)
-    if len(ink.points) == 1:
-        point = ink.points[0]
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(color)
-        radius = ink.style.width / 2
-        painter.drawEllipse(QPointF(point.x, point.y), radius, radius)
-        return
-    rest = iter(ink.points)
-    first = next(rest)
-    path = QPainterPath(QPointF(first.x, first.y))
-    for point in rest:
-        path.lineTo(point.x, point.y)
-    painter.setPen(
-        QPen(
-            color,
-            ink.style.width,
-            Qt.PenStyle.SolidLine,
-            Qt.PenCapStyle.RoundCap,
-            Qt.PenJoinStyle.RoundJoin,
-        )
-    )
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.drawPath(path)
-
-
 class CanvasWidget(QWidget):
     """Translate local pointer input into drawing epochs and render immutable snapshots."""
 
     changed = Signal()
     notice = Signal(str)
+    view_changed = Signal()
 
     def __init__(self, drawing: DrawingSession) -> None:
         super().__init__()
         self._drawing = drawing
+        self._view = ViewTransform()
+        self._pan_origin: QPointF | None = None
         self._epoch: int | None = None
         self._pointer: QPointF | None = None
         self._tool = Tool.PEN
@@ -100,24 +78,95 @@ class CanvasWidget(QWidget):
         """Whether mouse input currently owns a drawing draft."""
         return self._epoch is not None
 
-    def page_rect(self) -> QRectF:
-        """Return the letterboxed page in logical (device-independent) widget pixels."""
+    @property
+    def navigating(self) -> bool:
+        """Indicate whether a local pan owns the viewport."""
+        return self._pan_origin is not None
+
+    def _stage(self) -> QRectF:
+        return QRectF(self.rect()).adjusted(16, 16, -16, -16)
+
+    def _fitted_rect(self) -> QRectF:
         page = self._drawing.document.page
-        area = QRectF(self.rect()).adjusted(16, 16, -16, -16)
+        area = self._stage()
         scale = min(area.width() / page.width, area.height() / page.height)
         width, height = page.width * scale, page.height * scale
         return QRectF(area.center().x() - width / 2, area.center().y() - height / 2, width, height)
 
+    def page_rect(self) -> QRectF:
+        """Return the zoomed and translated page in logical widget pixels."""
+        fitted = self._fitted_rect()
+        return QRectF(
+            fitted.x() + self._view.offset.x,
+            fitted.y() + self._view.offset.y,
+            fitted.width() * self._view.zoom,
+            fitted.height() * self._view.zoom,
+        )
+
     def document_point(self, position: QPointF) -> Point | None:
         """Inverse of the paint transform. Letterbox samples are rejected."""
         rect = self.page_rect()
-        if not rect.contains(position) or rect.isEmpty():
+        if not rect.contains(position) or not self._stage().contains(position) or rect.isEmpty():
             return None
         page = self._drawing.document.page
         x = (position.x() - rect.left()) / rect.width() * page.width
         y = (position.y() - rect.top()) / rect.height() * page.height
         # The contains check has already rejected exterior points. Clamp roundoff only.
         return Point(min(page.width, max(0.0, x)), min(page.height, max(0.0, y)))
+
+    def gesture_document_point(self, x: float, y: float) -> Point | None:
+        """Map the camera's normalized paper coordinates to the visible page."""
+        if self._view == ViewTransform():
+            page = self._drawing.document.page
+            return Point(x * page.width, y * page.height)
+        visible = self.page_rect().intersected(self._stage())
+        if visible.isEmpty():
+            return None
+        return self.document_point(
+            QPointF(visible.left() + x * visible.width(), visible.top() + y * visible.height())
+        )
+
+    def _set_view(self, view: ViewTransform) -> None:
+        if view == self._view:
+            return
+        # Keep a visible margin of the page recoverable by another pan.
+        stage, fitted = self._stage(), self._fitted_rect()
+        if fitted.isEmpty():
+            return
+        width, height = fitted.width() * view.zoom, fitted.height() * view.zoom
+        margin = min(24.0, width, height)
+        offset = Point(
+            max(
+                stage.left() - fitted.left() - width + margin,
+                min(stage.right() - fitted.left() - margin, view.offset.x),
+            ),
+            max(
+                stage.top() - fitted.top() - height + margin,
+                min(stage.bottom() - fitted.top() - margin, view.offset.y),
+            ),
+        )
+        self.finish_active()
+        self._view = ViewTransform(view.zoom, offset)
+        self.view_changed.emit()
+        self.update()
+
+    def reset_view(self) -> None:
+        """Reset to a centered, fitted page."""
+        self._set_view(ViewTransform())
+
+    def zoom_by(self, multiplier: float, cursor: QPointF | None = None) -> None:
+        """Zoom with a cursor anchor or the center for menu commands."""
+        position = cursor if cursor is not None else self._stage().center()
+        anchor = position - self._fitted_rect().topLeft()
+        self._set_view(self._view.zoom_at(Point(anchor.x(), anchor.y()), multiplier))
+
+    def wheelEvent(self, event: QWheelEvent) -> None:
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier and event.angleDelta().y():
+            steps = max(-8.0, min(8.0, event.angleDelta().y() / 120))
+            self.zoom_by(1.25**steps, event.position())
+            event.accept()
+            return
+        super().wheelEvent(event)
 
     def show_gesture(
         self,
@@ -199,11 +248,17 @@ class CanvasWidget(QWidget):
                 self.finish_active()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.MiddleButton:
+            self.finish_active()
+            self._pan_origin = event.position()
+            self.view_changed.emit()
+            event.accept()
+            return
         if event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
         point = self.document_point(event.position())
-        if point is None or self.active:
+        if point is None or self.active or self.navigating:
             return
         self.setFocus(Qt.FocusReason.MouseFocusReason)
         self._pointer = event.position()
@@ -220,6 +275,12 @@ class CanvasWidget(QWidget):
         self.update()
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if self._pan_origin is not None:
+            delta = event.position() - self._pan_origin
+            self._pan_origin = event.position()
+            self._set_view(self._view.pan(Point(delta.x(), delta.y())))
+            event.accept()
+            return
         self._pointer = event.position()
         if event.buttons() & Qt.MouseButton.LeftButton:
             self._sample(event.position())
@@ -228,6 +289,11 @@ class CanvasWidget(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.MiddleButton and self._pan_origin is not None:
+            self._pan_origin = None
+            self.view_changed.emit()
+            event.accept()
+            return
         if event.button() == Qt.MouseButton.LeftButton:
             self._sample(event.position())
             self.finish_active()
@@ -242,6 +308,7 @@ class CanvasWidget(QWidget):
         super().leaveEvent(event)
 
     def focusOutEvent(self, event: QFocusEvent) -> None:
+        self._pan_origin = None
         self.finish_active()
         self.update()
         super().focusOutEvent(event)
@@ -253,21 +320,9 @@ class CanvasWidget(QWidget):
             QEvent.Type.Resize,
             QEvent.Type.DevicePixelRatioChange,
         ) and hasattr(self, "_epoch"):
+            self._pan_origin = None
             self.finish_active()
         return super().event(event)
-
-    def _draw_page(
-        self, painter: QPainter, page: CanvasPage, rect: QRectF, erased: frozenset[UUID]
-    ) -> None:
-        painter.save()
-        painter.setClipRect(rect)
-        painter.fillRect(rect, QColor(*page.background))
-        painter.translate(rect.topLeft())
-        painter.scale(rect.width() / page.width, rect.height() / page.height)
-        for stroke in page.strokes:
-            if stroke.id not in erased:
-                _draw_ink(painter, stroke)
-        painter.restore()
 
     def _render_page(
         self, painter: QPainter, rect: QRectF, page: CanvasPage, erased: frozenset[UUID]
@@ -276,7 +331,7 @@ class CanvasWidget(QWidget):
         width, height = ceil(rect.width() * dpr), ceil(rect.height() * dpr)
         if width * height > _MAX_CACHE_PIXELS:
             self._layer, self._layer_page = QImage(), None
-            self._draw_page(painter, page, rect, erased)
+            draw_page(painter, page, rect, erased)
             return
         if (
             self._layer_page is not page
@@ -291,13 +346,13 @@ class CanvasWidget(QWidget):
             image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
             if image.isNull():
                 self._layer, self._layer_page = QImage(), None
-                self._draw_page(painter, page, rect, erased)
+                draw_page(painter, page, rect, erased)
                 return
             image.fill(Qt.GlobalColor.transparent)
             layer_painter = QPainter(image)
             layer_painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             try:
-                self._draw_page(layer_painter, page, QRectF(0, 0, width, height), erased)
+                draw_page(layer_painter, page, QRectF(0, 0, width, height), erased)
             finally:
                 layer_painter.end()
             self._layer, self._layer_page, self._layer_mask = image, page, erased
@@ -366,7 +421,7 @@ class CanvasWidget(QWidget):
                 painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
             painter.scale(self._layer.width() / page.width, self._layer.height() / page.height)
             for stroke in strokes:
-                _draw_ink(painter, stroke)
+                draw_ink(painter, stroke)
         finally:
             painter.end()
 
@@ -386,7 +441,7 @@ class CanvasWidget(QWidget):
                 painter.setClipRect(rect)
                 painter.translate(rect.topLeft())
                 painter.scale(rect.width() / page.width, rect.height() / page.height)
-                _draw_ink(painter, preview.ink)
+                draw_ink(painter, preview.ink)
                 painter.restore()
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(

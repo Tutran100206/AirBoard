@@ -302,6 +302,21 @@ physical measurement from fingertip movement to the visible stroke remains
 unmeasured. Carry it into the planned Phase 7 hardware and performance QA.
 [Acceptance record](MVP_ACCEPTANCE.md)
 
+## ADR-017 — Phase 6 projects and raster export
+
+Keep ordered pages and object outlines in the immutable document. Version 1
+stores page IDs, names and dimensions alongside ordered typed outlines. It
+limits projects to 64 MiB, 64 pages, 50,000 objects and 700,000 points. Strict
+schema validation completes before a candidate can reach the drawing session.
+
+The file menu dispatches one immutable snapshot to a bounded worker. The owner
+thread associates successful writes with their captured document revision.
+Guard replacement using file identity and modification attributes and create
+new targets with an atomic no-clobber operation. Keep the previous file in place
+while writing and flushing a same-directory temporary file. Qt image export and
+the live canvas share vector painting. Export applies the requested scale and
+background to a committed page without accessing the canvas widget.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

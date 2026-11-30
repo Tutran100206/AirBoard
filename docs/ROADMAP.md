@@ -3,7 +3,8 @@
 As of 2026-11-30, Phases 0–5 are complete. The operator accepted the MVP based on
 the webcam trial, software latency, offline use and SDK network evidence.
 Physical hand-to-display latency is unmeasured and deferred to Phase 7 QA.
-Phase 6 awaits authorization. [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
+Phase 6 is in progress on its feature branch.
+[Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
 
 | Phase | Deliverables | Exit criteria |
 | --- | --- | --- |

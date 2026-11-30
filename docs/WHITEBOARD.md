@@ -29,7 +29,19 @@ or keyboard to erase the whole board. **Cancel** preserves the board, and
 before discarding it.
 Settings stores the selected light or dark appearance through the existing local
 settings file. Changing the theme keeps page background and ink colors intact.
-Project save/open is scheduled for Phase 6.
+
+The **File** menu offers **New** (Ctrl+N), **Open** (Ctrl+O), **Save** (Ctrl+S),
+**Save As** (Ctrl+Shift+S) and **Export image** (Ctrl+Shift+E). Projects use the
+`.airboard` extension. A new, opened or closed board prompts before discarding
+unsaved work. Save As and export ask before replacing an existing file.
+Export uses the active page, a 1x to 4x scale and optional page background.
+PNG supports transparency. JPEG uses white beneath transparent areas.
+
+Use the page selector to switch pages. The **Page** menu adds, renames, moves or
+deletes the active page. A deletion needs confirmation, and Undo restores its
+contents and page context. Use **Ctrl+wheel** to zoom around the pointer.
+Middle-drag pans the page, and **Ctrl+0** fits the entire page. The camera
+pointer targets the visible page at the current zoom.
 
 ## Optional camera preview
 

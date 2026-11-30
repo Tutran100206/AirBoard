@@ -2,12 +2,13 @@
 
 import json
 import os
+from threading import Event
 from time import perf_counter_ns
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimer
-from PySide6.QtGui import QAccessible, QColor, QMouseEvent
-from PySide6.QtWidgets import QApplication, QDialogButtonBox, QMessageBox, QPushButton
+from PySide6.QtGui import QAccessible, QColor, QImage, QMouseEvent
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QFileDialog, QMessageBox, QPushButton
 
 from airboard.application.drawing import DrawingSession
 from airboard.application.settings import SettingsSession
@@ -18,6 +19,7 @@ from airboard.domain.gesture_state import Action
 from airboard.domain.settings import Theme
 from airboard.domain.vision import VisionSettings
 from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
+from airboard.infrastructure.project_files import JsonProjectStore
 from airboard.main import main
 from airboard.presentation.whiteboard_window import SettingsDialog, WhiteboardWindow, surface_colors
 from tests.unit.test_vision_pipeline import FakeWorker, packet
@@ -29,13 +31,13 @@ SHIFT = Qt.KeyboardModifier.ShiftModifier
 
 @pytest.fixture
 def make_board(qtbot, tmp_path):
-    def factory(camera=None, limits=None, bad_settings=False):
+    def factory(camera=None, limits=None, bad_settings=False, project_store=None):
         path = tmp_path / "settings.json"
         if bad_settings:
             path.write_text("preserve this", encoding="utf-8")
         settings = SettingsSession(JsonSettingsStore(path, load_defaults()))
         drawing = DrawingSession(CommandManager(CanvasDocument.blank(480, 270), limits))
-        window = WhiteboardWindow(drawing, settings, camera)
+        window = WhiteboardWindow(drawing, settings, camera, project_store=project_store)
         qtbot.addWidget(window, before_close_func=WhiteboardWindow.cleanup)
         window.show()
         window.activateWindow()
@@ -112,6 +114,135 @@ def test_draw_dot_and_freehand_with_style_visible_pixels_and_keyboard_history(qt
     qtbot.mouseClick(window.undo_button, LEFT)
     qtbot.keyClick(window.undo_button, Qt.Key.Key_Z, CTRL | SHIFT)
     assert drawing.document == before
+
+
+def test_project_file_menu_round_trip_and_failed_open(qtbot, make_board, monkeypatch, tmp_path):
+    store = JsonProjectStore()
+    window, drawing, _, _ = make_board(project_store=store)
+    assert window._files is not None
+    path = tmp_path / "notes.airboard"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **kw: (str(path), ""))
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.5))
+    snapshot = drawing.document
+    qtbot.keyClick(window.canvas, Qt.Key.Key_S, CTRL)
+    qtbot.waitUntil(lambda: not window._files.busy and path.exists())
+    assert store.load(path).document == snapshot
+    assert "notes" in window.windowTitle() and not drawing.history.dirty
+
+    qtbot.keyClick(window.canvas, Qt.Key.Key_N, CTRL)
+    assert not drawing.document.page.strokes
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a: (str(path), ""))
+    qtbot.keyClick(window.canvas, Qt.Key.Key_O, CTRL)
+    qtbot.waitUntil(lambda: not window._files.busy and drawing.document == snapshot)
+    assert drawing.history.undo_count == 0 and not drawing.history.dirty
+
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.7, 0.5))
+    dirty = drawing.document
+    path.write_bytes(b"{ damaged")
+    window._files.open()
+    qtbot.waitUntil(lambda: not window._files.busy)
+    assert drawing.document == dirty and drawing.history.dirty
+    assert "damaged" in window.statusBar().currentMessage()
+
+
+def test_background_save_preserves_dirty_flag_for_new_edits(
+    qtbot, make_board, monkeypatch, tmp_path
+):
+    entered, resume = Event(), Event()
+
+    class PausingStore(JsonProjectStore):
+        def save(self, path, document, expected):
+            entered.set()
+            assert resume.wait(5)
+            return super().save(path, document, expected)
+
+    store = PausingStore()
+    window, drawing, _, _ = make_board(project_store=store)
+    assert window._files is not None
+    path = tmp_path / "snapshot.airboard"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **kw: (str(path), ""))
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.5))
+    first = drawing.document
+    window._files.save()
+    try:
+        qtbot.waitUntil(entered.is_set)
+        qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.7, 0.5))
+        assert drawing.document != first
+        assert not window.close()
+    finally:
+        resume.set()
+    qtbot.waitUntil(lambda: not window._files.busy)
+    assert store.load(path).document == first
+    assert drawing.history.dirty
+
+
+def test_save_then_reopen_same_file_uses_new_revision(qtbot, make_board, monkeypatch, tmp_path):
+    window, drawing, _, _ = make_board(project_store=JsonProjectStore())
+    assert window._files is not None
+    path = tmp_path / "reopen.airboard"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **kw: (str(path), ""))
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a: (str(path), ""))
+    monkeypatch.setattr(QMessageBox, "question", lambda *a: QMessageBox.StandardButton.Save)
+    window._files.save()
+    qtbot.waitUntil(lambda: path.exists() and not window._files.busy)
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.5))
+    edited = drawing.document
+    window._files.open()
+    qtbot.waitUntil(lambda: not window._files.busy and not drawing.history.dirty)
+    assert drawing.document == edited
+    assert JsonProjectStore().load(path).document == edited
+
+
+def test_page_menu_and_zoom_preserve_geometry_and_page_history(qtbot, make_board):
+    window, drawing, _, _ = make_board(project_store=JsonProjectStore())
+    first = drawing.document.page.id
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.4, 0.5))
+    page_one = drawing.document.page
+    qtbot.keyClick(window.canvas, Qt.Key.Key_N, CTRL | SHIFT)
+    assert len(drawing.document.pages) == 2
+    second = drawing.document.page.id
+    before_zoom = window.canvas.page_rect()
+    at = QPointF(position(window, 0.4, 0.5))
+    anchor = window.canvas.document_point(at)
+    window.canvas.zoom_by(2, at)
+    assert window.canvas.page_rect().width() > before_zoom.width()
+    actual = window.canvas.document_point(at)
+    assert anchor is not None and actual is not None
+    assert actual.x == pytest.approx(anchor.x) and actual.y == pytest.approx(anchor.y)
+    qtbot.mouseClick(window.canvas, LEFT, pos=at.toPoint())
+    assert drawing.document.page.strokes[0].points[0].x == pytest.approx(anchor.x)
+    window._pages.selector.activated.emit(0)
+    assert drawing.document.page == page_one and drawing.document.page.id == first
+    assert window.canvas.page_rect().width() == before_zoom.width()
+    window.undo()
+    assert drawing.document.page.id == second and not drawing.document.page.strokes
+
+
+def test_export_menu_saves_only_the_page_without_marking_project_saved(
+    qtbot,
+    make_board,
+    monkeypatch,
+    tmp_path,
+):
+    window, drawing, _, _ = make_board(project_store=JsonProjectStore())
+    assert window._files is not None
+    path = tmp_path / "export.png"
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a, **kw: (str(path), "PNG image"))
+    qtbot.mouseClick(window.canvas, LEFT, pos=position(window, 0.5, 0.5))
+    window.canvas.zoom_by(2)
+
+    def accept_export():
+        dialog = QApplication.activeModalWidget()
+        buttons = dialog.findChild(QDialogButtonBox)
+        qtbot.mouseClick(buttons.button(QDialogButtonBox.StandardButton.Ok), LEFT)
+
+    QTimer.singleShot(12, accept_export)
+    window._files.export()
+    qtbot.waitUntil(lambda: path.exists() and not window._files.busy)
+    image = QImage(str(path))
+    assert (image.width(), image.height()) == (480, 270)
+    assert image.pixelColor(0, 0) == QColor("#ffffff")
+    assert drawing.history.dirty
 
 
 def test_tool_keys_eraser_preview_cancel_and_transaction(qtbot, make_board):

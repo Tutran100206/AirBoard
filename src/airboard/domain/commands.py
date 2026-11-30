@@ -19,6 +19,108 @@ class PageEdit(Protocol):
     def revert(self, page: CanvasPage) -> CanvasPage: ...
 
 
+class DocumentEdit(Protocol):
+    """Edit ordered pages and restore the relevant page context on undo."""
+
+    @property
+    def estimated_bytes(self) -> int: ...
+
+    def apply(self, document: CanvasDocument) -> CanvasDocument: ...
+
+    def revert(self, document: CanvasDocument) -> CanvasDocument: ...
+
+
+@dataclass(frozen=True, slots=True)
+class _OnPage:
+    page_id: UUID
+    edit: PageEdit
+
+    @property
+    def estimated_bytes(self) -> int:
+        return self.edit.estimated_bytes
+
+    def apply(self, document: CanvasDocument) -> CanvasDocument:
+        selected = document.select(self.page_id)
+        return replace(selected, page=self.edit.apply(selected.page))
+
+    def revert(self, document: CanvasDocument) -> CanvasDocument:
+        selected = document.select(self.page_id)
+        return replace(selected, page=self.edit.revert(selected.page))
+
+
+@dataclass(frozen=True, slots=True)
+class PageLayout:
+    """An order change plus at most one inserted or removed immutable page."""
+
+    before: tuple[UUID, ...]
+    after: tuple[UUID, ...]
+    before_active: UUID
+    after_active: UUID
+    added: CanvasPage | None = None
+    removed: CanvasPage | None = None
+
+    @property
+    def estimated_bytes(self) -> int:
+        retained = self.added or self.removed
+        strokes = sum(stroke.estimated_bytes for stroke in retained.strokes) if retained else 0
+        return 256 + 32 * (len(self.before) + len(self.after)) + strokes
+
+    @staticmethod
+    def _arrange(
+        document: CanvasDocument,
+        expected: tuple[UUID, ...],
+        layout: tuple[UUID, ...],
+        active: UUID,
+        added: CanvasPage | None,
+        removed: CanvasPage | None,
+    ) -> CanvasDocument:
+        pages = {page.id: page for page in document.pages}
+        if tuple(pages) != expected or (removed is not None and pages.get(removed.id) != removed):
+            raise ValueError("The page layout changed before this edit.")
+        if removed is not None:
+            pages.pop(removed.id)
+        if added is not None:
+            if added.id in pages:
+                raise ValueError("The new page already exists.")
+            pages[added.id] = added
+        if len(layout) != len(pages) or set(layout) != pages.keys():
+            raise ValueError("The page layout does not describe the edited document.")
+        return CanvasDocument.from_pages(document.id, tuple(pages[key] for key in layout), active)
+
+    def apply(self, document: CanvasDocument) -> CanvasDocument:
+        """Arrange the current pages in the new order."""
+        return self._arrange(
+            document, self.before, self.after, self.after_active, self.added, self.removed
+        )
+
+    def revert(self, document: CanvasDocument) -> CanvasDocument:
+        """Restore the prior layout and active page."""
+        return self._arrange(
+            document, self.after, self.before, self.before_active, self.removed, self.added
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class RenamePage:
+    """Change only a page name, preserving all vector objects."""
+
+    before: str
+    after: str
+    estimated_bytes: int = 512
+
+    def apply(self, page: CanvasPage) -> CanvasPage:
+        """Apply a validated new name to the expected page."""
+        if page.name != self.before:
+            raise ValueError("The page name already changed.")
+        return replace(page, name=self.after)
+
+    def revert(self, page: CanvasPage) -> CanvasPage:
+        """Restore the prior validated name."""
+        if page.name != self.after:
+            raise ValueError("The page name already changed.")
+        return replace(page, name=self.before)
+
+
 @dataclass(frozen=True, slots=True)
 class AddStroke:
     """Append one completed stroke at its expected paint index."""
@@ -162,7 +264,7 @@ class HistoryStatus:
 
 @dataclass(frozen=True, slots=True)
 class _Entry:
-    edit: PageEdit
+    edit: DocumentEdit
     before: int
     after: int
     weight: int
@@ -199,16 +301,19 @@ class CommandManager:
         )
 
     def execute(self, edit: PageEdit) -> None:
+        """Apply an edit to the active page and retain its identity in history."""
+        self.execute_document(_OnPage(self._document.page.id, edit))
+
+    def execute_document(self, edit: DocumentEdit) -> None:
         """Validate and apply a meaningful edit, then invalidate redo and trim history."""
         weight = edit.estimated_bytes
         if type(weight) is not int or weight <= 0:
             raise ValueError("A command must declare a positive estimated payload.")
         if weight > self._limits.max_bytes:
             raise DrawingLimitError("The edit cannot fit in the configured undo history.")
-        page = edit.apply(self._document.page)
-        if page == self._document.page:
+        document = edit.apply(self._document)
+        if document == self._document:
             raise ValueError("An empty edit cannot be added to history.")
-        document = replace(self._document, page=page)
         entry = _Entry(edit, self._revision, self._next_revision, weight)
         self._bytes -= sum(item.weight for item in self._redo)
         self._redo.clear()
@@ -227,7 +332,7 @@ class CommandManager:
         if not self._undo:
             return False
         entry = self._undo[-1]
-        document = replace(self._document, page=entry.edit.revert(self._document.page))
+        document = entry.edit.revert(self._document)
         self._undo.pop()
         self._redo.append(entry)
         self._document, self._revision = document, entry.before
@@ -238,7 +343,7 @@ class CommandManager:
         if not self._redo:
             return False
         entry = self._redo[-1]
-        document = replace(self._document, page=entry.edit.apply(self._document.page))
+        document = entry.edit.apply(self._document)
         self._redo.pop()
         self._undo.append(entry)
         self._document, self._revision = document, entry.after
@@ -250,3 +355,16 @@ class CommandManager:
             return False
         self._saved_revision = revision
         return True
+
+    def replace_document(self, document: CanvasDocument) -> None:
+        """Install a validated snapshot with fresh history and a unique revision."""
+        self._document = document
+        self._undo.clear()
+        self._redo.clear()
+        self._bytes, self._limited = 0, False
+        self._revision = self._saved_revision = self._next_revision
+        self._next_revision += 1
+
+    def select_page(self, identifier: UUID) -> None:
+        """Navigate without creating an edit or changing saved-revision status."""
+        self._document = self._document.select(identifier)

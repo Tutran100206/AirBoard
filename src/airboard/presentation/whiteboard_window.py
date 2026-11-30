@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from time import perf_counter_ns
 
@@ -36,6 +37,7 @@ from airboard.application.gesture_input import (
     PAPER_END as _PAPER_END,
 )
 from airboard.application.gesture_input import BoardTarget, Brush, GestureInput
+from airboard.application.projects import ProjectStore
 from airboard.application.settings import SettingsError, SettingsSession
 from airboard.application.vision import Packet, SessionState, VisionSession
 from airboard.domain.canvas import RGBA, DrawingLimitError, InkStyle
@@ -44,6 +46,9 @@ from airboard.domain.gesture_state import State
 from airboard.domain.settings import Theme
 from airboard.domain.vision import Pose, VisionSettings
 from airboard.presentation.canvas_widget import CanvasWidget, Tool
+from airboard.presentation.page_actions import PageActions
+from airboard.presentation.project_actions import ProjectActions
+from airboard.presentation.raster import encode_image
 from airboard.presentation.vision_window import VisionPanel
 
 _COLORS: tuple[tuple[str, str, RGBA], ...] = (
@@ -152,6 +157,8 @@ class WhiteboardWindow(QMainWindow):
         on_camera_state: Callable[[SessionState], None] | None = None,
         gesture_settings: VisionSettings | None = None,
         clock: Callable[[], int] = perf_counter_ns,
+        *,
+        project_store: ProjectStore | None = None,
     ) -> None:
         super().__init__()
         self._drawing, self._settings = drawing, settings
@@ -179,6 +186,7 @@ class WhiteboardWindow(QMainWindow):
         brand.setObjectName("brand")
         self.board_name = QLabel()
         self.board_name.setObjectName("board_name")
+        self.board_name.setTextFormat(Qt.TextFormat.PlainText)
         identity.addWidget(brand)
         identity.addWidget(self.board_name)
         identity.setSpacing(0)
@@ -204,6 +212,7 @@ class WhiteboardWindow(QMainWindow):
         self.canvas = CanvasWidget(drawing)
         self.canvas.changed.connect(self._refresh_document)
         self.canvas.notice.connect(self._notice)
+        self.canvas.view_changed.connect(self._interrupt_gestures)
         stage = QHBoxLayout()
         stage.addWidget(self.canvas, 1)
         self.camera_panel: VisionPanel | None = None
@@ -303,6 +312,38 @@ class WhiteboardWindow(QMainWindow):
             or "Left-drag to draw · Esc cancels the current stroke"
         )
         self.setCentralWidget(root)
+        self._files = (
+            ProjectActions(
+                self,
+                drawing,
+                project_store,
+                encode_image,
+                self._file_modal,
+                self._can_use_files,
+                self._notice,
+                self._refresh_document,
+            )
+            if project_store is not None
+            else None
+        )
+        self._pages = PageActions(
+            self,
+            drawing,
+            self._finish_input,
+            self._file_modal,
+            self._refresh_document,
+            self._notice,
+        )
+        self._view_page = drawing.document.page.id
+        view_menu = self.menuBar().addMenu("&View")
+        for label, shortcut, callback in (
+            ("Zoom in", "Ctrl+=", lambda: self.canvas.zoom_by(1.25)),
+            ("Zoom out", "Ctrl+-", lambda: self.canvas.zoom_by(0.8)),
+            ("Fit page", "Ctrl+0", self.canvas.reset_view),
+        ):
+            action = view_menu.addAction(label)
+            action.setShortcut(QKeySequence(shortcut))
+            action.triggered.connect(callback)
         self._setup_shortcuts()
         self._populate_sizes()
         self._apply_theme()
@@ -452,9 +493,15 @@ class WhiteboardWindow(QMainWindow):
         self.undo_button.setEnabled(history.undo_count > 0)
         self.redo_button.setEnabled(history.redo_count > 0)
         self.clear_button.setEnabled(bool(self._drawing.document.page.strokes))
+        self._pages.update()
+        page = self._drawing.document.page.id
+        if self._view_page != page:
+            self._view_page = page
+            self.canvas.reset_view()
         suffix = " · Unsaved changes" if history.dirty else ""
-        self.board_name.setText(f"Untitled board{suffix}")
-        self.setWindowTitle(f"AirBoard — Untitled board{suffix}")
+        name = self._files.name if self._files is not None else "Untitled board"
+        self.board_name.setText(f"{name}{suffix}")
+        self.setWindowTitle(f"AirBoard — {name}{suffix}")
         if history.limited:
             self.statusBar().showMessage("Older edits were removed from undo history.", 4000)
         self.canvas.update()
@@ -478,12 +525,29 @@ class WhiteboardWindow(QMainWindow):
             self._refresh_document()
             self._notice("Redid the last edit.")
 
-    def _before_dialog(self) -> None:
+    def _finish_input(self) -> None:
         self._interrupt_gestures()
         self.canvas.finish_active()
+
+    def _before_dialog(self) -> None:
+        self._finish_input()
         if self.camera_panel is not None:
             self.camera_panel.suspend()
         self._dialog_open = True
+
+    def _can_use_files(self) -> bool:
+        return not self._dialog_open and not self._closing
+
+    @contextmanager
+    def _file_modal(self) -> Iterator[None]:
+        self._before_dialog()
+        try:
+            yield
+        finally:
+            self._dialog_open = False
+
+    def _close_after_save(self) -> None:
+        self.close()
 
     def clear(self) -> None:
         """Prompt explicitly and apply only the current one-use clear request."""
@@ -553,7 +617,11 @@ class WhiteboardWindow(QMainWindow):
             return
         self._interrupt_gestures()
         self.canvas.finish_active()
-        if self._drawing.history.dirty and not self._closing:
+        if self._files is not None and not self._closing:
+            if not self._files.prepare_close(self._close_after_save):
+                event.ignore()
+                return
+        elif self._drawing.history.dirty and not self._closing:
             self._before_dialog()
             try:
                 answer = QMessageBox.question(
@@ -584,6 +652,8 @@ class WhiteboardWindow(QMainWindow):
         self.canvas.cancel_active()
         if self._clear_dialog is not None:
             self._clear_dialog.reject()
+        if self._files is not None:
+            self._files.cleanup()
         if isinstance(self._app, QApplication):
             self._app.removeEventFilter(self)
         if self.camera_panel is not None:
@@ -657,9 +727,8 @@ class WhiteboardWindow(QMainWindow):
         if point is None or not (0 <= point.x <= 1 and 0 <= point.y <= 1):
             return None, None
         if point.y <= _PAPER_END:
-            page = self._drawing.document.page
-            return BoardTarget.CANVAS, Point(
-                point.x * page.width, point.y / _PAPER_END * page.height
+            return BoardTarget.CANVAS, self.canvas.gesture_document_point(
+                point.x, point.y / _PAPER_END
             )
         if point.y < _CONTROLS_START:
             return None, None
@@ -693,6 +762,7 @@ class WhiteboardWindow(QMainWindow):
             or self._dialog_open
             or self._mouse_held
             or self.canvas.active
+            or self.canvas.navigating
             or self._gestures_paused
             or self._closing
         ):

@@ -2,12 +2,21 @@
 
 Updated: 2026-11-30 (Asia/Saigon).
 
+## Phase 6 in progress
+
+The authorized expansion starts with local projects and image export on
+`feature/phase-6-whiteboard`. The File menu supports New, Open, Save, Save As
+and PNG/JPEG export. A background worker uses immutable snapshots, and a
+validated open replaces the board only after the unsaved-changes decision.
+Ordered pages support undoable layout changes and active-page restoration.
+The viewport scales around the cursor and maps mouse and camera points through
+the current view. `main` remains at the Phase 5 MVP checkpoint.
+
 ## Phase 5 integration complete
 
 The operator accepted Phase 5 on 2026-11-30 based on the webcam trial,
 software latency, offline use and SDK network evidence. Physical hand-to-display
-latency remains unmeasured and is deferred to Phase 7 QA. Phase 6 awaits
-authorization.
+latency remains unmeasured and is deferred to Phase 7 QA.
 
 Phase 5 connects camera packets to the Qt whiteboard. It routes
 open-index motion through `DrawingSession` after selecting a hand mode and

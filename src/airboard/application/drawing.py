@@ -5,16 +5,26 @@ from dataclasses import dataclass, field
 from uuid import UUID, uuid4
 
 from airboard.domain.canvas import (
+    MAX_DOCUMENT_OBJECTS,
+    MAX_DOCUMENT_POINTS,
     MAX_PAGE_POINTS,
     MAX_STROKE_POINTS,
     MAX_STROKES,
     CanvasDocument,
+    CanvasPage,
     DrawingLimitError,
     EraserSweep,
     InkStyle,
     Stroke,
 )
-from airboard.domain.commands import AddStroke, CommandManager, HistoryStatus, RemoveStrokes
+from airboard.domain.commands import (
+    AddStroke,
+    CommandManager,
+    HistoryStatus,
+    PageLayout,
+    RemoveStrokes,
+    RenamePage,
+)
 from airboard.domain.geometry import Point, round_corner
 
 
@@ -123,9 +133,17 @@ class DrawingSession:
             raise ValueError("A pen requires a validated ink style.")
         self._require_start(point)
         page = self.document.page
-        available = MAX_PAGE_POINTS - page.sample_count
-        if not available or len(page.strokes) >= MAX_STROKES:
-            raise DrawingLimitError("The page is full; erase or clear strokes before drawing.")
+        pages = self.document.pages
+        available = min(
+            MAX_PAGE_POINTS - page.sample_count,
+            MAX_DOCUMENT_POINTS - sum(item.sample_count for item in pages),
+        )
+        if (
+            not available
+            or len(page.strokes) >= MAX_STROKES
+            or sum(len(item.strokes) for item in pages) >= MAX_DOCUMENT_OBJECTS
+        ):
+            raise DrawingLimitError("The drawing budget is full. Erase strokes before drawing.")
         identifier = self._new_stroke_id()
         if not isinstance(identifier, UUID):
             raise ValueError("The stroke ID provider must return a UUID.")
@@ -234,3 +252,73 @@ class DrawingSession:
     def mark_saved(self, revision: int) -> bool:
         """Record a completed save only for the current committed revision."""
         return self._history.mark_saved(revision)
+
+    def replace_document(self, document: CanvasDocument) -> None:
+        """Replace the board after a validated open or an explicit new document."""
+        self._require_idle()
+        self._clear = None
+        self._history.replace_document(document)
+
+    def select_page(self, identifier: UUID) -> None:
+        """Navigate to an existing page after ending the current draft."""
+        self._require_idle()
+        self._clear = None
+        self._history.select_page(identifier)
+
+    def add_page(self) -> None:
+        """Insert a blank page after the current one and make it active."""
+        self._require_idle()
+        board, current = self.document, self.document.page
+        new = CanvasPage(
+            uuid4(),
+            current.width,
+            current.height,
+            current.background,
+            name=f"Page {len(board.pages) + 1}",
+        )
+        before = tuple(page.id for page in board.pages)
+        index = board.page_index + 1
+        after = (*before[:index], new.id, *before[index:])
+        self._history.execute_document(PageLayout(before, after, current.id, new.id, added=new))
+        self._clear = None
+
+    def delete_page(self) -> None:
+        """Delete the active page once the caller has confirmed."""
+        self._require_idle()
+        board = self.document
+        before = tuple(page.id for page in board.pages)
+        if len(before) == 1:
+            raise DrawingLimitError("Keep at least one page in the board.")
+        index = board.page_index
+        after = before[:index] + before[index + 1 :]
+        active = after[min(index, len(after) - 1)]
+        self._history.execute_document(
+            PageLayout(before, after, board.page.id, active, removed=board.page)
+        )
+        self._clear = None
+
+    def move_page(self, offset: int) -> bool:
+        """Move the active page by an index delta, returning False at a bound."""
+        self._require_idle()
+        board = self.document
+        before = tuple(page.id for page in board.pages)
+        index, target = board.page_index, board.page_index + offset
+        if index == target or not 0 <= target < len(before):
+            return False
+        after = list(before)
+        after.insert(target, after.pop(index))
+        self._history.execute_document(
+            PageLayout(before, tuple(after), board.page.id, board.page.id)
+        )
+        self._clear = None
+        return True
+
+    def rename_page(self, name: str) -> bool:
+        """Change the active page's name with undo support."""
+        self._require_idle()
+        old = self.document.page.name
+        if old == name:
+            return False
+        self._history.execute(RenamePage(old, name))
+        self._clear = None
+        return True

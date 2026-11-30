@@ -79,6 +79,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             from airboard.domain.canvas import CanvasDocument
             from airboard.domain.commands import CommandManager
             from airboard.domain.vision import VisionSettings
+            from airboard.infrastructure.project_files import JsonProjectStore
             from airboard.infrastructure.vision_adapters import load_vision_settings
             from airboard.infrastructure.vision_worker import ProcessWorker
 
@@ -131,6 +132,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     camera_warning,
                     log_vision_state,
                     gesture_settings=tuning,
+                    project_store=JsonProjectStore(),
                 )
         window.show()
         logs.logger.info("application.started")
