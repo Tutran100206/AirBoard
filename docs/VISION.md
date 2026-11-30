@@ -75,8 +75,7 @@ Synthetic tests supply geometric hands for positive pose and recovery cases. The
 
 AirBoard keeps frames and landmarks in bounded memory channels and records state
 events without images, coordinates, or user configuration values. The installed Python
-SDK was inspected for a telemetry control. No supported switch was identified. The
-[upstream package notice](https://pypi.org/project/mediapipe/1.2.3/) describes usage and
-performance metrics. Native SDK egress and network-disabled hardware acceptance remain
-open for Phase 5. Physical camera validation, including low light, occlusion, busy
-devices, unplug, and real hand accuracy, remains open. No webcam recording was made.
+SDK was inspected for a telemetry control. The Phase 5 audit observed an outbound
+connection to the vendor's metrics endpoint while running the pinned SDK. The
+operator reported working camera input with Wi-Fi off. See the runtime and
+privacy evidence and its limits. [MVP acceptance](MVP_ACCEPTANCE.md#offline-and-privacy-assessment)

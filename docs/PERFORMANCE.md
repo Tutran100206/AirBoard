@@ -118,6 +118,22 @@ primarily exercises straight motion. Separate deterministic Qt tests exercise
 join rounding, tip placement on the current sample, and recovery after an
 outlying wrist sample. Physical hand-to-display latency remains unmeasured.
 
+### Real SDK to Qt replay
+
+A local 2026-11-30 replay placed the public pointing and OK hand photos in
+640×480 frames and delivered them at 30 Hz. The moving portion translated the
+pointing image around a loop. Pinch and release passed through the real pinned
+MediaPipe CPU VIDEO adapter, the spawned worker and the normal gesture routing.
+Offscreen Qt timing covered frame delivery through completed paint.
+
+Each of three runs committed three strokes and timed 198 paints where the ink
+tip moved. Moving ink p50 was 24.57–25.29 ms and p95 was 29.44–30.16 ms. Each
+run reported zero coalesced canvas timings. The result meets the software p95
+target for this workload. Optical exposure, camera transfer and physical
+display scanout are outside this measurement.
+[Pointing sample](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/testdata/vision/BUILD)
+· [OK photo](https://commons.wikimedia.org/wiki/File:OK_Hand_Gesture.jpg)
+
 ### Physical hand-to-display measurement
 
 The 2026-11-30 workstation probe measured live webcam capture return to consumer
@@ -126,6 +142,11 @@ timed canvas samples. Windows exposed the built-in physical webcam and a
 software camera. An external view of both the fingertip and display was
 unavailable on this setup, so optical latency remains unmeasured.
 [MVP acceptance](MVP_ACCEPTANCE.md#measured-evidence)
+
+A single-camera alternative uses a mirror to show the display in the webcam
+frame alongside the real finger. The same video then supplies both frame
+numbers. The mirror needs physical setup and the measurement resolution is
+one camera frame, about 33 ms at 30 FPS.
 
 1. Keep the webcam active and start the pen. Use the usual preview setting,
    display refresh rate and lighting. For an operator-run trial, position a phone
@@ -149,7 +170,7 @@ unavailable on this setup, so optical latency remains unmeasured.
 | Metric | Initial target or policy | State |
 | --- | --- | --- |
 | Hand inference throughput | >=30 FPS when hardware supports the workload | Not measured |
-| Steady-state software interaction latency | p95 <100 ms, capture-return -> completed paint | Not measured |
+| Steady-state software interaction latency | p95 <100 ms, frame delivery to completed paint | Real SDK replay p95 29.44–30.16 ms |
 | Physical hand-to-display latency | Aim <100 ms; includes exposure/capture/display effects | Not measured |
 | Gesture activation | Explicit 60/100/180 ms entry gates plus processing; report separately | Designed |
 | Stale observation cutoff | 150 ms plus next UI watchdog tick (target <=25 ms overhead) | Watchdog validated with injected time |

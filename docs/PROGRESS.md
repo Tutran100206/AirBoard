@@ -37,10 +37,11 @@ figure eights and no broken strokes during the tested fast turns.
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
 | Real webcam, device 0 | 446 frames through the production worker in 15 seconds. Capture 29.71 FPS, inference p50/p95 16.84/25.24 ms, capture return to consumer poll p50/p95 21.17/33.47 ms, zero frame replacements. Index and pinch were detected. |
-| Replay to Qt paint | Three generated runs each committed 3 strokes. Capture return to Qt paint p95 13.02–13.39 ms |
+| Replay to Qt paint | Three real-SDK replays each committed 3 strokes and timed 198 moving-ink paints. Frame delivery to completed Qt paint p50 24.57–25.29 ms, p95 29.44–30.16 ms. |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
 | Operator webcam trial | Drawing, erasing, Wi-Fi-off operation and pen recovery after briefly leaving the frame worked. Other checks were reported collectively as OK. The revised build passed the operator's rapid-turn and curve retest. |
-| Open checks | Physical hand-to-display latency remains unmeasured. An external view was unavailable and the live offscreen Qt run produced zero timed canvas samples. The broader SDK network assessment remains open. |
+| SDK network assessment | A controlled Windows ETW trace observed MediaPipe 1.2.3 resolving `play.googleapis.com` and writing to the corresponding connection on port 443. The pinned SDK has no documented opt-out API. |
+| Open checks | Physical hand-to-display latency needs a shared optical view of the fingertip and display. Privacy acceptance awaits a decision on how to handle the SDK metrics behavior. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

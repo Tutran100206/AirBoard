@@ -104,6 +104,14 @@ protocol and the stationary-jitter trade-off. [Performance](PERFORMANCE.md)
 The sharp-turn follow-up reduced generated following error p95 from 3.31% to
 0.32% of the ROI. The separate capture-return to paint p95 was 19.42 ms.
 
+A 2026-11-30 replay delivered transformed public hand photos at 30 Hz through
+the production MediaPipe CPU VIDEO adapter, worker, gesture pipeline and Qt
+canvas. Three offscreen runs each committed three strokes. For the 198 moving
+ink paints per run, frame delivery to completed Qt paint was 24.57–25.29 ms at
+p50 and 29.44–30.16 ms at p95. The steady-state software target was met on
+this workload. Physical capture and display scanout are outside the timing.
+[Protocol and workload](PERFORMANCE.md#real-sdk-to-qt-replay)
+
 Earlier local CPU VIDEO inference exercised eight repetitions of each public
 still image. It classified all four palms in the MediaPipe left/right samples
 and reached the pinch entry threshold in every frame of two of three OK-gesture
@@ -117,10 +125,28 @@ pose transitions, lighting, hand movement or webcam latency.
 ## Offline and privacy assessment
 
 The camera path opens a device index and loads a preverified local model. AirBoard
-does not record, write or upload webcam frames. No runtime model fetch is required.
-A Windows socket snapshot while the SDK worker was running found zero TCP and
-zero UDP endpoints for that process. A snapshot cannot exclude short-lived SDK
-connections. The [MediaPipe privacy notice](https://pypi.org/project/mediapipe/1.2.3/#privacy-notice)
-describes performance and usage metrics. The operator reported working input
-with Wi-Fi off and subsequently included disconnected startup in the overall
-manual pass. Broader SDK network behavior remains unverified.
+keeps webcam frames in memory and processes them locally. The operator reported
+working input with Wi-Fi off and subsequently included disconnected startup in
+the overall manual pass. Per-interface state was outside that report.
+
+The pinned Windows MediaPipe 1.2.3 build made a network connection during the
+2026-11-30 audit. The trace covered SDK import, model initialization, 1,800
+public-image inferences spaced at 30 Hz over about 60 seconds, and model close.
+A separate loopback TCP/UDP and localhost name-lookup control verified that the
+Windows ETW providers observed network activity. The audit counted events
+attributed to the probe process and reported zero trace event or buffer losses.
+[ETW scope filters](https://learn.microsoft.com/en-us/windows/win32/api/evntprov/ns-evntprov-event_filter_descriptor)
+
+The probe looked up `play.googleapis.com`, connected to an IPv6 address from
+the lookup on port 443, and completed three socket writes totaling 830 bytes.
+The installed SDK DLL contains `https://play.googleapis.com/log` and Clearcut
+symbols. This is consistent with the vendor's documented performance and usage
+metrics. The audit retained connection metadata and left the transmitted contents
+unexamined. Earlier point-in-time socket checks missed the connection.
+[MediaPipe 1.2.3 privacy notice](https://pypi.org/project/mediapipe/1.2.3/#privacy-notice)
+
+The inspected Python option classes expose no telemetry toggle. The upstream
+maintainer states that the prebuilt SDK has no official opt-out API and describes
+building from source as a telemetry-free alternative. Privacy acceptance
+awaits a decision on how to handle the confirmed SDK metrics behavior.
+[Maintainer response](https://github.com/google-ai-edge/mediapipe/issues/6291#issuecomment-4896121772)

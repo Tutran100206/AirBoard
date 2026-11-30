@@ -299,7 +299,7 @@ Undo and Redo.
 | Item | Next evidence | Owner/gate |
 | --- | --- | --- |
 | New SDK/native ABI behavior on current pins | Clean .venv install, pip check, imports, Qt smoke | Foundation / Phase 1 |
-| SDK metrics behavior and disable mechanism | Source/config inspection and network-disabled execution | CV/privacy / Phases 2 and 5 |
+| SDK metrics behavior and disable mechanism | Windows ETW confirmed egress in MediaPipe 1.2.3. Maintainer documents a source build as a telemetry-free alternative. Select and verify a privacy disposition. [MVP acceptance](MVP_ACCEPTANCE.md#offline-and-privacy-assessment) | CV/privacy / Phase 5 |
 | Hand model provenance/license/digest | Verified upstream bytes/license and CPU VIDEO smoke in Phase 2 | CV / completed Phase 2 |
 | Driver buffering and blocked release | Spawned hang test passed. Real backend trials remain pending | Infrastructure / Phase 5 |
 | Gesture thresholds and hand-label interpretation | Synthetic rotation/aspect tests plus manual each-hand trials | CV/UX / Phase 5 |
