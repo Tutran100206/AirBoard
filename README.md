@@ -9,8 +9,7 @@ gestures, with full mouse and keyboard fallback. No paid AI API is required.
 
 ## Run from GitHub
 
-Use Windows x64 with Git and Python 3.12 x64 installed. Sign in to GitHub with
-an account that has access to this private repository. In PowerShell, run:
+Use Windows x64 with Git and Python 3.12 x64 installed. In PowerShell, run:
 
 ```powershell
 git clone https://github.com/Tutran100206/AirBoard.git
@@ -26,6 +25,8 @@ can run offline. For webcam input, choose **Camera preview → Start camera**.
 The board also works with mouse and keyboard, so you can skip model setup if
 you only use those controls.
 
+For the Linux x64 container, see [Run with Docker](docs/DOCKER.md).
+
 ## Current status
 
 The stable `main` branch includes the whiteboard through Phase 7. The operator
@@ -34,8 +35,8 @@ software QA passed within the accepted scope. Physical hand-to-display latency
 and desktop overlay are deferred.
 [Progress](docs/PROGRESS.md) · [Whiteboard guide](docs/WHITEBOARD.md)
 
-Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
-(private). Stable development branch: `main`. No release/tag has been published.
+The stable development branch is `main`.
+[GitHub repository](https://github.com/Tutran100206/AirBoard)
 
 ## Product scope
 
@@ -90,4 +91,4 @@ events in the controlled audit. Licensing and clean-machine packaging checks
 precede release.
 [Offline and privacy assessment](docs/MVP_ACCEPTANCE.md#offline-and-privacy-assessment)
 
-This private development repository does not yet grant an open-source license.
+See the [source-use permission](LICENSE) for cloning, building and running AirBoard.

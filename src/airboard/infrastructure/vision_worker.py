@@ -213,7 +213,7 @@ class ProcessWorker:
 
     def fault(self) -> str | None:
         messages = {
-            Fault.CAMERA: "Camera unavailable. Check device, other apps and Windows permissions.",
+            Fault.CAMERA: "Camera unavailable. Check device, other apps and camera permissions.",
             Fault.MODEL: "Model unavailable/modified. Run scripts/prepare_model.py during setup.",
             Fault.TRACKING: "Inference failed or timed out. Tracking ended safely.",
             Fault.OVERFLOW: "Vision event channel overflow. Interaction ended safely.",

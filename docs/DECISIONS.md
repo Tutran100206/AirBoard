@@ -366,6 +366,15 @@ deferred under ADR-020. Phase 8 remains a separate milestone.
 [Progress](PROGRESS.md#phase-7-complete-within-accepted-scope) ·
 [Webcam checks](TESTING.md#phase-7-webcam-checks)
 
+## ADR-024 — Local Docker build for the Qt desktop
+
+Build a Linux x64 image from source using pinned wheels and the verified hand
+model. The container runs as a regular user and opens the Qt desktop through
+the host X11 socket. Persist boards and settings in a volume. Select V4L2 inside
+Linux and retain DirectShow on Windows. Verify Qt startup and CPU inference
+with network access disabled in the Docker job.
+[Docker guide](DOCKER.md)
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

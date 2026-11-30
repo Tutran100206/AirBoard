@@ -1,0 +1,13 @@
+**
+!LICENSE
+!README.md
+!pyproject.toml
+!requirements/
+!requirements/docker-linux-x64.lock
+!scripts/
+!scripts/prepare_model.py
+!src/
+!src/**
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/

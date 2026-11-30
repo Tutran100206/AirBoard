@@ -75,8 +75,8 @@ silently start the next phase. Consult PROGRESS for current implementation statu
 
 - Check Git identity/authentication and remote ownership before use. Do not invent
   identity or expose credentials. Git author name need not equal GitHub login.
-- The user authorizes ordinary commits and pushes for AirBoard. No repeated
-  approval request is needed. Keep the repository private.
+- The user authorizes ordinary commits and pushes for AirBoard. Keep the source
+  repository public and preserve the privacy of local user data.
 - Use `main` for stable development, `feature/*`, `fix/*`, and `release/*` for work.
   Integrate only after phase-appropriate quality gates pass. Initial reviewed
   architecture documentation may be committed directly to the new `main` branch.

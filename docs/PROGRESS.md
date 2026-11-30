@@ -2,6 +2,14 @@
 
 Updated: 2026-11-30 (Asia/Saigon).
 
+## Docker build for source users
+
+The Linux x64 Docker image uses a hash-locked Python environment and stages
+the verified hand model during build. Runtime uses X11 for the Qt window and
+V4L2 for a Linux camera. The Windows version uses DirectShow. Docker Actions
+checks detect failures without network access or a physical camera. See the
+[Docker guide](DOCKER.md) for launch commands and the current hardware scope.
+
 ## Phase 7 complete within accepted scope
 
 The operator closed Phase 7 on 2026-11-30 using the verified QA results and

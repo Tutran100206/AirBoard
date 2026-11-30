@@ -1,0 +1,53 @@
+name: Docker smoke checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: airboard-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, Node 24
+        with:
+          persist-credentials: false
+      - name: Build AirBoard
+        run: docker build --platform linux/amd64 --tag airboard:ci .
+      - name: Open and close the board over X11 without a network
+        run: |
+          xvfb-run -a bash -ec '
+            chmod a+r "$XAUTHORITY"
+            docker run --rm --network none --hostname "$(hostname)" -e DISPLAY \
+              --mount type=bind,src=/tmp/.X11-unix,dst=/tmp/.X11-unix,readonly \
+              --mount "type=bind,src=$XAUTHORITY,dst=/tmp/airboard-xauth,readonly" \
+              -e XAUTHORITY=/tmp/airboard-xauth airboard:ci --smoke-test
+          '
+      - name: Check Linux camera backend and local model without hardware
+        run: |
+          docker run --rm -i --network none --entrypoint python airboard:ci - <<'PY'
+          from pathlib import Path
+
+          import cv2
+
+          from airboard.application.vision import Frame
+          from airboard.domain.vision import VisionSettings
+          from airboard.infrastructure.vision_adapters import MediaPipeTracker
+
+          assert cv2.videoio_registry.isBackendBuiltIn(cv2.CAP_V4L2)
+          model = Path('assets/models/hand_landmarker.task')
+          tracker = MediaPipeTracker(model, VisionSettings())
+          try:
+              assert tracker.detect(Frame(1, 1_000_000, 64, 64, bytes(64 * 64 * 3))) == ()
+          finally:
+              tracker.close()
+          print('V4L2 and offline CPU inference passed')
+          PY

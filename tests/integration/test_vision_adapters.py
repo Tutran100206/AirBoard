@@ -1,5 +1,6 @@
 """Adapters use fake native devices/results in CI; actual model smoke is opt-in."""
 
+import sys
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,9 +30,10 @@ def test_camera_read_release_requested_options_and_real_frame_dimensions():
     native = Mock()
     native.isOpened.return_value = True
     native.read.return_value = (True, np.zeros((3, 4, 3), dtype=np.uint8))
-    camera = OpenCVCamera(
-        CameraSettings(2, 640, 480, 30, True), lambda: 123, lambda index, backend: native
-    )
+    capture = Mock(return_value=native)
+    camera = OpenCVCamera(CameraSettings(2, 640, 480, 30, True), lambda: 123, capture)
+    expected_backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_V4L2
+    capture.assert_called_once_with(2, expected_backend)
     result = camera.read()
     assert (result.width, result.height, result.sequence, result.captured_ns) == (4, 3, 1, 123)
     assert len(result.bgr) == 36 and native.set.call_count == 4

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from collections.abc import Callable
 from dataclasses import fields
 from importlib.resources import files
@@ -83,7 +84,7 @@ def load_vision_settings(path: Path) -> VisionSettings:
 
 
 class OpenCVCamera:
-    """One owning capture thread, DirectShow backend; requested buffering is advisory."""
+    """Own capture on one thread, using DirectShow on Windows and V4L2 on Linux."""
 
     def __init__(
         self,
@@ -94,7 +95,8 @@ class OpenCVCamera:
         import cv2
 
         self._clock, self._sequence = clock, 0
-        self._capture = (capture_factory or cv2.VideoCapture)(settings.device_id, cv2.CAP_DSHOW)
+        backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_V4L2
+        self._capture = (capture_factory or cv2.VideoCapture)(settings.device_id, backend)
         try:
             if not self._capture.isOpened():
                 raise CameraError("Camera missing or busy. Check permissions/device selection.")
