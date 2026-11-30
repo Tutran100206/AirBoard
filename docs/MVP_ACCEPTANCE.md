@@ -1,5 +1,10 @@
 # Phase 5 MVP integration and acceptance
 
+Phase 5 was accepted on 2026-11-30. The operator directed closure using the
+available webcam, software latency, offline and SDK network evidence. The
+physical hand-to-display measurement was deferred to Phase 7 QA and remains
+unmeasured. [Measurement protocol](PERFORMANCE.md#physical-hand-to-display-measurement)
+
 The initial webcam probe passed capture and SDK inference. The operator confirmed
 recognition after the tracking and geometry correction, then confirmed the
 single- and double-pinch modes worked but reported lag and sensitivity to the
@@ -15,10 +20,8 @@ keyboard input. In the subsequent pass, the operator reported that the revised
 checks passed overall and confirmed automatic drawing after leaving and returning
 to the camera frame within one second. A follow-up addressed occasional
 in-frame dropout on quick turns and visible corners in board strokes. On the
-revised build, the operator reported smoother circles and figure eights and no
-broken strokes during the tested fast turns. The physical latency measurement
-remains pending. [Measurement protocol](PERFORMANCE.md#physical-hand-to-display-measurement)
-`main` stays at the Phase 4 checkpoint.
+revised build, the operator reported smoother circles and figure eights and
+continuous strokes during the tested fast turns.
 
 The available workstation exposed one physical webcam, used as the AirBoard
 input, and one software camera. An external recording of the fingertip and
@@ -28,7 +31,7 @@ timed canvas samples. Neither run produced an optical latency measurement.
 
 ## Manual verification
 
-Open the [whiteboard](WHITEBOARD.md) on `feature/phase-5-gesture-mvp`. Use a clear
+Open the [whiteboard](WHITEBOARD.md) on `main`. Use a clear
 background, normal lighting and one hand in view. Start the camera from the panel.
 Wait for **Hand ready** while pointing the index finger with a relaxed thumb.
 Keep the other fingers in a comfortable position and move the index inside the
@@ -115,8 +118,8 @@ this workload. Physical capture and display scanout are outside the timing.
 The replacement MediaPipe 0.10.33 wheel used the same model and photo workload.
 It committed three strokes per run across three runs. The 198 moving paints per
 run gave p50 of 34.89–36.55 ms and p95 of 43.16–45.10 ms. This meets the
-steady-state software latency target. The optical fingertip-to-display delay
-remains pending.
+steady-state software latency target. Optical fingertip-to-display delay is
+unmeasured and deferred to Phase 7 QA.
 
 The integrated webcam probe with 0.10.33 processed 447 frames in 15 seconds
 at 29.75 capture FPS, reported no replaced frames and reaped the worker. All

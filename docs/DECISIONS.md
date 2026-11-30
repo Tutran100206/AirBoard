@@ -294,6 +294,14 @@ near the point budget retain their sampled geometry. Storing the rounded points
 in the draft keeps the visible and erasable paths consistent through commit,
 Undo and Redo.
 
+## Phase 5 acceptance decision
+
+On 2026-11-30 the operator accepted Phase 5 based on the available manual webcam
+trial, offline use, controlled SDK network checks and software latency. The
+physical measurement from fingertip movement to the visible stroke remains
+unmeasured. Carry it into the planned Phase 7 hardware and performance QA.
+[Acceptance record](MVP_ACCEPTANCE.md)
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |
@@ -303,7 +311,7 @@ Undo and Redo.
 | Hand model provenance/license/digest | Verified upstream bytes/license and CPU VIDEO smoke in Phase 2 | CV / completed Phase 2 |
 | Driver buffering and blocked release | Spawned hang test passed. Real backend trials remain pending | Infrastructure / Phase 5 |
 | Gesture thresholds and hand-label interpretation | Synthetic rotation/aspect tests plus manual each-hand trials | CV/UX / Phase 5 |
-| Process overhead vs latency budget | Phase 2 synthetic baseline recorded. Physical stage timings and stress remain | Performance / Phases 5, 7 |
+| Process overhead vs latency budget | Phase 5 software timing met the target. Physical hand-to-display latency and long-run stress remain to be measured. | Performance / Phase 7 |
 | Canvas rendering and eraser scaling | Local updates measured in Phase 4. Dense full rebuilds, long-run scenarios and display latency remain | UI / QA Phases 5, 7 |
 | Qt/model redistribution and frozen runtime | License inventory, collected resources, clean Windows VM | Release / Phase 8 |
 | Overlay across apps and DPI | Shortcut registration failure + multi-monitor manual checklist | Desktop/QA / Phases 6-7 |

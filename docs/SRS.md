@@ -97,4 +97,5 @@ The physical camera/SDK probe and deterministic draw replay are recorded in
 [MVP acceptance](MVP_ACCEPTANCE.md). The operator confirmed the hand-motion retest.
 The SDK network assessment found outbound metrics in the former 1.2.3 wheel.
 A repeat with the pinned 0.10.33 wheel recorded zero SDK network events.
-Physical hand-to-display latency remains open.
+The operator accepted Phase 5 with the separate physical latency measurement
+deferred. The result remains unmeasured and Phase 7 QA includes the test.

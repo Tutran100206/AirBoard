@@ -2,15 +2,19 @@
 
 Updated: 2026-11-30 (Asia/Saigon).
 
-## Current phase — Phase 5 integration, acceptance pending
+## Phase 5 integration complete
 
-`feature/phase-5-gesture-mvp` connects camera packets to the Qt whiteboard. It routes
+The operator accepted Phase 5 on 2026-11-30 based on the webcam trial,
+software latency, offline use and SDK network evidence. Physical hand-to-display
+latency remains unmeasured and is deferred to Phase 7 QA. Phase 6 awaits
+authorization.
+
+Phase 5 connects camera packets to the Qt whiteboard. It routes
 open-index motion through `DrawingSession` after selecting a hand mode and
 prioritizes mouse presses. It requires fresh neutral and a stable target after
 cutovers. The toolbar accepts allowlisted, one-shot gesture actions. Clear uses
 mouse or keyboard confirmation and blocks hand input while open. Pause, focus
-loss and camera faults end active input. `main` stays at the accepted Phase 4
-revision while manual gates remain open.
+loss and camera faults end active input.
 
 The operator confirmed smoother thumb-index motion and reported dropout on quick
 turns. The board now keeps pointing independent of pinch geometry and handles
@@ -42,11 +46,10 @@ figure eights and no broken strokes during the tested fast turns.
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
 | Operator webcam trial | Drawing, erasing, Wi-Fi-off operation and pen recovery after briefly leaving the frame worked. Other checks were reported collectively as OK. The revised build passed the operator's rapid-turn and curve retest. |
 | SDK network assessment | Windows ETW observed MediaPipe 1.2.3 writing to `play.googleapis.com`. The replacement 0.10.33 wheel recorded zero SDK network events across 1,800 replay detections and a separate 463-packet live webcam run with index and pinch detections. The TCP, UDP and DNS control passed. |
-| Open check | Physical hand-to-display latency needs a shared optical view of the fingertip and display. The available integrated webcam has no view of the display. |
+| Deferred to Phase 7 QA | Physical hand-to-display latency was not measured. The procedure needs a common optical view of the fingertip and display. |
 
-See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
-assessment, and remaining manual steps. Commit and CI status are verified in the
-delivery handoff. Do not begin Phase 6 before Phase 5 acceptance.
+The Phase 5 closure covers the validated MVP. The [MVP acceptance](MVP_ACCEPTANCE.md)
+records the workloads, telemetry assessment and physical test still to run.
 
 ## Historical Phase 4 Qt whiteboard record
 

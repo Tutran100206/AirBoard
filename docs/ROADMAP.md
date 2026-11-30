@@ -1,12 +1,9 @@
 # Development roadmap and exit gates
 
-As of 2026-11-30, Phases 0–4 are complete and Phase 5 integration is on its
-feature branch. The operator confirmed webcam drawing, erasing, fairly smooth
-motion and operation with Wi-Fi switched off. The Clear confirmation now uses
-mouse or keyboard after the operator's webcam feedback. The pinned MediaPipe
-replacement passed the controlled network audit. Physical hand-to-display
-latency remains pending. [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
-Phase 6 awaits successful Phase 5 acceptance.
+As of 2026-11-30, Phases 0–5 are complete. The operator accepted the MVP based on
+the webcam trial, software latency, offline use and SDK network evidence.
+Physical hand-to-display latency is unmeasured and deferred to Phase 7 QA.
+Phase 6 awaits authorization. [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
 
 | Phase | Deliverables | Exit criteria |
 | --- | --- | --- |
@@ -15,9 +12,9 @@ Phase 6 awaits successful Phase 5 acceptance.
 | 2 — Vision | Capture/tracker adapters, worker lifecycle, DTOs, mapping/filter/classifier/FSM, preview pipeline instrumentation | Synthetic pipeline/loss/overflow/cleanup tests pass; local model provenance/digest recorded; real SDK smoke exercised; controlled baseline timings recorded; hardware dependency clearly reported |
 | 3 — Drawing | Model, ink, eraser, styles, bounded commands/history | Semantic geometry/hit tests and exact undo/redo round-trips pass; no domain GUI/CV imports; relevant coverage gates pass |
 | 4 — UI | Qt window/canvas/toolbar/preview/settings/themes, status, mouse/keyboard fallback | Camera-off E2E, focus/target routing, dialog and DPI/accessibility checks pass; responsiveness verified; no vision work on UI thread |
-| 5 — Integration/MVP | Real-time gesture drawing, health/recovery/arbitration, robust close, integrated offline flow | Synthetic E2E and core regression green; initial manual webcam acceptance passes; latency measured; offline/privacy gate assessed; known severe issues resolved; commit/push/CI verified |
+| 5 — Integration/MVP | Real-time gesture drawing, health/recovery/arbitration, robust close, integrated offline flow | Synthetic E2E and core regression green; initial manual webcam acceptance passes; software latency measured; offline/privacy gate assessed; known severe issues resolved; commit/push/CI verified |
 | 6 — Advanced features | Shapes/selection/transforms; zoom/pan/pages; save/load/export; mapping customization; reversible recognition; two-hand controls; presentation/overlay | Each feature has its own relevant tests, docs and commit; no monolithic unverified merge; overlay blocked until emergency exit passes manual checks |
-| 7 — QA | Regression, profiling/optimization, stress, security/privacy review, expanded manual matrix | >=90% core and >=80% total measured coverage; no critical regression; memory/latency results recorded; hardware/overlay acceptance completed |
+| 7 — QA | Regression, profiling/optimization, stress, security/privacy review, expanded manual matrix | >=90% core and >=80% total measured coverage; no critical regression; memory and latency results, including physical hand-to-display latency, recorded; hardware/overlay acceptance completed |
 | 8 — Release | PyInstaller Windows build, model/resources/licenses, guide, changelog, release tag | Standalone clean Windows validation without Python/network; complete resource/license inventory; no open release blockers; only then tag AirBoard v1.0.0 |
 
 ## Increment order and dependencies

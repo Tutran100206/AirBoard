@@ -1,7 +1,8 @@
 # Architecture
 
-Status: Phase 5 adds live vision-to-drawing routing on the feature branch. The Qt
-whiteboard, drawing core and worker are integrated. Manual acceptance remains open.
+Phase 5 integrates live vision-to-drawing routing in the Qt whiteboard. The
+[MVP acceptance](MVP_ACCEPTANCE.md) records the completed checks and the deferred
+physical latency measurement.
 
 Current implementation: immutable settings in `domain/settings.py`; the settings
 port/session in `application/settings.py`; bounded JSON, workspace paths and event

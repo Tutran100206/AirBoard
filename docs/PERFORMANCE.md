@@ -138,6 +138,10 @@ are outside this measurement.
 
 ### Physical hand-to-display measurement
 
+The operator deferred this measurement on 2026-11-30. The roadmap carries it
+into Phase 7 QA, and its status is unmeasured. The software timing and physical
+timing have distinct endpoints.
+
 The 2026-11-30 workstation probe measured live webcam capture return to consumer
 poll at p50/p95 of 21.17/33.47 ms. The live offscreen Qt follow-up produced zero
 timed canvas samples. Windows exposed the built-in physical webcam and a
@@ -179,7 +183,7 @@ or display scanout.
 | --- | --- | --- |
 | Hand inference throughput | >=30 FPS when hardware supports the workload | Not measured |
 | Steady-state software interaction latency | p95 <100 ms, frame delivery to completed paint | MediaPipe 0.10.33 replay p95 43.16–45.10 ms |
-| Physical hand-to-display latency | Aim <100 ms; includes exposure/capture/display effects | Not measured |
+| Physical hand-to-display latency | Aim <100 ms; includes exposure/capture/display effects | Unmeasured, deferred to Phase 7 QA |
 | Gesture activation | Explicit 60/100/180 ms entry gates plus processing; report separately | Designed |
 | Stale observation cutoff | 150 ms plus next UI watchdog tick (target <=25 ms overhead) | Watchdog validated with injected time |
 | Transport bounds | One pending frame, 64 ordered packets, one preview, immutable configuration per generation | Capacity, order and overload tested |

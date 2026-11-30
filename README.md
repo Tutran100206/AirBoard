@@ -9,11 +9,10 @@ gestures, with full mouse and keyboard fallback. No paid AI API is required.
 
 ## Current status
 
-The Qt whiteboard is the default window and provides mouse drawing, keyboard
-commands and optional preview. The Phase 5 branch adds hand drawing, erasing,
-tool activation and input arbitration. The operator confirmed the gesture retest.
-The SDK metrics mitigation passed the controlled audit. Physical hand-to-display
-latency remains pending.
+Phase 5 is complete. The Qt whiteboard supports hand drawing, erasing, tool
+activation, mouse and keyboard input, and optional camera preview. The operator
+confirmed the gesture retest and the SDK metrics mitigation passed the controlled
+audit. Physical hand-to-display latency is unmeasured and deferred to Phase 7 QA.
 [Progress](docs/PROGRESS.md) · [Whiteboard guide](docs/WHITEBOARD.md)
 
 Repository: [Tutran100206/AirBoard](https://github.com/Tutran100206/AirBoard)
