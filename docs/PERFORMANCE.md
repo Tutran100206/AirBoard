@@ -69,6 +69,20 @@ expensive, such as resizing an already dense page or undoing a full clear.
 This benchmark excludes the event scheduler, webcam, display scanout, long-run
 memory, and physical hand-to-display latency.
 
+### Phase 7 high-zoom redraw
+
+The direct vector renderer now retains the canvas stage clip when the scaled
+page is too large for the raster cache. It tests outline bounds against the
+visible area before building paths. Pixel tests cover the canvas padding and
+the appearance of a stroke crossing the viewport boundary.
+
+On a 1,000 × 600 offscreen Qt canvas at 8× zoom with the generated 5,000-stroke,
+120,000-sample page, 15 synchronous grabs measured p50/p95 of
+234.32/370.27 ms before the change and 89.45/99.28 ms after it. The p95 is the
+maximum of 15 samples under nearest rank. This is the cost of a grab at high
+zoom and includes a pixmap copy. Reproduce with
+`python -m benchmarks.phase7_dense_view`.
+
 ## Phase 5 worker and canvas evidence
 
 The real webcam/SDK probe measured 29.15 FPS and p95 21.22 ms capture return to

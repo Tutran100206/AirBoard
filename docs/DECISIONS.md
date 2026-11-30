@@ -346,6 +346,14 @@ later work. ADR-011 still requires reliable emergency exit across application
 focus, a visible exit, immediate control recovery and manual desktop validation
 before activation.
 
+## ADR-021 — Clip direct vector drawing to the visible stage
+
+Keep full-resolution vector drawing when a zoomed raster exceeds the cache
+limit. Intersect the page clip with the caller's clip and cull outlines using
+their painted bounds and a margin for antialiasing. Exports and cache creation
+continue to render the whole requested page. See
+[Performance](PERFORMANCE.md#phase-7-high-zoom-redraw) for the measured case.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

@@ -240,6 +240,17 @@ def test_presentation_uses_full_screen_and_both_exit_paths(qtbot, make_board):
     assert drawing.document.page.strokes == saved_ink
 
 
+def test_high_zoom_keeps_canvas_padding_free_of_page_paint(qtbot, make_board):
+    window, _, _, _ = make_board()
+    canvas = window.canvas
+    outside = QPoint(3, canvas.height() // 2)
+    stage_color = pixel(window, outside)
+    canvas.zoom_by(8)
+    assert canvas.page_rect().contains(QPointF(outside))
+    assert pixel(window, outside) == stage_color
+    assert pixel(window, canvas.rect().center()) == QColor("white")
+
+
 def test_create_select_move_resize_and_remove_shape(qtbot, make_board):
     window, drawing, _, _ = make_board()
     canvas = window.canvas

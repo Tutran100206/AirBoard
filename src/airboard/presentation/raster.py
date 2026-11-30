@@ -45,18 +45,37 @@ def draw_page(
     erased: frozenset[UUID] = frozenset(),
     *,
     include_background: bool = True,
+    visible: QRectF | None = None,
 ) -> None:
-    """Paint a page clipped to its logical bounds."""
+    """Paint within the active clip, optionally culling off-viewport outlines."""
+    sx, sy = rect.width() / page.width, rect.height() / page.height
+    bounds = None
+    if visible is not None:
+        area = visible.intersected(rect)
+        if area.isEmpty():
+            return
+        # Allow antialiasing at the viewport edge before converting to page units.
+        bounds = (
+            (area.left() - rect.left() - 1) / sx,
+            (area.top() - rect.top() - 1) / sy,
+            (area.right() - rect.left() + 1) / sx,
+            (area.bottom() - rect.top() + 1) / sy,
+        )
     painter.save()
     try:
-        painter.setClipRect(rect)
+        painter.setClipRect(rect, Qt.ClipOperation.IntersectClip)
         if include_background:
             painter.fillRect(rect, QColor(*page.background))
         painter.translate(rect.topLeft())
-        painter.scale(rect.width() / page.width, rect.height() / page.height)
+        painter.scale(sx, sy)
         for stroke in page.strokes:
-            if stroke.id not in erased:
-                draw_ink(painter, stroke)
+            if stroke.id in erased:
+                continue
+            if bounds is not None:
+                left, top, right, bottom = stroke.paint_bounds
+                if right < bounds[0] or bottom < bounds[1] or left > bounds[2] or top > bounds[3]:
+                    continue
+            draw_ink(painter, stroke)
     finally:
         painter.restore()
 

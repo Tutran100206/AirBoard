@@ -409,7 +409,7 @@ class CanvasWidget(QWidget):
         width, height = ceil(rect.width() * dpr), ceil(rect.height() * dpr)
         if width * height > _MAX_CACHE_PIXELS:
             self._layer, self._layer_page = QImage(), None
-            draw_page(painter, page, rect, erased)
+            draw_page(painter, page, rect, erased, visible=self._stage())
             return
         if (
             self._layer_page is not page
@@ -424,7 +424,7 @@ class CanvasWidget(QWidget):
             image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
             if image.isNull():
                 self._layer, self._layer_page = QImage(), None
-                draw_page(painter, page, rect, erased)
+                draw_page(painter, page, rect, erased, visible=self._stage())
                 return
             image.fill(Qt.GlobalColor.transparent)
             layer_painter = QPainter(image)
