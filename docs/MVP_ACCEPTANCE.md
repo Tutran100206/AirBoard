@@ -20,6 +20,12 @@ broken strokes during the tested fast turns. The physical latency measurement
 remains pending. [Measurement protocol](PERFORMANCE.md#physical-hand-to-display-measurement)
 `main` stays at the Phase 4 checkpoint.
 
+The available workstation exposed one physical webcam, used as the AirBoard
+input, and one software camera. An external recording of the fingertip and
+display was unavailable. A 15-second live recheck confirmed capture and inference
+with index and pinch detections. A separate 20-second live Qt run produced zero
+timed canvas samples. Neither run produced an optical latency measurement.
+
 ## Manual verification
 
 Open the [whiteboard](WHITEBOARD.md) on `feature/phase-5-gesture-mvp`. Use a clear
@@ -71,6 +77,12 @@ Capture return to consumer polling p50/p95 was 16.40/21.22 ms. Inference p50/p95
 was 10.79/12.29 ms. The worker reported zero frame replacements, CPU 38.28% of one
 logical core and an end working set of 190.17 MiB. This workload did not exercise
 real hand gestures or canvas painting. [Webcam evidence](../benchmarks/results/phase5-webcam.json)
+
+The 2026-11-30 recheck processed 446 frames at 29.71 capture FPS, with 141 index,
+68 pinch and 237 unknown observations. Inference p50/p95 was 16.84/25.24 ms.
+Capture return to consumer poll p50/p95 was 21.17/33.47 ms. The worker reaped
+within the probe deadline with zero frame replacements. A second worker
+socket snapshot found zero TCP or UDP endpoints. The probe retained aggregates.
 
 Three earlier generated-landmark runs used the spawned worker, the Qt board input
 path, document edits, and completed Qt canvas paints. Each committed five

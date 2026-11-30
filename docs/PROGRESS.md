@@ -36,11 +36,11 @@ figure eights and no broken strokes during the tested fast turns.
 | Native Qt regression | 34 passed, including brief loss, a rejected wrist jump, rounded ink joins, gesture suppression during Clear, camera faults and mouse priority |
 | Opt-in model regression | 1 passed, generated blank 640×480 frames in CPU VIDEO |
 | Build and tool checks | Ruff lint/format, strict Mypy, pip check, native smoke and fresh wheel passed |
-| Real webcam, device 0 | 175 frames through the production worker in six seconds. 29.15 FPS, p95 capture return to consumer poll 21.22 ms, zero frame replacements. Unknown pose for all frames. |
+| Real webcam, device 0 | 446 frames through the production worker in 15 seconds. Capture 29.71 FPS, inference p50/p95 16.84/25.24 ms, capture return to consumer poll p50/p95 21.17/33.47 ms, zero frame replacements. Index and pinch were detected. |
 | Replay to Qt paint | Three generated runs each committed 3 strokes. Capture return to Qt paint p95 13.02–13.39 ms |
 | Sharp turns | Generated horizontal following error p95 fell from 3.31% to 0.32% of the ROI |
 | Operator webcam trial | Drawing, erasing, Wi-Fi-off operation and pen recovery after briefly leaving the frame worked. Other checks were reported collectively as OK. The revised build passed the operator's rapid-turn and curve retest. |
-| Open checks | Physical hand-to-display latency remains unmeasured. The broader SDK network assessment remains open. |
+| Open checks | Physical hand-to-display latency remains unmeasured. An external view was unavailable and the live offscreen Qt run produced zero timed canvas samples. The broader SDK network assessment remains open. |
 
 See [MVP acceptance](MVP_ACCEPTANCE.md) for the exact workloads, telemetry
 assessment, and remaining manual steps. Commit and CI status are verified in the

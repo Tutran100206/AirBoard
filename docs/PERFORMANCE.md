@@ -120,6 +120,13 @@ outlying wrist sample. Physical hand-to-display latency remains unmeasured.
 
 ### Physical hand-to-display measurement
 
+The 2026-11-30 workstation probe measured live webcam capture return to consumer
+poll at p50/p95 of 21.17/33.47 ms. The live offscreen Qt follow-up produced zero
+timed canvas samples. Windows exposed the built-in physical webcam and a
+software camera. An external view of both the fingertip and display was
+unavailable on this setup, so optical latency remains unmeasured.
+[MVP acceptance](MVP_ACCEPTANCE.md#measured-evidence)
+
 1. Keep the webcam active and start the pen. Use the usual preview setting,
    display refresh rate and lighting. For an operator-run trial, position a phone
    so the real fingertip and the end of the onscreen stroke are visible together.
