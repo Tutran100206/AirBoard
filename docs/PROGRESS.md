@@ -13,11 +13,15 @@ regression passed 336 tests, with 93.46% core and 90.09% overall branch-inclusiv
 coverage. Ruff and strict Mypy passed.
 
 The ZIP integrity check verified all 1,156 manifested files. GitHub Actions
-also built and ran the frozen package. A new disconnected Windows 11 VM reached
-the installer hardware requirements screen with Secure Boot enabled and no
-virtual TPM. Clean-client execution remains **not run**. The packaged manual
-webcam check and the final redistribution review are also pending. The
-candidate remains version `0.1.0.dev0`.
+also built and ran the frozen package. On 2026-11-30 the operator confirmed
+that the `0.1.0.dev0` executable started with Wi-Fi disabled. They drew and
+erased with a real webcam, resumed drawing in a separate stroke after hand
+loss, saved and reopened a board, exported a PNG, and restarted the camera.
+
+A new disconnected Windows 11 VM reached the installer hardware requirements
+screen with Secure Boot enabled and no virtual TPM. The operator deferred the
+VM trial. Clean-client execution remains **not run**, and the final
+redistribution review is pending. `v1.0.0` has not been published.
 
 [Windows package and release checks](RELEASE.md) ·
 [Candidate evidence](evidence/phase8-windows-candidate.json)

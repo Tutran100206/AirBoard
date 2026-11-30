@@ -51,11 +51,22 @@ the spawned CPU worker passed on the Windows 11 build host. GitHub Actions
 passed the frozen check on its Windows build runner. The executable is
 unsigned. The ZIP is available in the workspace output.
 
+On 2026-11-30 the operator reported the following results using the packaged
+`0.1.0.dev0` executable on their existing Windows machine with Wi-Fi disabled.
+
+| Manual check | Operator result |
+| --- | --- |
+| Start the packaged executable | Passed |
+| Draw and erase with a real webcam | Passed |
+| Resume after losing and reacquiring the hand | Automatically started a new stroke |
+| Save and reopen a board, then export PNG | Passed |
+| Restart the camera | Passed |
+
 The separate clean-client run is **not run**. A new VMware guest with its
 network adapter disconnected booted the official Windows 11 Enterprise LTSC
 evaluation installer. The installer halted at the hardware requirements
-screen. The guest had Secure Boot enabled and no virtual TPM. Complete the
-supported vTPM configuration before proceeding with the clean-client trial.
+screen. The guest had Secure Boot enabled and no virtual TPM. The operator
+deferred the clean-client trial. Resume after supported vTPM configuration.
 [Microsoft evaluation media](https://www.microsoft.com/en-us/evalcenter/download-windows-11-enterprise)
 · [VMware Windows 11 guest requirements](https://knowledge.broadcom.com/external/article?legacyId=86207)
 
@@ -69,8 +80,9 @@ with the exact distributed build, including other native components.
 ## Release gate
 
 - Verify the exact candidate on a clean, disconnected Windows 11 x64 client.
-- Record manual packaged webcam observations and the results still deferred
-  from Phase 7. Preserve separate software and physical latency status.
+- Record manual packaged webcam observations for the release candidate. The
+  `0.1.0.dev0` operator trial is recorded above. The outstanding Phase 7 hardware
+  trials remain deferred. Preserve separate software and physical latency status.
 - Review the [component notices](../packaging/THIRD-PARTY.md) and connect
   the exact corresponding source bundles and other redistribution obligations
   to the release artifact.

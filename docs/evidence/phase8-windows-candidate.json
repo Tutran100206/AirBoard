@@ -27,8 +27,23 @@
     "core_branch_inclusive_coverage_percent": 93.46,
     "total_branch_inclusive_coverage_percent": 90.09
   },
+  "manual_packaged_webcam": {
+    "reported_on": "2026-11-30",
+    "reported_by": "operator",
+    "environment": "Existing Windows machine with Wi-Fi disabled",
+    "results": {
+      "executable_startup": "passed",
+      "webcam_drawing": "passed",
+      "webcam_erasing": "passed",
+      "automatic_new_stroke_after_hand_reacquisition": "passed",
+      "board_save_and_reopen": "passed",
+      "png_export": "passed",
+      "camera_restart": "passed"
+    }
+  },
   "clean_offline_client": {
     "status": "not run",
+    "disposition": "deferred by operator",
     "setup_media": "Windows 11 Enterprise LTSC Evaluation x64",
     "setup_iso_sha256": "67cec5865eaa037a72ddc633a717a10a2bed50778862267223ddb9c60ef5da68",
     "hypervisor": "VMware Workstation 17.6.2",
@@ -41,7 +56,6 @@
     "qtsvg-everywhere-src-6.12.0.tar.xz": "e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331",
     "pyside-setup-everywhere-src-6.12.0.tar.xz": "099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751"
   },
-  "manual_packaged_webcam": "not run",
   "release_redistribution_review": "pending",
   "v1_0_0_release": "not published"
 }
