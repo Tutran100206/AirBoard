@@ -24,6 +24,10 @@ jobs:
         run: docker build --platform linux/amd64 --tag airboard:ci .
       - name: Open and close the board over X11 without a network
         run: |
+          docker run --rm --network none --entrypoint sh airboard:ci -ec '
+            dependencies=$(ldd /usr/local/lib/python3.12/site-packages/PySide6/Qt/plugins/platforms/libqxcb.so)
+            if printf "%s\n" "$dependencies" | grep "not found"; then exit 1; fi
+          '
           xvfb-run -a bash -ec '
             chmod a+r "$XAUTHORITY"
             docker run --rm --network none --hostname "$(hostname)" -e DISPLAY \
