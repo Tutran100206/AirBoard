@@ -43,6 +43,29 @@ links, and default routes before it runs the EXE. Capture the resulting
 `validation.json`, artifact SHA-256, and any distinct manual webcam evidence.
 The build-host smoke in Actions is independent of the clean client OS check.
 
+## Recorded candidate results
+
+The local `0.1.0.dev0` ZIP contains 1,156 files listed and hashed in its
+manifest. Startup, shutdown, per-user logging, the local file workflow and
+the spawned CPU worker passed on the Windows 11 build host. GitHub Actions
+passed the frozen check on its Windows build runner. The executable is
+unsigned. The ZIP is available in the workspace output.
+
+The separate clean-client run is **not run**. A new VMware guest with its
+network adapter disconnected booted the official Windows 11 Enterprise LTSC
+evaluation installer. The installer halted at the hardware requirements
+screen. The guest had Secure Boot enabled and no virtual TPM. Complete the
+supported vTPM configuration before proceeding with the clean-client trial.
+[Microsoft evaluation media](https://www.microsoft.com/en-us/evalcenter/download-windows-11-enterprise)
+· [VMware Windows 11 guest requirements](https://knowledge.broadcom.com/external/article?legacyId=86207)
+
+The Windows candidate has an exact file inventory and upstream license texts.
+The QtBase, QtSvg and PySide/Shiboken 6.12.0 upstream source archives are staged
+locally beside the ZIP with vendor-matched SHA-256 hashes. The redistribution
+review still needs to associate corresponding source availability and notices
+with the exact distributed build, including other native components.
+[Candidate evidence](evidence/phase8-windows-candidate.json)
+
 ## Release gate
 
 - Verify the exact candidate on a clean, disconnected Windows 11 x64 client.

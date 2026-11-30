@@ -12,8 +12,15 @@ MediaPipe CPU processing in a spawned worker on the build host. The source
 regression passed 336 tests, with 93.46% core and 90.09% overall branch-inclusive
 coverage. Ruff and strict Mypy passed.
 
-The clean disconnected Windows client evidence and release conditions are
-tracked in [Windows package and release checks](RELEASE.md).
+The ZIP integrity check verified all 1,156 manifested files. GitHub Actions
+also built and ran the frozen package. A new disconnected Windows 11 VM reached
+the installer hardware requirements screen with Secure Boot enabled and no
+virtual TPM. Clean-client execution remains **not run**. The packaged manual
+webcam check and the final redistribution review are also pending. The
+candidate remains version `0.1.0.dev0`.
+
+[Windows package and release checks](RELEASE.md) ·
+[Candidate evidence](evidence/phase8-windows-candidate.json)
 
 ## Phase 7 complete within accepted scope
 

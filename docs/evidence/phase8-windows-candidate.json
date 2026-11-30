@@ -1,0 +1,47 @@
+{
+  "recorded_on": "2026-11-30",
+  "packaging_code_commit": "8df818c1e1ae9e2745e6397f47c22cdb83fb6e44",
+  "candidate": {
+    "version": "0.1.0.dev0",
+    "archive": "AirBoard-0.1.0.dev0-windows-x64.zip",
+    "archive_bytes": 146661483,
+    "archive_sha256": "952962ff29db6ec76317833550f7071b1e8bc0fa628243483da45e4ae85edff3",
+    "executable_sha256": "f2290cf0a051c6e97ee03ccd7404076afd96f73f12e185a0c4d40f7e5a9b4831",
+    "model_sha256": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+    "manifested_files_hash_verified_in_the_zip": 1156,
+    "authenticode": "unsigned"
+  },
+  "build_host": {
+    "os": "Windows 11 Home Single Language",
+    "build": 26200,
+    "architecture": "x64",
+    "external_python_present": true,
+    "network_available": true,
+    "frozen_qt_startup_shutdown_and_user_storage": "passed",
+    "native_cv": "passed",
+    "projects_and_export": "passed",
+    "spawned_cpu_model_with_generated_input": "passed",
+    "source_regression_passed": 336,
+    "native_qt_e2e_passed": 45,
+    "opt_in_model_passed": 1,
+    "core_branch_inclusive_coverage_percent": 93.46,
+    "total_branch_inclusive_coverage_percent": 90.09
+  },
+  "clean_offline_client": {
+    "status": "not run",
+    "setup_media": "Windows 11 Enterprise LTSC Evaluation x64",
+    "setup_iso_sha256": "67cec5865eaa037a72ddc633a717a10a2bed50778862267223ddb9c60ef5da68",
+    "hypervisor": "VMware Workstation 17.6.2",
+    "virtual_nic_attached": false,
+    "observation": "Windows Setup rejected the guest hardware. Secure Boot was enabled and no virtual TPM was present.",
+    "frozen_candidate_executed_in_guest": false
+  },
+  "local_upstream_source_archives": {
+    "qtbase-everywhere-src-6.12.0.tar.xz": "a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307",
+    "qtsvg-everywhere-src-6.12.0.tar.xz": "e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331",
+    "pyside-setup-everywhere-src-6.12.0.tar.xz": "099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751"
+  },
+  "manual_packaged_webcam": "not run",
+  "release_redistribution_review": "pending",
+  "v1_0_0_release": "not published"
+}

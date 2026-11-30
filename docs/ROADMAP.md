@@ -11,6 +11,9 @@ The operator accepted Phase 7 using software regression, the 60-minute stress
 run, privacy checks and webcam software timing. Physical latency and the unrun
 webcam cases are deferred to later hardware validation under
 [ADR-022](DECISIONS.md#adr-022--phase-7-closure-and-deferred-hardware-checks).
+Phase 8 has a built Windows candidate and passing build-host smoke. The clean
+Windows client run, packaged manual webcam check and final redistribution
+review remain open. See [Windows package checks](RELEASE.md).
 [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
 
 | Phase | Deliverables | Exit criteria |
