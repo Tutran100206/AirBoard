@@ -23,6 +23,11 @@ first. Keep `_internal` next to the executable. The per-user data root is
 directory, while the packaged model stays in the bundle. The copy of
 [Quick Start](../packaging/QUICK-START.md) travels with the EXE.
 
+For personal testing, the private `release/phase-8-windows` workflow uploads
+`AirBoard-Windows-x64-test` after its package checks pass. Download it from the
+run's **Artifacts** section. It contains the portable ZIP and its SHA-256 file
+and is available for seven days. The packaged version is `0.1.0.dev0`.
+
 ## Verify an extracted candidate
 
 ```powershell
@@ -70,12 +75,12 @@ deferred the clean-client trial. Resume after supported vTPM configuration.
 [Microsoft evaluation media](https://www.microsoft.com/en-us/evalcenter/download-windows-11-enterprise)
 · [VMware Windows 11 guest requirements](https://knowledge.broadcom.com/external/article?legacyId=86207)
 
-The Windows candidate has an exact file inventory and upstream license texts.
-The QtBase, QtSvg and PySide/Shiboken 6.12.0 upstream source archives are staged
-locally beside the ZIP with vendor-matched SHA-256 hashes. The redistribution
-review still needs to associate corresponding source availability and notices
-with the exact distributed build, including other native components.
-[Candidate evidence](evidence/phase8-windows-candidate.json)
+The redistribution audit mapped the original package to upstream source and
+trimmed unused native components from the next build. The publisher QtBase
+and PySide/Shiboken archives are staged for distribution with the eventual
+ZIP. The Microsoft runtime distribution terms and matching OpenBLAS GCC
+runtime source remain open. [Redistribution review](WINDOWS-REDISTRIBUTION.md)
+· [Original candidate evidence](evidence/phase8-windows-candidate.json)
 
 ## Release gate
 

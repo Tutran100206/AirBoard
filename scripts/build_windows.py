@@ -37,7 +37,7 @@ def _pinned_packages() -> dict[str, str]:
             name, version = line.split()[0].split("==")
             packages[name] = version
     for line in (ROOT / "requirements/dev.lock").read_text(encoding="utf-8").splitlines():
-        if line.startswith(("pyinstaller==", "pyinstaller-hooks-contrib==")):
+        if line.startswith(("pyinstaller==", "pyinstaller-hooks-contrib==", "typing-extensions==")):
             name, version = line.split()[0].split("==")
             packages[name] = version
     for name, version in packages.items():

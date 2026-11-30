@@ -9,6 +9,8 @@
 - Store packaged settings and logs under per-user Windows Local AppData.
 - Verify the frozen Qt startup, multi-page save/open, PNG/JPEG export, and
   spawned MediaPipe CPU worker in the packaging pipeline.
+- Limit the package to required native plugins, keep LGPL libraries replaceable,
+  and record the remaining redistribution requirements.
 
 ### Quality and performance — Phase 7
 

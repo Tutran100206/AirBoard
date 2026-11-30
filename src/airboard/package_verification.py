@@ -121,6 +121,8 @@ def verify_bundle(workspace: Path, model: Path) -> dict[str, str]:
 
     if cv2.cvtColor(np.zeros((8, 8, 3), dtype=np.uint8), cv2.COLOR_BGR2RGB).shape != (8, 8, 3):
         raise RuntimeError("OpenCV native conversion failed.")
+    if not cv2.videoio_registry.isBackendBuiltIn(cv2.CAP_DSHOW):
+        raise RuntimeError("The native DirectShow camera backend is missing.")
     _check_files(workspace)
     _check_worker(model)
     return {"native_cv": "passed", "projects_and_export": "passed", "spawned_cpu_model": "passed"}

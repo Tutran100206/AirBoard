@@ -12,9 +12,10 @@ run, privacy checks and webcam software timing. Physical latency and the unrun
 webcam cases are deferred to later hardware validation under
 [ADR-022](DECISIONS.md#adr-022--phase-7-closure-and-deferred-hardware-checks).
 Phase 8 has a built Windows candidate, passing build-host smoke and an operator
-webcam trial with Wi-Fi disabled. The clean Windows client run is deferred, and
-the final redistribution review remains open.
-See [Windows package checks](RELEASE.md).
+webcam trial with Wi-Fi disabled. The clean Windows client run is deferred.
+The redistribution audit narrowed the release blockers to the remaining
+native runtime evidence and source delivery.
+[Windows package checks](RELEASE.md) · [Redistribution review](WINDOWS-REDISTRIBUTION.md)
 [Progress](PROGRESS.md) · [MVP acceptance](MVP_ACCEPTANCE.md)
 
 | Phase | Deliverables | Exit criteria |

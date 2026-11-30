@@ -20,4 +20,5 @@ check Windows camera permission and whether another application is using it.
 If the model is unavailable or modified, extract a fresh copy of the complete
 package. AirBoard can still open and edit boards with the mouse.
 
-See `THIRD-PARTY.md` and the `LICENSES` folder for component notices.
+AirBoard uses Qt, PySide6 and Shiboken6 under LGPLv3. See `THIRD-PARTY.md`
+for source and replacement instructions, and `LICENSES` for the license texts.

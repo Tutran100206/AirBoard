@@ -379,6 +379,12 @@ offline file workflow. Verify the candidate separately on a clean disconnected
 Windows client. A release needs actual hardware and redistribution evidence
 under the [release checklist](RELEASE.md).
 
+Collect only the Qt plugins used by the whiteboard and rely on DirectShow
+for camera capture. The supported Windows 11 platform supplies its Universal
+CRT. Keep Qt and the PySide/Shiboken bindings as replaceable files for LGPL
+distribution. The [redistribution audit](WINDOWS-REDISTRIBUTION.md) records
+the exact source mapping and the outstanding app-local runtime obligations.
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

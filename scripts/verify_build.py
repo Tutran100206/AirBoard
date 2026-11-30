@@ -22,7 +22,13 @@ def main() -> int:
         "QT_QPA_PLATFORM": "offscreen",
     }
     environment.pop("PYTHONPATH", None)
-    destination = Path(tempfile.mkdtemp(prefix="build-validation-", dir=temporary))
+    with tempfile.TemporaryDirectory(prefix="build-validation-", dir=temporary) as directory:
+        _verify(root, Path(directory), environment)
+    return 0
+
+
+def _verify(root: Path, destination: Path, environment: dict[str, str]) -> None:
+    """Install the new wheel in the temporary environment and exercise it."""
 
     def execute(arguments: list[str], *, cwd: Path = root) -> None:
         subprocess.run(arguments, check=True, cwd=cwd, env=environment)
@@ -73,8 +79,7 @@ def main() -> int:
             [python, "-m", "airboard", "--workspace", str(destination), "--smoke-test", *mode],
             cwd=destination,
         )
-    print(f"Fresh runtime wheel validation passed: {wheel}")
-    return 0
+    print(f"Fresh runtime wheel validation passed: {wheel.name}")
 
 
 if __name__ == "__main__":

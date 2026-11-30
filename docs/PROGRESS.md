@@ -20,10 +20,18 @@ loss, saved and reopened a board, exported a PNG, and restarted the camera.
 
 A new disconnected Windows 11 VM reached the installer hardware requirements
 screen with Secure Boot enabled and no virtual TPM. The operator deferred the
-VM trial. Clean-client execution remains **not run**, and the final
-redistribution review is pending. `v1.0.0` has not been published.
+VM trial. Clean-client execution remains **not run**. The redistribution audit
+mapped the bundled libraries to upstream sources and removed unused native
+components from the review build. The app-local Microsoft runtime distribution
+terms and the matching OpenBLAS GCC runtime source remain open. `v1.0.0` has
+not been published.
+
+The operator requested a smaller build for personal testing. The private branch
+workflow makes the verified ZIP available as an Actions artifact. Fresh wheel
+verification removes its temporary environment when it finishes.
 
 [Windows package and release checks](RELEASE.md) ·
+[Windows redistribution review](WINDOWS-REDISTRIBUTION.md) ·
 [Candidate evidence](evidence/phase8-windows-candidate.json)
 
 ## Phase 7 complete within accepted scope
