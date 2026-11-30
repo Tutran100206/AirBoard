@@ -97,17 +97,28 @@ For every run record commit, command, Python/dependency versions, count/pass/fai
 skip, coverage scope, OS, model digest (if relevant), and limitations. Unit coverage
 does not establish hand-recognition accuracy or physical interaction latency.
 
-## Manual acceptance before MVP and release
+## Phase 7 webcam checks
 
 The Phase 7 local checks covered native Qt at effective 100%, 150% and 200%
 scales and a real missing-device recovery path. An actual read-only Windows
-project retained its original bytes after a rejected save. The suite also
-replayed unplug, busy camera, crossing and stale/overflow boundaries with test
-inputs, including a spawned process holding both IPC locks during shutdown.
-Physical unplug, exclusive device contention and controlled low-light gesture
-accuracy remain manual checks. The operator's previous offline drawing and
-two-hand navigation results are recorded in
+project retained its original bytes after a rejected save. Test inputs covered
+simulated disconnects, camera-open failures, hand crossing and stale or
+overflowing data. The suite also shut down a spawned process holding both IPC locks.
+The operator deferred the following cases when closing Phase 7.
+
+| Hardware case | Phase 7 status |
+| --- | --- |
+| Physical hand-to-display latency from fingertip movement to visible ink | Unmeasured. See the [optical measurement protocol](PERFORMANCE.md#physical-hand-to-display-measurement). |
+| Physical camera unplug and reconnect during use | Not run on hardware. Simulated disconnect and recovery passed. |
+| Camera held exclusively by another application | Not run on hardware. Camera-open failure was tested, and a nonexistent device returned recovery feedback on the workstation. |
+| Controlled low-light gesture accuracy | Not run on hardware. |
+| Controlled live moving-ink workload | Not run on hardware. The live webcam workload measured capture and inference, while public-image replay timed moving ink. |
+| Real two-hand crossing and occlusion | No controlled hardware trial in Phase 7. Synthetic checks passed. Phase 6 operator acceptance covered two-hand navigation and loss of either hand. |
+
+Earlier operator results for offline drawing and two-hand navigation are in
 [MVP acceptance](MVP_ACCEPTANCE.md) and [Progress](PROGRESS.md#phase-6-complete).
+
+## Manual acceptance before MVP and release
 
 1. Start with no camera; draw and undo with mouse/keyboard. Start with missing
    model and busy/nonexistent device; verify actionable errors and unchanged ink.

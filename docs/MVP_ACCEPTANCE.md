@@ -2,8 +2,9 @@
 
 Phase 5 was accepted on 2026-11-30. The operator directed closure using the
 available webcam, software latency, offline and SDK network evidence. The
-physical hand-to-display measurement was deferred to Phase 7 QA and remains
-unmeasured. [Measurement protocol](PERFORMANCE.md#physical-hand-to-display-measurement)
+physical hand-to-display measurement was carried into Phase 7 QA and remained
+unmeasured at its closure. The operator deferred the optical trial to later
+hardware validation. [Measurement protocol](PERFORMANCE.md#physical-hand-to-display-measurement)
 
 The initial webcam probe passed capture and SDK inference. The operator confirmed
 recognition after the tracking and geometry correction, then confirmed the
@@ -119,7 +120,7 @@ The replacement MediaPipe 0.10.33 wheel used the same model and photo workload.
 It committed three strokes per run across three runs. The 198 moving paints per
 run gave p50 of 34.89–36.55 ms and p95 of 43.16–45.10 ms. This meets the
 steady-state software latency target. Optical fingertip-to-display delay is
-unmeasured and deferred to Phase 7 QA.
+unmeasured and deferred under [ADR-022](DECISIONS.md#adr-022--phase-7-closure-and-deferred-hardware-checks).
 
 The integrated webcam probe with 0.10.33 processed 447 frames in 15 seconds
 at 29.75 capture FPS, reported no replaced frames and reaped the worker. All

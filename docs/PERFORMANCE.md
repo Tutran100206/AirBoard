@@ -152,9 +152,10 @@ are outside this measurement.
 
 ### Physical hand-to-display measurement
 
-The operator deferred this measurement on 2026-11-30. The roadmap carries it
-into Phase 7 QA, and its status is unmeasured. The software timing and physical
-timing have distinct endpoints.
+The operator first carried this measurement from the MVP into Phase 7 QA.
+It remained unmeasured at Phase 7 closure on 2026-11-30 and was deferred to
+later hardware validation. The software timing and physical timing have
+distinct endpoints. [Closure decision](DECISIONS.md#adr-022--phase-7-closure-and-deferred-hardware-checks)
 
 The 2026-11-30 workstation probe measured live webcam capture return to consumer
 poll at p50/p95 of 21.17/33.47 ms. The live offscreen Qt follow-up produced zero
@@ -257,8 +258,9 @@ SDK and local model. TCP, UDP and DNS controls produced 163 observed network
 provider events for the same process. The replay produced zero provider events,
 with zero reported event and buffer loss. Evidence contains aggregate counters.
 
-The operator could not provide the optical setup during Phase 7 and requested
-the software measurements. Physical hand-to-display latency remains unmeasured.
+Phase 7 closed using the measured software results. Physical hand-to-display
+latency and the unrun live webcam cases are deferred.
+[Webcam checks](TESTING.md#phase-7-webcam-checks)
 
 ### Sixty-minute fixed-workload stress
 
@@ -291,7 +293,7 @@ this workload. Mean process-tree CPU was 6.36% of one logical processor.
 | --- | --- | --- |
 | Hand inference throughput | >=30 FPS when hardware supports the workload | Phase 7 replay about 30 FPS. Real capture and inference ran at approximately 20 FPS in the workstation trial. |
 | Steady-state software interaction latency | p95 <100 ms, frame delivery to completed paint | Phase 7 moving-ink replay p95 43.11–44.83 ms |
-| Physical hand-to-display latency | Aim <100 ms, including exposure, capture and display effects | Pending optical trial |
+| Physical hand-to-display latency | Aim <100 ms, including exposure, capture and display effects | Unmeasured at Phase 7 closure. Optical trial deferred. |
 | Gesture activation | Explicit 60/100/180 ms entry gates plus processing, measured separately | Single-pinch replay p95 138.85 ms to confirmed begin and 569.94 ms from release input to drawing draft |
 | Stale observation cutoff | 150 ms plus next UI watchdog tick (target <=25 ms overhead) | Watchdog validated with injected time |
 | Transport bounds | One pending frame, 64 ordered packets, one preview, immutable configuration per generation | Capacity, order and overload tested |

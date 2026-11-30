@@ -354,6 +354,18 @@ their painted bounds and a margin for antialiasing. Exports and cache creation
 continue to render the whole requested page. See
 [Performance](PERFORMANCE.md#phase-7-high-zoom-redraw) for the measured case.
 
+## ADR-022 — Phase 7 closure and deferred hardware checks
+
+On 2026-11-30 the operator accepted Phase 7 using the regression, stress,
+software latency, live capture, and privacy evidence already collected.
+Carry the optical hand-to-display measurement and the remaining real webcam
+cases into later hardware validation. Record their status as unmeasured or
+not run. Earlier functional webcam trials and automated failure simulations
+retain their original scope. Desktop overlay and its safety validation remain
+deferred under ADR-020. Phase 8 remains a separate milestone.
+[Progress](PROGRESS.md#phase-7-complete-within-accepted-scope) ·
+[Webcam checks](TESTING.md#phase-7-webcam-checks)
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |
@@ -363,8 +375,9 @@ continue to render the whole requested page. See
 | Hand model provenance/license/digest | Verified upstream bytes/license and CPU VIDEO smoke in Phase 2 | CV / completed Phase 2 |
 | Driver buffering and blocked release | Spawned hang test passed. Real backend trials remain pending | Infrastructure / Phase 5 |
 | Gesture thresholds and hand-label interpretation | Synthetic rotation/aspect tests plus manual each-hand trials | CV/UX / Phase 5 |
-| Process overhead vs latency budget | Phase 5 software timing met the target. Physical hand-to-display latency and long-run stress remain to be measured. | Performance / Phase 7 |
-| Canvas rendering and eraser scaling | Local updates measured in Phase 4. Dense full rebuilds, long-run scenarios and display latency remain | UI / QA Phases 5, 7 |
+| Process overhead vs latency budget | Phase 7 software timing met the replay target and the fixed-workload stress run passed. Physical hand-to-display latency remains unmeasured. | Deferred hardware validation |
+| Real webcam behavior | Run the deferred physical unplug/replug, device contention, low-light and remaining live gesture cases. | Deferred hardware validation |
+| Canvas rendering and eraser scaling | Phase 7 measured high-zoom redraw and fixed-workload stress. Dense full rebuilds and physical display timing need further evidence. | Deferred performance validation |
 | Qt/model redistribution and frozen runtime | License inventory, collected resources, clean Windows VM | Release / Phase 8 |
 | Overlay across apps and DPI | Shortcut registration failure and multi-monitor manual checklist | Deferred desktop overlay |
 

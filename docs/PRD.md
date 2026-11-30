@@ -1,6 +1,7 @@
 # Product requirements
 
-The operator accepted the MVP and the Phase 6 whiteboard expansion.
+The operator accepted the MVP, the Phase 6 whiteboard expansion and the
+available Phase 7 QA evidence.
 See [PROGRESS](PROGRESS.md) for dates and verification evidence.
 
 ## Product and users
@@ -44,9 +45,11 @@ AirBoard canvas and its controls; they do not inject system mouse clicks.
   a separate confirmation interaction. Camera errors leave mouse input usable.
 - Users can tell whether AirBoard is drawing, erasing, paused, acquiring, or lost.
 - Target >=30 tracking FPS on capable hardware and steady-state motion-to-render
-  latency <100 ms; actual results are pending measurement, not promised per device.
+  latency <100 ms. [Performance](PERFORMANCE.md) records measured software
+  results and the deferred optical trial.
 - Phase 5 requires automated end-to-end evidence and an initial manual webcam
-  acceptance pass. Phase 7 repeats the expanded hardware/regression matrix.
+  acceptance pass. Phase 7 closed with the verified software and webcam
+  evidence. The operator deferred the remaining live trials.
 - Release additionally requires reliable persistence/export, bounded memory,
   packaged offline resources, clean-machine tests, and safe overlay exit.
 

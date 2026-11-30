@@ -1,7 +1,7 @@
 # Software requirements specification
 
-The MVP and the Phase 6 whiteboard expansion have been accepted. See
-[PROGRESS](PROGRESS.md) for verification evidence. Requirement IDs are stable.
+The MVP, Phase 6 whiteboard expansion and scoped Phase 7 QA have been accepted.
+See [PROGRESS](PROGRESS.md) for verification evidence. Requirement IDs are stable.
 M = MVP/Phase 5, E = expansion/Phase 6, R = release/Phase 8.
 
 ## Functional requirements and acceptance
@@ -98,4 +98,6 @@ The physical camera/SDK probe and deterministic draw replay are recorded in
 The SDK network assessment found outbound metrics in the former 1.2.3 wheel.
 A repeat with the pinned 0.10.33 wheel recorded zero SDK network events.
 The operator accepted Phase 5 with the separate physical latency measurement
-deferred. The result remains unmeasured and Phase 7 QA includes the test.
+deferred. Phase 7 verified the software latency and stress workloads for
+NF-03 and NF-04. The physical timing and remaining live webcam checks were
+deferred at Phase 7 closure. [Closure decision](DECISIONS.md#adr-022--phase-7-closure-and-deferred-hardware-checks)

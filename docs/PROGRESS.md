@@ -2,29 +2,41 @@
 
 Updated: 2026-11-30 (Asia/Saigon).
 
-## Phase 7 software QA verified
+## Phase 7 complete within accepted scope
+
+The operator closed Phase 7 on 2026-11-30 using the verified QA results and
+deferred the outstanding hardware checks and desktop overlay. The closure
+scope is recorded in [ADR-022](DECISIONS.md#adr-022--phase-7-closure-and-deferred-hardware-checks).
 
 The high-zoom canvas clip and vector redraw were corrected after reproducing
 page paint in the canvas padding. The Windows UI regression now waits for
 native focus restoration before sending another shortcut after a modal closes.
-The operator could not arrange the optical latency measurement for this run
-and asked to continue the software measurements. Physical latency remains open.
-Desktop overlay is deferred under ADR-020.
 
 | Phase 7 check | Result |
 | --- | --- |
-| Default regression | 333 passed, one opt-in model case deselected |
-| Core and total branch-inclusive coverage | 93.46% / 92.10%, both gates passed |
+| Closure regression | 333 passed, one opt-in model case deselected |
+| Core and total branch-inclusive coverage | 93.46% / 92.13%, both gates passed in the closure rerun |
 | Native Windows Qt and model | 45 Qt tests passed at each of 100%, 150% and 200%. The opt-in local model test passed separately. |
 | Static, dependency and build checks | Ruff lint/format, strict Mypy, pip check, native imports and fresh wheel installation passed |
 | Fixed workload | 60 minutes, 721 Clear/Undo cycles, 96,478 timed paints. The combined working-set sample peak was 1.44% above the post-warmup baseline. Worker cleanup passed. |
 | Software motion latency | Public-image replay through the real CPU model reached about 30 FPS with p95 of 43.11–44.83 ms to completed moving-ink paint |
 | Live capture | 19.61–19.82 FPS with p95 of 31.53–38.46 ms from capture return to packet consumer. Direct reads without the model measured 19.82 FPS. |
 | Persistence and SDK review | 30 multipage save/open/export cycles, read-only and oversized project checks, and a process-filtered SDK trace with zero observed network provider events |
-| Open hardware acceptance | Optical latency, physical device unplug/replug, exclusive device contention and controlled low-light accuracy |
 
-The evidence is on `feature/phase-7-qa`. The Phase 7 acceptance gate remains
-open for the hardware checks above. See [Performance](PERFORMANCE.md#phase-7-live-capture-and-software-latency).
+### Deferred checks
+
+- Physical latency from fingertip motion to the visible stroke is unmeasured.
+- The Phase 7 webcam trial did not cover physical unplug/replug, exclusive device
+  contention, controlled low-light accuracy, or controlled live moving ink and
+  two-hand crossing/occlusion. The recorded webcam workload covered capture and
+  inference. Phase 6 operator acceptance of zoom/pan and either-hand loss still
+  documents those specific behaviors.
+- Desktop overlay implementation and its emergency exit validation remain
+  deferred under [ADR-020](DECISIONS.md#adr-020--full-screen-presentation-and-deferred-desktop-overlay).
+
+See [Performance](PERFORMANCE.md#phase-7-live-capture-and-software-latency) and
+[Testing](TESTING.md#phase-7-webcam-checks) for the measured and unrun cases.
+Work stopped at Phase 7.
 
 ## Phase 6 complete
 
@@ -60,7 +72,7 @@ Its emergency-exit and desktop validation requirements remain open under
 
 The operator accepted Phase 5 on 2026-11-30 based on the webcam trial,
 software latency, offline use and SDK network evidence. Physical hand-to-display
-latency remains unmeasured and is deferred to Phase 7 QA.
+latency was carried into Phase 7 and remains unmeasured after its closure.
 
 Phase 5 connects camera packets to the Qt whiteboard. It routes
 open-index motion through `DrawingSession` after selecting a hand mode and
