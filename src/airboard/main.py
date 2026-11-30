@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import multiprocessing
+import json
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import replace
@@ -15,33 +15,44 @@ from airboard import __version__
 from airboard.application.settings import SettingsSession
 from airboard.infrastructure.configuration import JsonSettingsStore, load_defaults
 from airboard.infrastructure.logging import LogSession
-from airboard.infrastructure.paths import WorkspacePaths
+from airboard.infrastructure.paths import launch_paths, model_location
+
+
+def _startup_error(message: str) -> int:
+    if sys.stderr is not None:
+        print(message, file=sys.stderr)
+    else:
+        from PySide6.QtWidgets import QApplication, QMessageBox
+
+        app = QApplication.instance() or QApplication([sys.argv[0]])
+        app.setApplicationName("AirBoard")
+        QMessageBox.critical(None, "AirBoard", message)
+    return 2
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the desktop shell; smoke mode executes the real event loop then closes."""
     parser = argparse.ArgumentParser(description="AirBoard — Your hand is your pen.")
     parser.add_argument("--version", action="version", version=f"AirBoard {__version__}")
-    parser.add_argument(
-        "--workspace", type=Path, default=Path.cwd(), help="Existing data workspace"
-    )
+    parser.add_argument("--workspace", type=Path, help="Use an existing custom data directory")
     parser.add_argument(
         "--smoke-test", action="store_true", help="Start and close without hardware"
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--vision", action="store_true", help="Open standalone vision diagnostics")
     mode.add_argument("--foundation", action="store_true", help="Open the preferences shell")
+    mode.add_argument("--verify-bundle", action="store_true", help="Run a local packaging check")
     options = parser.parse_args(argv)
-    multiprocessing.freeze_support()
+    if options.verify_bundle and (options.workspace is None or options.smoke_test):
+        parser.error("--verify-bundle requires --workspace and takes the place of --smoke-test")
     try:
-        paths = WorkspacePaths.from_root(options.workspace)
+        paths = launch_paths(options.workspace)
         session = SettingsSession(JsonSettingsStore(paths.settings, load_defaults()))
     except (OSError, ValueError) as error:
-        print(
-            f"AirBoard startup failed ({type(error).__name__}). Check workspace and installation.",
-            file=sys.stderr,
+        return _startup_error(
+            f"AirBoard startup failed ({type(error).__name__}). "
+            "Check the data directory and installation."
         )
-        return 2
 
     # Import Qt only for desktop startup. Version/help never load Qt or CV libraries.
     from PySide6.QtCore import QTimer
@@ -69,6 +80,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         app.exit(1)
 
+    def verify() -> None:
+        from airboard.package_verification import verify_bundle
+
+        try:
+            with (paths.root / "package-check.json").open("x", encoding="utf-8") as out:
+                try:
+                    checks = verify_bundle(paths.root, model_location(paths.root))
+                except Exception:
+                    logs.logger.exception("package.check_failed")
+                    json.dump({"result": "failed"}, out)
+                    app.exit(1)
+                else:
+                    json.dump({"result": "passed", "checks": checks}, out, indent=2)
+                    app.exit(0)
+        except OSError:
+            logs.logger.exception("package.report_failed")
+            app.exit(1)
+
     try:
         sys.excepthook = handle_exception
         if options.foundation:
@@ -88,10 +117,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             camera_warning = None
             tuning = VisionSettings()
             try:
-                model_path = (root / "assets/models/hand_landmarker.task").resolve()
+                model_path = model_location(root)
                 tuning_path = (root / "local-data/vision.json").resolve()
-                if not model_path.is_relative_to(root) or not tuning_path.is_relative_to(root):
-                    raise ValueError("Vision paths must stay within the workspace.")
+                if not tuning_path.is_relative_to(root):
+                    raise ValueError("Vision settings must stay within the workspace.")
                 tuning = load_vision_settings(tuning_path)
             except (OSError, RuntimeError, ValueError) as error:
                 camera_warning = f"Invalid vision configuration ({type(error).__name__})."
@@ -123,8 +152,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
             if options.vision:
                 if vision_factory is None:
-                    print(camera_warning, file=sys.stderr)
-                    return 2
+                    return _startup_error(camera_warning or "Vision configuration is unavailable.")
                 window = VisionWindow(
                     vision_factory, session.settings.camera, logs.warning, log_vision_state
                 )
@@ -145,6 +173,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             logs.logger.warning("settings.fallback_active")
         if options.smoke_test:
             QTimer.singleShot(100, window.close)
+        elif options.verify_bundle:
+            QTimer.singleShot(0, verify)
         return app.exec()
     finally:
         sys.excepthook = previous_hook

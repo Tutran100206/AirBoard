@@ -1,6 +1,10 @@
 """Support python -m airboard, including Windows multiprocessing spawn."""
 
-from airboard.main import main
+import multiprocessing
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
+
+    from airboard.main import main
+
     raise SystemExit(main())

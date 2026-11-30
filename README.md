@@ -69,7 +69,9 @@ The bootstrap script creates a project-local `.venv`, installs hash-checked lock
 and installs AirBoard in editable mode. The default window opens with the camera
 off. Use `--vision` for standalone diagnostics or `--foundation` for preferences.
 Use `--smoke-test` to execute startup/event-loop/shutdown without manual interaction.
-No standalone EXE or v1.0.0 release is claimed.
+The portable Windows candidate includes `AirBoard.exe`, its supporting files,
+and the verified local model. See [Windows packaging and verification](docs/RELEASE.md)
+for the build, offline checks and release gate.
 
 The verified local host has CPython 3.12.6 x64. The design uses MediaPipe Tasks Hand
 Landmarker, OpenCV, NumPy, PySide6 Essentials, and a pure-Python One Euro filter.

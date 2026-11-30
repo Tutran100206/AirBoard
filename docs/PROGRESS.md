@@ -2,6 +2,19 @@
 
 Updated: 2026-11-30 (Asia/Saigon).
 
+## Phase 8 Windows package in progress
+
+The Windows x64 candidate contains `AirBoard.exe`, its native dependencies,
+the verified local hand model, component notices, a file inventory and a ZIP
+with SHA-256. The assembled executable passed native startup and shutdown,
+per-user data storage, the multi-page file and image workflow, and real
+MediaPipe CPU processing in a spawned worker on the build host. The source
+regression passed 336 tests, with 93.46% core and 90.09% overall branch-inclusive
+coverage. Ruff and strict Mypy passed.
+
+The clean disconnected Windows client evidence and release conditions are
+tracked in [Windows package and release checks](RELEASE.md).
+
 ## Phase 7 complete within accepted scope
 
 The operator closed Phase 7 on 2026-11-30 using the verified QA results and

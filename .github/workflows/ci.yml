@@ -52,6 +52,12 @@ jobs:
         run: ./.venv/Scripts/python.exe scripts/check_runtime.py
       - name: Build and fresh wheel installation
         run: ./.venv/Scripts/python.exe scripts/verify_build.py
+      - name: Stage the verified local model for packaging
+        run: ./.venv/Scripts/python.exe scripts/prepare_model.py
+      - name: Build the Windows EXE and portable ZIP
+        run: ./.venv/Scripts/python.exe scripts/build_windows.py --output .tmp/windows-bundle
+      - name: Verify the frozen application without a webcam
+        run: ./scripts/verify_windows_bundle.ps1 -Bundle .tmp/windows-bundle/AirBoard -ReportDirectory .tmp/windows-check
       - name: Upload coverage evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, Node 24

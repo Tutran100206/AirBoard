@@ -366,6 +366,19 @@ deferred under ADR-020. Phase 8 remains a separate milestone.
 [Progress](PROGRESS.md#phase-7-complete-within-accepted-scope) ·
 [Webcam checks](TESTING.md#phase-7-webcam-checks)
 
+## ADR-023 — Portable Windows package and isolated package validation
+
+Build an onedir PyInstaller bundle with separate native libraries and a pinned
+hand model. Keep per-user writes in Windows Local AppData and resolve the
+frozen model independently of the launch directory or selected data folder.
+Dispatch multiprocessing arguments before importing the application.
+
+The build produces an exact file inventory, upstream notices, a ZIP and its
+SHA-256 checksum. Automated frozen smoke covers the spawned CPU worker and
+offline file workflow. Verify the candidate separately on a clean disconnected
+Windows client. A release needs actual hardware and redistribution evidence
+under the [release checklist](RELEASE.md).
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

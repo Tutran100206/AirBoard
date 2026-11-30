@@ -77,8 +77,9 @@ checks to hide SDK issues.
 CI uses one job with separate steps for (1) Ruff lint/format + Mypy;
 (2) unit/integration/Qt E2E with coverage; (3) wheel build and install/import smoke.
 This avoids repeated cold dependency installs while preserving every gate.
-Add PyInstaller validation once native
-resources exist, then the full release clean-machine job in Phase 8. Pin reviewed
+Phase 8 adds a PyInstaller build and frozen application check on the Windows
+runner. The clean, disconnected Windows 11 client check uses separate evidence.
+See [Windows package checks](RELEASE.md). Pin reviewed
 action revisions, use read-only permissions unless a job needs more, set timeouts,
 use workspace-local dependency caches and retain coverage artifacts. Ordinary
 CI must not open physical cameras, use personal footage, or need paid services.
