@@ -6,10 +6,11 @@ import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from html import escape
 from time import perf_counter_ns
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
-from PySide6.QtGui import QCloseEvent, QKeySequence, QMouseEvent, QShortcut
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import QCloseEvent, QKeySequence, QMouseEvent, QResizeEvent, QShortcut
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -48,6 +50,7 @@ from airboard.domain.gesture_state import State
 from airboard.domain.pair_gestures import PairState, PairView
 from airboard.domain.settings import Theme
 from airboard.domain.vision import Pose, VisionSettings
+from airboard.presentation.board_icons import swatch_icon, tool_icon
 from airboard.presentation.canvas_widget import CanvasWidget, Tool
 from airboard.presentation.page_actions import PageActions
 from airboard.presentation.project_actions import ProjectActions
@@ -71,7 +74,9 @@ class SurfaceColors:
     text: str
     muted: str
     stage: str
+    stage_dot: str
     border: str
+    line: str
     focus: str
     selected: str
     disabled: str
@@ -81,27 +86,58 @@ def surface_colors(theme: Theme) -> SurfaceColors:
     """Return the palette used by widgets and the canvas focus indicator."""
     if theme == Theme.DARK:
         return SurfaceColors(
-            "#151e2b",
-            "#202e40",
-            "#edf3fa",
-            "#bbc9da",
-            "#111927",
-            "#7e92ac",
-            "#8eb8ff",
-            "#3b5273",
-            "#9aa8bc",
+            "#192620",
+            "#23332c",
+            "#edf5ef",
+            "#b5c6bc",
+            "#15231d",
+            "#3b5146",
+            "#758e80",
+            "#455b50",
+            "#95d9b7",
+            "#38594a",
+            "#879b8f",
         )
     return SurfaceColors(
-        "#f3f6fb",
-        "#ffffff",
-        "#17243a",
-        "#44566f",
-        "#e2e8f0",
-        "#68768a",
-        "#2156b9",
-        "#dce8ff",
-        "#57667b",
+        "#f3f5ef",
+        "#fdfefa",
+        "#1c3028",
+        "#52675e",
+        "#e3ebe5",
+        "#b7c9bd",
+        "#809a8b",
+        "#cfddd3",
+        "#176a4b",
+        "#d8eee1",
+        "#6c8176",
     )
+
+
+class BoardTitleLabel(QLabel):
+    """Elide the title at narrow widths while exposing its full value."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._title = ""
+        self.setObjectName("board_name")
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def set_title(self, title: str) -> None:
+        """Keep the complete title available to the user and assistive tools."""
+        self._title = title
+        self.setAccessibleName(title)
+        self.setToolTip(f"<qt>{escape(title)}</qt>")
+        self._update_text()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._update_text()
+
+    def _update_text(self) -> None:
+        self.setText(
+            self.fontMetrics().elidedText(self._title, Qt.TextElideMode.ElideRight, self.width())
+        )
 
 
 class SettingsDialog(QDialog):
@@ -217,21 +253,26 @@ class WhiteboardWindow(QMainWindow):
         root = QWidget()
         root.setObjectName("workbench")
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(16, 12, 16, 12)
-        layout.setSpacing(10)
-        header = QHBoxLayout()
-        identity = QVBoxLayout()
+        layout.setContentsMargins(14, 8, 14, 6)
+        layout.setSpacing(8)
+        header_panel = QWidget()
+        header_panel.setObjectName("board_header")
+        header = QHBoxLayout(header_panel)
+        header.setContentsMargins(10, 4, 4, 4)
+        header.setSpacing(10)
+        mark = QLabel("A")
+        mark.setObjectName("brand_mark")
+        mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mark.setFixedSize(32, 32)
+        header.addWidget(mark)
         brand = QLabel("AirBoard")
         brand.setObjectName("brand")
-        self.board_name = QLabel()
-        self.board_name.setObjectName("board_name")
-        self.board_name.setTextFormat(Qt.TextFormat.PlainText)
-        identity.addWidget(brand)
-        identity.addWidget(self.board_name)
-        identity.setSpacing(0)
-        header.addLayout(identity)
-        header.addStretch()
+        header.addWidget(brand)
+        header.addWidget(self._divider())
+        self.board_name = BoardTitleLabel()
+        header.addWidget(self.board_name, 1)
         self.camera_button = self._button("Camera preview", "Show camera controls and preview")
+        self.camera_button.setObjectName("camera_toggle")
         self.camera_button.setCheckable(True)
         self.camera_button.setEnabled(camera_factory is not None)
         self.camera_button.toggled.connect(self._toggle_camera_panel)
@@ -250,7 +291,7 @@ class WhiteboardWindow(QMainWindow):
         self.exit_presentation.hide()
         self.exit_presentation.clicked.connect(self._leave_presentation)
         header.addWidget(self.exit_presentation)
-        layout.addLayout(header)
+        layout.addWidget(header_panel)
 
         self.canvas = CanvasWidget(drawing)
         self.canvas.changed.connect(self._refresh_document)
@@ -283,42 +324,50 @@ class WhiteboardWindow(QMainWindow):
 
         self.toolbar = QWidget()
         self.toolbar.setObjectName("tool_shelf")
+        self.toolbar.setAccessibleName("Drawing tools")
         row = QHBoxLayout(self.toolbar)
-        row.setContentsMargins(8, 6, 8, 6)
-        row.setSpacing(5)
-        self.pen_button = self._button("Pen", "Pen (P)")
-        self.eraser_button = self._button("Eraser", "Eraser (E)")
+        row.setContentsMargins(10, 6, 10, 6)
+        row.setSpacing(3)
+        self.pen_button = self._dock_button("Pen", "Pen (P)")
+        self.eraser_button = self._dock_button("Eraser", "Eraser (E)")
+        self.select_button = self._dock_button(
+            "Select objects", "Select, move or resize objects (V)"
+        )
         self._tool_group = QButtonGroup(self)
-        for button, tool in ((self.pen_button, Tool.PEN), (self.eraser_button, Tool.ERASER)):
+        self._tool_buttons = (
+            (self.pen_button, Tool.PEN),
+            (self.eraser_button, Tool.ERASER),
+            (self.select_button, Tool.SELECT),
+        )
+        for button, tool in self._tool_buttons:
             button.setCheckable(True)
             self._tool_group.addButton(button)
             button.clicked.connect(lambda _checked=False, tool=tool: self._select_tool(tool))
             row.addWidget(button)
         self.pen_button.setChecked(True)
+        row.addWidget(self._divider())
 
         palette = QButtonGroup(self)
         self.swatches: list[QPushButton] = []
         for index, (name, color, _) in enumerate(_COLORS):
-            swatch = self._button("", f"Ink color: {name}")
+            swatch = self._dock_button(f"Ink color: {name}", f"Use {name.lower()} ink")
             swatch.setObjectName("swatch")
-            swatch.setProperty("ink", color)
-            swatch.setFixedWidth(48)
+            swatch.setIcon(swatch_icon(color))
             swatch.setCheckable(True)
             palette.addButton(swatch, index)
             row.addWidget(swatch)
             self.swatches.append(swatch)
         self.swatches[0].setChecked(True)
-        self.swatches[0].setText("✓")
         palette.idClicked.connect(self._select_color)
         self.size_choice = QComboBox()
         self.size_choice.setMinimumHeight(48)
-        self.size_choice.setMinimumWidth(86)
+        self.size_choice.setFixedWidth(82)
         self.size_choice.currentIndexChanged.connect(self._select_size)
         row.addWidget(self.size_choice)
-        row.addStretch(1)
-        self.undo_button = self._button("Undo", "Undo (Ctrl+Z)")
-        self.redo_button = self._button("Redo", "Redo (Ctrl+Y or Ctrl+Shift+Z)")
-        self.clear_button = self._button("Clear", "Clear board (Ctrl+Shift+Delete)")
+        row.addWidget(self._divider())
+        self.undo_button = self._dock_button("Undo", "Undo (Ctrl+Z)")
+        self.redo_button = self._dock_button("Redo", "Redo (Ctrl+Y or Ctrl+Shift+Z)")
+        self.clear_button = self._dock_button("Clear", "Clear board (Ctrl+Shift+Delete)")
         for button, callback in (
             (self.undo_button, self.undo),
             (self.redo_button, self.redo),
@@ -339,20 +388,17 @@ class WhiteboardWindow(QMainWindow):
                 )
             ),
         }
-        layout.addWidget(self.toolbar)
+        layout.addWidget(self.toolbar, 0, Qt.AlignmentFlag.AlignHCenter)
 
         self.camera_label = QLabel("Camera unavailable" if camera_warning else "Camera off")
-        self.camera_label.setMaximumWidth(275)
-        self.camera_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.camera_label.setObjectName("camera_state")
+        self.camera_label.setMaximumWidth(220)
         self.hand_status = QLabel()
         self.hand_status.hide()
         self.statusBar().addPermanentWidget(self.hand_status)
-        self.statusBar().addPermanentWidget(self.camera_label, 1)
+        self.statusBar().addPermanentWidget(self.camera_label)
         self.statusBar().showMessage(
-            settings.warning
-            or startup_warning
-            or camera_warning
-            or "Left-drag to draw · Esc cancels the current stroke"
+            settings.warning or startup_warning or camera_warning or "Drag to draw · Esc cancels"
         )
         self.setCentralWidget(root)
         self._files = (
@@ -377,6 +423,7 @@ class WhiteboardWindow(QMainWindow):
             self._refresh_document,
             self._notice,
         )
+        self._setup_zoom_controls()
         self._view_page = drawing.document.page.id
         self._setup_tools()
         view_menu = self.menuBar().addMenu("&View")
@@ -411,6 +458,50 @@ class WhiteboardWindow(QMainWindow):
         button.setAccessibleDescription(description)
         button.setToolTip(description)
         return button
+
+    @staticmethod
+    def _dock_button(name: str, description: str) -> QPushButton:
+        button = WhiteboardWindow._button("", description)
+        button.setObjectName("dock_action")
+        button.setAccessibleName(name)
+        button.setFixedSize(48, 48)
+        button.setIconSize(QSize(22, 22))
+        return button
+
+    @staticmethod
+    def _divider() -> QFrame:
+        divider = QFrame()
+        divider.setObjectName("workspace_divider")
+        divider.setFixedSize(1, 24)
+        return divider
+
+    def _setup_zoom_controls(self) -> None:
+        zoom_bar = QWidget()
+        zoom_bar.setObjectName("zoom_bar")
+        row = QHBoxLayout(zoom_bar)
+        row.setContentsMargins(3, 1, 3, 1)
+        row.setSpacing(0)
+        self.zoom_out_button = self._button("-", "Zoom out (Ctrl+-)")
+        self.zoom_fit_button = self._button("100%", "Fit page (Ctrl+0)")
+        self.zoom_in_button = self._button("+", "Zoom in (Ctrl+=)")
+        for button, name, width, callback in (
+            (self.zoom_out_button, "Zoom out", 34, lambda: self.canvas.zoom_by(0.8)),
+            (self.zoom_fit_button, "Zoom 100%, fit page", 58, self.canvas.reset_view),
+            (self.zoom_in_button, "Zoom in", 34, lambda: self.canvas.zoom_by(1.25)),
+        ):
+            button.setObjectName("zoom_action")
+            button.setAccessibleName(name)
+            button.setFixedSize(width, 34)
+            button.clicked.connect(callback)
+            row.addWidget(button)
+        self.canvas.zoom_changed.connect(self._show_zoom)
+        self.statusBar().addPermanentWidget(zoom_bar)
+
+    def _show_zoom(self, value: float) -> None:
+        percentage = f"{value:.0%}"
+        if self.zoom_fit_button.text() != percentage:
+            self.zoom_fit_button.setText(percentage)
+            self.zoom_fit_button.setAccessibleName(f"Zoom {percentage}, fit page")
 
     def _setup_shortcuts(self) -> None:
         for sequence, action in (
@@ -562,30 +653,58 @@ class WhiteboardWindow(QMainWindow):
 
     def _apply_theme(self) -> None:
         colors = surface_colors(self._settings.settings.theme)
-        self.canvas.set_appearance(colors.stage, colors.border, colors.focus)
-        swatch_rules = "".join(
-            f'QPushButton#swatch[ink="{ink}"] {{ background: {ink}; }}' for _, ink, _ in _COLORS
-        )
+        self.canvas.set_appearance(colors.stage, colors.stage_dot, colors.border, colors.focus)
+        for button, icon in (
+            (self.select_button, "select"),
+            (self.pen_button, "pen"),
+            (self.eraser_button, "eraser"),
+            (self.undo_button, "undo"),
+            (self.redo_button, "redo"),
+            (self.clear_button, "clear"),
+        ):
+            button.setIcon(tool_icon(icon, colors.text, colors.disabled))
         self.setStyleSheet(
             f"QMainWindow, QWidget#workbench, QDialog {{ background: {colors.window}; }}"
             f"QWidget {{ color: {colors.text}; font-size: 14px; }}"
-            "QLabel#brand { font-size: 26px; font-weight: 700; }"
-            f"QLabel#board_name {{ color: {colors.muted}; }}"
-            f"QWidget#tool_shelf {{ background: {colors.panel}; border-radius: 12px; }}"
+            "QLabel#brand { font-size: 18px; font-weight: 700; }"
+            "QLabel#brand_mark { color: #ffffff; background: #235c45; "
+            "border-radius: 9px; font-size: 18px; font-weight: 700; }"
+            f"QLabel#board_name, QLabel#camera_state {{ color: {colors.muted}; }}"
+            "QLabel#camera_state { padding-left: 6px; }"
+            f"QWidget#board_header, QWidget#zoom_bar {{ background: {colors.panel}; "
+            f"border: 1px solid {colors.line}; border-radius: 10px; }}"
+            f"QWidget#tool_shelf {{ background: {colors.panel}; "
+            f"border: 1px solid {colors.line}; border-radius: 18px; }}"
+            f"QFrame#workspace_divider {{ background: {colors.line}; }}"
+            f"QMenuBar, QStatusBar {{ background: {colors.window}; }}"
+            "QMenuBar::item { padding: 5px 10px; }"
+            f"QMenuBar::item:selected, QMenu::item:selected {{ background: {colors.selected}; }}"
+            f"QMenu {{ background: {colors.panel}; border: 1px solid {colors.border}; }}"
+            "QStatusBar::item { border: 0; }"
             f"QScrollArea#camera_area, QScrollArea#camera_area QWidget {{ "
             f"background: {colors.panel}; }}"
             f"QPushButton, QComboBox, QSpinBox {{ background: {colors.panel}; "
-            f"border: 1px solid {colors.border}; border-radius: 8px; padding: 3px 8px; }}"
-            f"QPushButton:checked {{ background: {colors.selected}; }}"
+            f"border: 1px solid {colors.line}; border-radius: 9px; padding: 3px 9px; }}"
+            f"QPushButton#camera_toggle {{ background: {colors.selected}; "
+            "font-weight: 600; }"
+            f"QPushButton#camera_toggle:checked {{ border-color: {colors.focus}; }}"
+            "QPushButton#dock_action, QPushButton#swatch, QPushButton#zoom_action { "
+            "background: transparent; border: 2px solid transparent; padding: 0; }"
+            f"QPushButton:hover:enabled, QPushButton:checked {{ background: {colors.selected}; }}"
+            f"QPushButton#dock_action:checked, QPushButton#swatch:checked {{ "
+            f"background: {colors.selected}; border-color: {colors.focus}; }}"
+            f"QPushButton#dock_action:hover:enabled, QPushButton#swatch:hover:enabled, "
+            f"QPushButton#zoom_action:hover:enabled {{ background: {colors.selected}; }}"
             f"QPushButton:disabled, QComboBox:disabled {{ color: {colors.disabled}; }}"
             "QPushButton:focus, QComboBox:focus, QSpinBox:focus "
             f"{{ border: 2px solid {colors.focus}; }}"
+            "QPushButton#dock_action:focus, QPushButton#swatch:focus, "
+            "QPushButton#zoom_action:focus { "
+            f"border-color: {colors.focus}; }}"
+            f'QPushButton#dock_action[handTarget="true"], QPushButton#swatch[handTarget="true"] {{ '
+            f"border: 2px dashed {colors.focus}; }}"
             f"QAbstractItemView {{ background: {colors.panel}; color: {colors.text}; "
             f"selection-background-color: {colors.selected}; selection-color: {colors.text}; }}"
-            "QPushButton#swatch { color: #ffffff; font-weight: 700; padding: 0; }"
-            f"QPushButton#swatch:checked {{ border: 3px solid {colors.border}; }}"
-            f"QPushButton#swatch:focus {{ border: 4px solid {colors.focus}; }}"
-            f'QPushButton[handTarget="true"] {{ border-color: {colors.focus}; }}' + swatch_rules
         )
 
     def _toggle_camera_panel(self, visible: bool) -> None:
@@ -596,9 +715,7 @@ class WhiteboardWindow(QMainWindow):
     def _camera_status(self, message: str) -> None:
         self.camera_label.setToolTip(message)
         self.camera_label.setAccessibleName(message)
-        self.camera_label.setText(
-            self.camera_label.fontMetrics().elidedText(message, Qt.TextElideMode.ElideRight, 255)
-        )
+        self.camera_label.setText(message)
 
     def _populate_sizes(self) -> None:
         self.size_choice.blockSignals(True)
@@ -622,8 +739,8 @@ class WhiteboardWindow(QMainWindow):
     def _select_tool(self, tool: Tool) -> None:
         self._tool = tool
         self._tool_group.setExclusive(False)
-        self.pen_button.setChecked(tool == Tool.PEN)
-        self.eraser_button.setChecked(tool == Tool.ERASER)
+        for button, button_tool in self._tool_buttons:
+            button.setChecked(tool == button_tool)
         self._tool_group.setExclusive(True)
         for swatch in self.swatches:
             swatch.setEnabled(tool not in (Tool.ERASER, Tool.SELECT))
@@ -634,8 +751,7 @@ class WhiteboardWindow(QMainWindow):
 
     def _select_color(self, index: int) -> None:
         self._color_index = index
-        for swatch_index, swatch in enumerate(self.swatches):
-            swatch.setText("✓" if swatch_index == index else "")
+        self.swatches[index].setChecked(True)
         self._apply_brush()
         self._notice(f"Ink color: {_COLORS[index][0]}.")
 
@@ -662,7 +778,7 @@ class WhiteboardWindow(QMainWindow):
             self.canvas.reset_view()
         suffix = " · Unsaved changes" if history.dirty else ""
         name = self._files.name if self._files is not None else "Untitled board"
-        self.board_name.setText(f"{name}{suffix}")
+        self.board_name.set_title(f"{name}{suffix}")
         self.setWindowTitle(f"AirBoard — {name}{suffix}")
         if history.limited:
             self.statusBar().showMessage("Older edits were removed from undo history.", 4000)

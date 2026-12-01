@@ -221,6 +221,7 @@ def test_page_menu_and_zoom_preserve_geometry_and_page_history(qtbot, make_board
     anchor = window.canvas.document_point(at)
     window.canvas.zoom_by(2, at)
     assert window.canvas.page_rect().width() > before_zoom.width()
+    assert window.zoom_fit_button.text() == "200%"
     actual = window.canvas.document_point(at)
     assert anchor is not None and actual is not None
     assert actual.x == pytest.approx(anchor.x) and actual.y == pytest.approx(anchor.y)
@@ -231,6 +232,15 @@ def test_page_menu_and_zoom_preserve_geometry_and_page_history(qtbot, make_board
     assert window.canvas.page_rect().width() == before_zoom.width()
     window.undo()
     assert drawing.document.page.id == second and not drawing.document.page.strokes
+    qtbot.mouseClick(window.zoom_in_button, LEFT)
+    assert window.zoom_fit_button.text() == "125%"
+    assert window.canvas.page_rect().width() > before_zoom.width()
+    qtbot.mouseClick(window.zoom_out_button, LEFT)
+    assert window.zoom_fit_button.text() == "100%"
+    qtbot.mouseClick(window.zoom_in_button, LEFT)
+    qtbot.mouseClick(window.zoom_fit_button, LEFT)
+    assert window.zoom_fit_button.text() == "100%"
+    assert window.canvas.page_rect() == before_zoom
 
 
 def test_presentation_uses_full_screen_and_both_exit_paths(qtbot, make_board):
@@ -596,6 +606,7 @@ def test_visible_accessibility_names_targets_and_keyboard_focus(qtbot, make_boar
     controls = (
         window.pen_button,
         window.eraser_button,
+        window.select_button,
         *window.swatches,
         window.size_choice,
         window.settings_button,
@@ -626,6 +637,10 @@ def test_visible_accessibility_names_targets_and_keyboard_focus(qtbot, make_boar
     assert window.eraser_button.isChecked()
     qtbot.keyClick(window.eraser_button, Qt.Key.Key_Left)
     assert window.pen_button.isChecked()
+    qtbot.mouseClick(window.select_button, LEFT)
+    assert window.select_button.isChecked() and not window.size_choice.isEnabled()
+    qtbot.mouseClick(window.pen_button, LEFT)
+    assert window.pen_button.isChecked() and window.size_choice.isEnabled()
     window.swatches[0].setFocus()
     qtbot.keyClick(window.swatches[0], Qt.Key.Key_Right)
     assert window.swatches[1].isChecked()
@@ -643,6 +658,9 @@ def test_minimum_layout_keeps_the_canvas_and_controls_visible(qtbot, make_board)
     if expected := os.environ.get("AIRBOARD_TEST_DPR"):
         assert window.devicePixelRatioF() == pytest.approx(float(expected))
     assert not window.canvas.page_rect().isEmpty()
+    assert abs(window.toolbar.geometry().center().x() - window.canvas.geometry().center().x()) <= 1
+    assert window.toolbar.width() < window.canvas.width()
+    assert window.toolbar.geometry().top() > window.canvas.geometry().bottom()
     controls = (
         window.canvas,
         window.camera_button,

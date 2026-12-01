@@ -375,6 +375,16 @@ Linux and retain DirectShow on Windows. Verify Qt startup and CPU inference
 with network access disabled in the Docker job.
 [Docker guide](DOCKER.md)
 
+## ADR-025 — Canvas-first desktop workspace
+
+Center the drawing dock beneath the page in its own layout row. The camera
+control band maps horizontally to that dock, and only the gesture allowlist
+can activate controls. Keep page navigation and zoom feedback in the footer.
+Draw the dotted surround as a cached viewport brush so that saved pages and
+image exports use document colors. Share the existing viewport and drawing
+commands across the dock, menus and keyboard shortcuts.
+[Whiteboard guide](WHITEBOARD.md)
+
 ## Open risks and decision triggers
 
 | Item | Next evidence | Owner/gate |

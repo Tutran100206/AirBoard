@@ -7,6 +7,7 @@ from uuid import UUID
 
 from PySide6.QtCore import QEvent, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFocusEvent,
     QImage,
@@ -14,6 +15,7 @@ from PySide6.QtGui import (
     QPainter,
     QPaintEvent,
     QPen,
+    QPixmap,
     QWheelEvent,
 )
 from PySide6.QtWidgets import QWidget
@@ -55,6 +57,7 @@ class CanvasWidget(QWidget):
     changed = Signal()
     notice = Signal(str)
     view_changed = Signal()
+    zoom_changed = Signal(float)
 
     def __init__(self, drawing: DrawingSession) -> None:
         super().__init__()
@@ -69,7 +72,7 @@ class CanvasWidget(QWidget):
         self._color: RGBA = (24, 39, 61, 255)
         self._ink_width = 6.0
         self._eraser_radius = 24.0
-        self._surface = QColor("#e2e8f0")
+        self._surface = QBrush(QColor("#e2e8f0"))
         self._edge = QColor("#68768a")
         self._focus = QColor("#2156b9")
         self._layer = QImage()
@@ -162,7 +165,10 @@ class CanvasWidget(QWidget):
             ),
         )
         self.finish_active()
+        previous_zoom = self._view.zoom
         self._view = ViewTransform(view.zoom, offset)
+        if previous_zoom != view.zoom:
+            self.zoom_changed.emit(view.zoom)
         if not from_hands:
             self.view_changed.emit()
         self.update()
@@ -227,9 +233,19 @@ class CanvasWidget(QWidget):
         """Return aggregate acceptance evidence without retaining frames or positions."""
         return {**self._gesture_timing.snapshot(), "coalesced": self._paint_coalesced}
 
-    def set_appearance(self, surface: str, edge: str, focus: str) -> None:
-        """Change the surround and focus indicator independently of paper and ink."""
-        self._surface, self._edge, self._focus = QColor(surface), QColor(edge), QColor(focus)
+    def set_appearance(self, surface: str, dot: str, edge: str, focus: str) -> None:
+        """Cache the workspace pattern and update the paper outline."""
+        tile = QPixmap(24, 24)
+        tile.fill(QColor(surface))
+        painter = QPainter(tile)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(dot))
+            painter.drawEllipse(QPointF(12, 12), 1.05, 1.05)
+        finally:
+            painter.end()
+        self._surface, self._edge, self._focus = QBrush(tile), QColor(edge), QColor(focus)
         self.update()
 
     def set_brush(self, tool: Tool, color: RGBA, ink_width: float, eraser_radius: float) -> None:

@@ -1,6 +1,16 @@
 # Progress
 
-Updated: 2026-11-30 (Asia/Saigon).
+Updated: 2026-12-01 (Asia/Saigon).
+
+## Canvas-first desktop workspace
+
+The Qt board has a centered dock with a direct object-selection control,
+round ink chips and a footer zoom control. Light and dark themes share the
+same layout. The dotted workspace surround is drawn separately from the page
+and its exports. Gesture routing follows the dock geometry within the existing
+toolbar band. The Windows Qt layout and gesture replay checks passed at
+100%, 150% and 200% scale. [Whiteboard guide](WHITEBOARD.md)
+· [Design decision](DECISIONS.md#adr-025--canvas-first-desktop-workspace)
 
 ## Docker build for source users
 

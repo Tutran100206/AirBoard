@@ -123,6 +123,7 @@ def test_two_hand_view_does_not_edit_and_rearms_after_loss(qtbot, tmp_path):
     zoomed = board.canvas.page_rect()
     assert zoomed.width() == pytest.approx(before.width() * 1.5)
     assert zoomed.center().x() > before.center().x()
+    assert board.zoom_fit_button.text() == "150%"
     assert board.hand_status.text() == "Two-hand zoom and pan"
     update(None)
     update(PairView(PairState.ACTIVE, Point(0.5, 0.5), 0.4))

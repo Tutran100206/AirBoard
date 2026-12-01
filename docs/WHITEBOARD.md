@@ -7,8 +7,9 @@ Open the default desktop window from the workspace:
 ```
 
 The whiteboard opens immediately with the camera off. Left-click for a dot and
-left-drag to draw. The toolbar selects pen, eraser, one of four ink colors, and
-pen width or eraser diameter. Erasing removes whole intersecting strokes. Release,
+left-drag to draw. The floating dock below the page groups pen, eraser and object
+selection, followed by four ink colors, width, Undo, Redo and Clear. Hover over a
+tool for its name and shortcut. Erasing removes whole intersecting strokes. Release,
 leaving the page, or losing focus commits the accepted part of the interaction.
 The next stroke starts with a new pointer press. Escape cancels a draft.
 
@@ -37,11 +38,13 @@ unsaved work. Save As and export ask before replacing an existing file.
 Export uses the active page, a 1x to 4x scale and optional page background.
 PNG supports transparency. JPEG uses white beneath transparent areas.
 
-Use the page selector to switch pages. The **Page** menu adds, renames, moves or
+Use the page selector in the footer to switch pages. The **Page** menu adds, renames, moves or
 deletes the active page. A deletion needs confirmation, and Undo restores its
 contents and page context. Use **Ctrl+wheel** to zoom around the pointer.
-Middle-drag pans the page, and **Ctrl+0** fits the entire page. The camera
-pointer targets the visible page at the current zoom.
+Middle-drag pans the page. The footer has zoom out, the current percentage and
+zoom in. Click the percentage or press **Ctrl+0** to fit the page. The camera
+pointer targets the visible page at the current zoom. The dotted surround is a
+workspace aid, while file exports render the active page.
 
 In **Tools**, choose **Line** (L), **Rectangle** (R), **Ellipse** (O) or
 **Arrow** (A) and drag on the page. Choose **Select** (V), then drag an outline
